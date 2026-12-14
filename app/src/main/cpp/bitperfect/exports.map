@@ -1,0 +1,5 @@
+{
+    global:
+        Java_com_music_etherealv2_playback_audio_bitperfect_*;
+    local: *;
+};
