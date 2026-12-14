@@ -2268,7 +2268,7 @@ internal fun AccountCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (!signedIn) {
+        if (onClick != null || !signedIn) {
             Spacer(Modifier.width(8.dp))
             Chevron()
         }

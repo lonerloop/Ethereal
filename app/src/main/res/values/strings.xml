@@ -1471,4 +1471,12 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_subtitle">Change your display name and profile picture shown across Ethereal.</string>
+    <string name="change_photo">Change photo</string>
+    <string name="reset_photo">Use account photo</string>
+    <string name="display_name">Display name</string>
+    <string name="display_name_hint">Your name</string>
+    <string name="save_changes">Save changes</string>
+    <string name="reset_profile_to_default">Reset to Google profile</string>
 </resources>

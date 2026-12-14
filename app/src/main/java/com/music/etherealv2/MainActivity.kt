@@ -299,12 +299,14 @@ import com.music.etherealv2.ui.components.topBarHeight
 import com.music.etherealv2.ui.components.AppLanguageDialog
 import com.music.etherealv2.ui.components.TranslationLanguageDialog
 import com.music.etherealv2.ui.components.LyricsSourcesDialog
+import com.music.etherealv2.ui.components.AccountProfileModal
 import com.music.etherealv2.ui.components.UpdateBottomSheet
 import com.music.etherealv2.ui.components.WebDavConflictAlert
 import com.music.etherealv2.ui.icons.EtherealIcons
 import androidx.media3.common.Player
 import com.music.etherealv2.data.YtMusicRepository
 import com.music.etherealv2.data.TopPicks
+import com.music.etherealv2.data.model.Account
 import com.music.etherealv2.data.model.TopPick
 import com.music.etherealv2.data.model.TopPickKind
 import com.music.etherealv2.data.model.TopPickMood
@@ -415,6 +417,10 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
 
 
 class MainActivity : AppCompatActivity() {
+    private var launchCheckEpoch by mutableIntStateOf(0)
+    private var launcherReopenEpoch by mutableIntStateOf(0)
+    private var stoppedForBackground = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -480,6 +486,8 @@ class MainActivity : AppCompatActivity() {
                         windowWidth = maxWidth,
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
+                        launchCheckEpoch = launchCheckEpoch,
+                        launcherReopenEpoch = launcherReopenEpoch,
                     )
                 }
                 }
@@ -523,6 +531,21 @@ class MainActivity : AppCompatActivity() {
      * running a second tap on the widget does not rebuild anything — it arrives
      * here, and [onCreate] never runs again.
      */
+    override fun onStart() {
+        super.onStart()
+        if (stoppedForBackground) {
+            stoppedForBackground = false
+            launchCheckEpoch++
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            stoppedForBackground = true
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces what getIntent() returns, so the extra this consumes is the
@@ -531,6 +554,12 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            launcherReopenEpoch++
+            if (!stoppedForBackground) {
+                launchCheckEpoch++
+            }
+        }
     }
 }
 
@@ -550,6 +579,8 @@ private fun EtherealApp(
      */
     windowHeight: Dp,
     appBackdrop: LayerBackdrop,
+    launchCheckEpoch: Int = 0,
+    launcherReopenEpoch: Int = 0,
     viewModel: MainViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -678,6 +709,7 @@ private fun EtherealApp(
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
+    var showProfileEditor by remember { mutableStateOf(false) }
     var showListenBrainzLogin by remember { mutableStateOf(false) }
     var showLastfmLogin by remember { mutableStateOf(false) }
     // Discord Rich Presence: its own page under Account & integrations (a
@@ -873,13 +905,18 @@ private fun EtherealApp(
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
     // The top bar's icon is the quiet, always-there nudge; this is the
-    // once-per-launch popup version of the same news. `updateDialogShown`
-    // rides out configuration changes on rememberSaveable so a rotation
-    // doesn't bring it back — only a fresh launch does.
-    var updateDialogShown by rememberSaveable { mutableStateOf(false) }
+    // popup version of the same news. `promptedVersion` rides out configuration
+    // changes on rememberSaveable so rotation doesn't bring a dismissed sheet back,
+    // while warm foreground returns and fresh launcher launches re-check GitHub.
+    var promptedVersion by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastHandledLauncherEpoch by rememberSaveable { mutableIntStateOf(0) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val updateCheckState by AppUpdateChecker.checkState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(launchCheckEpoch) {
+        if (launchCheckEpoch > 0) AppUpdateChecker.checkOnLaunch()
+    }
 
     /**
      * The single gate both surfaces read, so the icon can't announce the update
@@ -888,9 +925,13 @@ private fun EtherealApp(
      */
     val updateNotice = updateAvailable
 
-    LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
-            updateDialogShown = true
+    LaunchedEffect(updateNotice, launcherReopenEpoch) {
+        if (launcherReopenEpoch != lastHandledLauncherEpoch) {
+            lastHandledLauncherEpoch = launcherReopenEpoch
+            promptedVersion = null
+        }
+        if (updateNotice != null && updateNotice.version != promptedVersion) {
+            promptedVersion = updateNotice.version
             showUpdateDialog = true
         }
     }
@@ -927,7 +968,26 @@ private fun EtherealApp(
             navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
         }
     }
-    val account by viewModel.account.collectAsStateWithLifecycle()
+    val rawAccount by viewModel.account.collectAsStateWithLifecycle()
+    val customProfileName by AppSettings.customProfileName.collectAsStateWithLifecycle()
+    val customProfileAvatar by AppSettings.customProfileAvatar.collectAsStateWithLifecycle()
+    val account = remember(rawAccount, signedIn, customProfileName, customProfileAvatar) {
+        val base = rawAccount
+        val customName = customProfileName.takeIf { it.isNotBlank() }
+        val customAvatar = customProfileAvatar.takeIf { it.isNotBlank() }
+        when {
+            base != null -> base.copy(
+                name = customName ?: base.name,
+                thumbnailUrl = customAvatar ?: base.thumbnailUrl,
+            )
+            signedIn && (customName != null || customAvatar != null) -> Account(
+                name = customName.orEmpty(),
+                email = "",
+                thumbnailUrl = customAvatar,
+            )
+            else -> null
+        }
+    }
     val selectedChannelName by viewModel.selectedChannelName.collectAsStateWithLifecycle()
     val googleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
@@ -3144,6 +3204,7 @@ private fun EtherealApp(
                                     navigator.clear()
                                     webSession = WebSessionMode.SIGN_IN
                                 },
+                                onEditProfile = { showProfileEditor = true },
                                 onSwitchChannel = {
                                     viewModel.loadChannels()
                                     showAccountSelector = true
@@ -4377,7 +4438,8 @@ private fun EtherealApp(
             val pageMenuUp =
                 (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
                     (browseActions != null && browseMenuOrigin == null && !browseRenameInSheet) ||
-                    (showUpdateDialog && onboardingComplete)
+                    (showUpdateDialog && onboardingComplete) ||
+                    showProfileEditor
             LaunchedEffect(pageMenuUp, reduceDynamicBlur) {
                 if (pageMenuUp && !reduceDynamicBlur && isGlassSupported()) {
                     pageBackdrop.capture()
@@ -5691,6 +5753,15 @@ private fun EtherealApp(
             LyricsSourcesDialog(
                 hazeState = hazeState,
                 onDismiss = { showLyricsSources = false },
+            )
+        }
+
+        if (showProfileEditor) {
+            AccountProfileModal(
+                rawAccount = rawAccount,
+                hazeState = hazeState,
+                backdrop = pageBackdrop,
+                onDismiss = { showProfileEditor = false },
             )
         }
 

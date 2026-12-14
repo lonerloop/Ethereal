@@ -10,9 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import kotlinx.coroutines.flow.collectLatest
@@ -999,19 +998,32 @@ fun Modifier.pressScale(
                 is PressInteraction.Press -> {
                     scale.animateTo(
                         targetValue = pressedScale,
-                        animationSpec = tween(durationMillis = 75, easing = FastOutSlowInEasing),
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = 700f,
+                            visibilityThreshold = 0.0002f,
+                        ),
                     )
                 }
                 is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    // Carry velocity smoothly to the full dip on fast taps before springing back.
                     if (scale.value > pressedScale + 0.002f) {
                         scale.animateTo(
                             targetValue = pressedScale,
-                            animationSpec = tween(durationMillis = 55, easing = FastOutSlowInEasing),
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = 1350f,
+                                visibilityThreshold = 0.0005f,
+                            ),
                         )
                     }
                     scale.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
+                        animationSpec = spring(
+                            dampingRatio = 0.78f,
+                            stiffness = 400f,
+                            visibilityThreshold = 0.0002f,
+                        ),
                     )
                 }
             }

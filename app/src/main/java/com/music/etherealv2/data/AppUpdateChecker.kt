@@ -90,6 +90,12 @@ object AppUpdateChecker {
 
     const val RELEASES_PAGE_URL = "https://github.com/lonerloop/Ethereal/releases"
 
+    suspend fun checkOnLaunch() {
+        val currentDownload = _download.value
+        if (currentDownload is DownloadState.Downloading || currentDownload is DownloadState.Ready) return
+        check()
+    }
+
     suspend fun check() = withContext(Dispatchers.IO) {
         if (_checkState.value is CheckState.Checking) return@withContext
         _checkState.value = CheckState.Checking

@@ -1504,11 +1504,15 @@ object ListenTogether {
         val account = store.activeSession ?: return null
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
             ?: account.profiles.firstOrNull()
+        val customName = AppSettings.customProfileName.value.trim()
         val name = nickname.trim().takeIf { it.isNotBlank() }
+            ?: customName.takeIf { it.isNotBlank() }
             ?: profile?.name?.takeIf { it.isNotBlank() }
             ?: account.name.takeIf { it.isNotBlank() }
             ?: account.email.substringBefore('@').takeIf { it.isNotBlank() }
             ?: return null
+        val partyAvatar = normalizePartyAvatarUrl(AppSettings.customProfileAvatar.value)
+            ?: normalizePartyAvatarUrl(profile?.avatar)
         // Fail closed when secure pseudonym storage is unavailable. Never fall
         // back to a raw account/device identifier or a plaintext key.
         val secret = pseudonymSecret() ?: return null
@@ -1520,7 +1524,7 @@ object ListenTogether {
             ),
             deviceId = PartyPseudonyms.derive(secret, serverBase, "device:${deviceId()}"),
             name = name,
-            avatar = profile?.avatar?.takeIf { it.startsWith("http") },
+            avatar = partyAvatar,
         )
     }
 
@@ -1781,6 +1785,33 @@ object ListenTogether {
             .replaceFirst("https://", "wss://")
             .replaceFirst("http://", "ws://")
     }
+
+    private fun normalizePartyAvatarUrl(raw: String?): String? {
+        val trimmed = raw?.trim()
+            ?.takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+            ?: return null
+        if (trimmed.length <= MAX_AVATAR_URL_LENGTH) return trimmed
+        // Google/YouTube CDN URLs can exceed 1000 chars due to long query strings or FIFE `=s...`
+        // crop/size tokens. Strip query bloat and/or compact the sizing suffix to `=s96-c` so the
+        // avatar stays visible while staying safely under the server's 1000-character limit.
+        val host = runCatching { URI(trimmed).host?.lowercase().orEmpty() }.getOrDefault("")
+        val isGoogleAvatarHost = host.endsWith(".googleusercontent.com") ||
+            host.endsWith(".ggpht.com") ||
+            host.endsWith(".ytimg.com")
+        if (isGoogleAvatarHost) {
+            val withoutQuery = trimmed.substringBefore('?')
+            if (withoutQuery.length <= MAX_AVATAR_URL_LENGTH) return withoutQuery
+            val lastSlash = withoutQuery.lastIndexOf('/')
+            val lastEq = withoutQuery.lastIndexOf('=')
+            if (lastEq > lastSlash) {
+                val compacted = withoutQuery.substring(0, lastEq) + "=s96-c"
+                if (compacted.length <= MAX_AVATAR_URL_LENGTH) return compacted
+            }
+        }
+        return null
+    }
+
+    private const val MAX_AVATAR_URL_LENGTH = 1000
 
     const val CODE_LENGTH = 6
 

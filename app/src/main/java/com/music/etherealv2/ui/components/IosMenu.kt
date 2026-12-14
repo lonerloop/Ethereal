@@ -82,6 +82,7 @@ import com.music.etherealv2.data.settings.AppSettings
 import com.music.etherealv2.ui.components.backdrop.backdrops.SnapshotBackdrop
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
@@ -285,17 +286,45 @@ fun RowScope.IosMenuQuickAction(
     val color = if (enabled) colors.label else colors.secondaryLabel
     var lastTint by remember { mutableStateOf(tint) }
     val bounce = remember { Animatable(1f) }
+    val tilt = remember { Animatable(0f) }
     LaunchedEffect(tint) {
         if (lastTint == tint) return@LaunchedEffect
         val activated = tint != null && lastTint == null
         lastTint = tint
         if (activated) {
-            bounce.animateTo(0.85f, tween(65, easing = FastOutSlowInEasing))
-            bounce.animateTo(1.20f, tween(140, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
-            bounce.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 320f))
+            val bloom = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+            launch {
+                tilt.animateTo(-10f, tween(85, easing = bloom))
+                tilt.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.42f,
+                        stiffness = 340f,
+                        visibilityThreshold = 0.05f,
+                    ),
+                )
+            }
+            bounce.animateTo(0.72f, tween(45, easing = FastOutSlowInEasing))
+            bounce.animateTo(1.32f, tween(135, easing = bloom))
+            bounce.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.42f,
+                    stiffness = 360f,
+                    visibilityThreshold = 0.0005f,
+                ),
+            )
         } else {
-            bounce.animateTo(0.90f, tween(80, easing = FastOutSlowInEasing))
-            bounce.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 420f))
+            tilt.snapTo(0f)
+            bounce.animateTo(0.80f, tween(65, easing = FastOutSlowInEasing))
+            bounce.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = 500f,
+                    visibilityThreshold = 0.0005f,
+                ),
+            )
         }
     }
     Column(
@@ -312,7 +341,7 @@ fun RowScope.IosMenuQuickAction(
     ) {
         Crossfade(
             targetState = icon,
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 65, easing = FastOutSlowInEasing),
             label = "quickActionIcon",
         ) { targetIcon ->
             Icon(
@@ -325,6 +354,7 @@ fun RowScope.IosMenuQuickAction(
                         val s = bounce.value
                         scaleX = s
                         scaleY = s
+                        rotationZ = tilt.value
                     },
             )
         }

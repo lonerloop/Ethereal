@@ -34,8 +34,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -143,7 +141,10 @@ import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.playback.AutoMixVisualPhase
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * How long the shuffle glyph ignores further taps after one lands.
@@ -1057,11 +1058,13 @@ internal fun CircleGlyph(
 }
 
 private val LikeBloomEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+private const val LIKE_BURST_PARTICLES = 6
 
 /**
- * Like heart button inside the player's floating control pair. Keeps the glass
- * disc steady while giving the heart itself a soft tactile press squish,
- * plush spring bloom, smooth outline-to-fill morph, and delicate halo ripple.
+ * Like heart button inside the player's floating control pair. Combines the
+ * 97% tactile button press with an Instagram-inspired like animation: instant
+ * filled swap, crisp squish-to-overshoot pop, playful micro-tilt & lift, and a
+ * delicate radial particle burst inside the glass disc.
  */
 @Composable
 internal fun LikeCircleButton(
@@ -1078,35 +1081,79 @@ internal fun LikeCircleButton(
     var lastTrackKey by remember { mutableStateOf(trackKey) }
     var lastLiked by remember { mutableStateOf(liked) }
     val heartScale = remember { Animatable(1f) }
-    val haloProgress = remember { Animatable(0f) }
+    val heartRotation = remember { Animatable(0f) }
+    val heartLiftY = remember { Animatable(0f) }
+    val burstProgress = remember { Animatable(0f) }
 
     LaunchedEffect(liked, trackKey) {
         if (lastTrackKey != trackKey) {
             lastTrackKey = trackKey
             lastLiked = liked
             heartScale.snapTo(1f)
-            haloProgress.snapTo(0f)
+            heartRotation.snapTo(0f)
+            heartLiftY.snapTo(0f)
+            burstProgress.snapTo(0f)
             return@LaunchedEffect
         }
         if (lastLiked == liked) return@LaunchedEffect
         lastLiked = liked
         if (reduceAnimation) {
             heartScale.snapTo(1f)
-            haloProgress.snapTo(0f)
+            heartRotation.snapTo(0f)
+            heartLiftY.snapTo(0f)
+            burstProgress.snapTo(0f)
             return@LaunchedEffect
         }
         if (liked) {
             launch {
-                haloProgress.snapTo(0f)
-                haloProgress.animateTo(1f, tween(440, easing = LikeBloomEasing))
+                burstProgress.snapTo(0f)
+                burstProgress.animateTo(1f, tween(430, easing = LikeBloomEasing))
             }
-            heartScale.animateTo(0.84f, tween(65, easing = FastOutSlowInEasing))
-            heartScale.animateTo(1.22f, tween(150, easing = LikeBloomEasing))
-            heartScale.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 320f))
+            launch {
+                heartRotation.animateTo(-11f, tween(85, easing = LikeBloomEasing))
+                heartRotation.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.42f,
+                        stiffness = 340f,
+                        visibilityThreshold = 0.05f,
+                    ),
+                )
+            }
+            launch {
+                heartLiftY.animateTo(-2.2f, tween(130, easing = LikeBloomEasing))
+                heartLiftY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.56f,
+                        stiffness = 380f,
+                        visibilityThreshold = 0.05f,
+                    ),
+                )
+            }
+            heartScale.animateTo(0.72f, tween(45, easing = FastOutSlowInEasing))
+            heartScale.animateTo(1.34f, tween(135, easing = LikeBloomEasing))
+            heartScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.42f,
+                    stiffness = 360f,
+                    visibilityThreshold = 0.0005f,
+                ),
+            )
         } else {
-            haloProgress.snapTo(0f)
-            heartScale.animateTo(0.88f, tween(90, easing = FastOutSlowInEasing))
-            heartScale.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 420f))
+            burstProgress.snapTo(0f)
+            heartRotation.snapTo(0f)
+            heartLiftY.snapTo(0f)
+            heartScale.animateTo(0.78f, tween(65, easing = FastOutSlowInEasing))
+            heartScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = 520f,
+                    visibilityThreshold = 0.0005f,
+                ),
+            )
         }
     }
 
@@ -1125,48 +1172,67 @@ internal fun LikeCircleButton(
         contentAlignment = Alignment.Center,
     ) {
         CircleGlyphChrome(CIRCLE_DISC_ALPHA)
-        val halo = haloProgress.value
-        if (!reduceAnimation && halo > 0.01f && halo < 0.99f) {
+        val burst = burstProgress.value
+        if (!reduceAnimation && burst > 0.01f && burst < 0.99f) {
             Canvas(Modifier.matchParentSize()) {
-                val t = 1f - halo
-                val ringAlpha = (t * t) * 0.42f
-                val radius = size.minDimension * (0.28f + 0.21f * halo)
-                val strokePx = (1.5f - 1.1f * halo).dp.toPx().coerceAtLeast(0.4f)
+                val t = 1f - burst
+                // Soft inner halo fades quickly as the heart pops.
+                val ringAlpha = (t * t) * 0.40f
+                val ringRadius = size.minDimension * (0.26f + 0.19f * burst)
+                val strokePx = (1.5f - 1.1f * burst).dp.toPx().coerceAtLeast(0.4f)
                 drawCircle(
                     color = Color.White.copy(alpha = ringAlpha),
-                    radius = radius,
+                    radius = ringRadius,
                     style = Stroke(width = strokePx),
                 )
+                // Radial spark particles like Instagram's like burst.
+                val dotAlpha = (1f - burst).coerceIn(0f, 1f) * 0.85f
+                val travel = size.minDimension * (0.27f + 0.19f * burst)
+                val center = Offset(size.width / 2f, size.height / 2f)
+                for (i in 0 until LIKE_BURST_PARTICLES) {
+                    val angle = (-PI / 2.0) + i * (2.0 * PI / LIKE_BURST_PARTICLES)
+                    val dotScale = if (i % 2 == 0) 1.45f else 1.0f
+                    val dotRadius = ((1f - burst * 0.85f) * dotScale).dp.toPx().coerceAtLeast(0.3f)
+                    val offset = Offset(
+                        x = center.x + (cos(angle) * travel).toFloat(),
+                        y = center.y + (sin(angle) * travel).toFloat(),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = dotAlpha),
+                        radius = dotRadius,
+                        center = offset,
+                    )
+                }
             }
         }
-        AnimatedContent(
-            targetState = liked,
-            transitionSpec = {
-                if (reduceAnimation) {
-                    fadeIn(tween(120)) togetherWith fadeOut(tween(100))
-                } else {
-                    (fadeIn(tween(210, easing = FastOutSlowInEasing)) +
-                        scaleIn(
-                            initialScale = 0.78f,
-                            animationSpec = spring(dampingRatio = 0.55f, stiffness = 360f),
-                        )) togetherWith
-                        (fadeOut(tween(130)) +
-                            scaleOut(targetScale = 0.84f, animationSpec = tween(130)))
-                }
-            },
-            label = "likeHeartMorph",
-        ) { isLiked ->
+        val iconModifier = Modifier
+            .size(19.dp)
+            .graphicsLayer {
+                val s = heartScale.value
+                scaleX = s
+                scaleY = s
+                rotationZ = heartRotation.value
+                translationY = heartLiftY.value.dp.toPx()
+            }
+        if (reduceAnimation) {
+            AnimatedContent(
+                targetState = liked,
+                transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(100)) },
+                label = "likeHeartMorph",
+            ) { isLiked ->
+                Icon(
+                    imageVector = if (isLiked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
+                    contentDescription = contentDescription,
+                    tint = Color.White,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        } else {
             Icon(
-                imageVector = if (isLiked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
+                imageVector = if (liked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier
-                    .size(19.dp)
-                    .graphicsLayer {
-                        val s = heartScale.value
-                        scaleX = s
-                        scaleY = s
-                    },
+                modifier = iconModifier,
             )
         }
     }

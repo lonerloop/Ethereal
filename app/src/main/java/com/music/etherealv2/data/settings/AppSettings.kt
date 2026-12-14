@@ -860,6 +860,10 @@ object AppSettings {
     /** The notice about what connecting an account actually does has been read. */
     val discordInfoDismissed = MutableStateFlow(false)
 
+    /** Custom display name and local avatar URI overriding the Google account card. */
+    val customProfileName = MutableStateFlow("")
+    val customProfileAvatar = MutableStateFlow("")
+
     /** Published by PlaybackService so the UI can open the system equalizer. */
     val audioSessionId = MutableStateFlow(0)
 
@@ -1221,6 +1225,8 @@ object AppSettings {
         discordButton2Text.value = prefs.getString(KEY_DISCORD_BUTTON_2_TEXT, "").orEmpty()
         discordButton2Visible.value = prefs.getBoolean(KEY_DISCORD_BUTTON_2_VISIBLE, true)
         discordInfoDismissed.value = prefs.getBoolean(KEY_DISCORD_INFO_DISMISSED, false)
+        customProfileName.value = prefs.getString(KEY_CUSTOM_PROFILE_NAME, "").orEmpty()
+        customProfileAvatar.value = prefs.getString(KEY_CUSTOM_PROFILE_AVATAR, "").orEmpty()
     }
 
     /**
@@ -2063,6 +2069,18 @@ object AppSettings {
         prefs.edit().putString(KEY_DISCORD_ACTIVITY_TYPE, value).apply()
     }
 
+    fun setCustomProfileName(value: String) {
+        val cleaned = value.trim().take(60)
+        customProfileName.value = cleaned
+        prefs.edit().putString(KEY_CUSTOM_PROFILE_NAME, cleaned).apply()
+    }
+
+    fun setCustomProfileAvatar(value: String) {
+        val cleaned = value.trim()
+        customProfileAvatar.value = cleaned
+        prefs.edit().putString(KEY_CUSTOM_PROFILE_AVATAR, cleaned).apply()
+    }
+
     fun setDiscordActivityName(value: String) {
         discordActivityName.value = value
         prefs.edit().putString(KEY_DISCORD_ACTIVITY_NAME, value).apply()
@@ -2531,6 +2549,8 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
+    private const val KEY_CUSTOM_PROFILE_NAME = "custom_profile_name"
+    private const val KEY_CUSTOM_PROFILE_AVATAR = "custom_profile_avatar"
 }
 
 

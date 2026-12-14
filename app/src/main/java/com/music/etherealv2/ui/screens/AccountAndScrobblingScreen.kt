@@ -41,6 +41,7 @@ fun AccountAndScrobblingScreen(
     account: Account?,
     channelName: String?,
     onSignIn: () -> Unit,
+    onEditProfile: () -> Unit,
     onSwitchChannel: () -> Unit,
     onSignOut: () -> Unit,
     onOpenListenBrainzLogin: () -> Unit,
@@ -86,7 +87,7 @@ fun AccountAndScrobblingScreen(
                 signedIn = signedIn,
                 account = account,
                 onSignIn = onSignIn,
-                onClick = onSwitchChannel,
+                onClick = onEditProfile,
                 grouped = true,
             )
             if (signedIn) {

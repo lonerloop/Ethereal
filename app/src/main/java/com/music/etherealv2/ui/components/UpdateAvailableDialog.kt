@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -137,18 +138,9 @@ fun UpdateBottomSheet(
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val downloadState by AppUpdateChecker.download.collectAsStateWithLifecycle()
     val colors = iosMenuColors()
-
-    val blurs = !reduceDynamicBlur
-    val backdropFrost = blurs && backdrop != null && isGlassSupported()
-    val hazeFrost = blurs && !backdropFrost
-    val glassFill = if (backdropFrost || hazeFrost) {
-        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (plain) 0.80f else 0.60f)
-    } else {
-        colors.fill
-    }
+    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
 
     var drag by remember { mutableFloatStateOf(0f) }
     var sheetHeight by remember { mutableIntStateOf(0) }
@@ -164,13 +156,7 @@ fun UpdateBottomSheet(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(backdrop, reduceDynamicBlur) {
         if (!shown) {
-            withFrameNanos { }
-            withFrameNanos { }
-            (backdrop as? SnapshotBackdrop)?.takeIf {
-                isGlassSupported() && !reduceDynamicBlur
-            }?.let { still ->
-                withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { still.hasStill }.first { it } }
-            }
+            awaitBackdropSnapshot(backdrop, reduceDynamicBlur)
             shown = true
         }
     }
@@ -207,19 +193,12 @@ fun UpdateBottomSheet(
         }
     }
 
-    val panelSurface = when {
-        hazeFrost -> Modifier
-            .iosMenuShadow(SHEET_SHAPE)
-            .clip(SHEET_SHAPE)
-            .optimizedHazeEffect(state = hazeState, style = menuFrost(colors.fill, alpha = glassFill.alpha))
-        backdropFrost && backdrop != null -> Modifier
-            .iosMenuShadow(SHEET_SHAPE)
-            .menuBackdropFrost(backdrop, SHEET_SHAPE, glassFill)
-        else -> Modifier
-            .iosMenuShadow(SHEET_SHAPE)
-            .clip(SHEET_SHAPE)
-            .background(glassFill)
-    }
+    val panelSurface = frostedPanelModifier(
+        shape = SHEET_SHAPE,
+        colors = colors,
+        hazeState = hazeState,
+        backdrop = backdrop,
+    )
 
     Box(
         modifier = modifier
@@ -599,18 +578,62 @@ private fun NoUpdateBody(
     }
 }
 
+internal suspend fun awaitBackdropSnapshot(backdrop: Backdrop?, reduceDynamicBlur: Boolean) {
+    withFrameNanos { }
+    withFrameNanos { }
+    (backdrop as? SnapshotBackdrop)?.takeIf {
+        isGlassSupported() && !reduceDynamicBlur
+    }?.let { still ->
+        withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { still.hasStill }.first { it } }
+    }
+}
+
 @Composable
-private fun SheetActionPair(
+internal fun frostedPanelModifier(
+    shape: Shape,
+    colors: IosMenuColors,
+    hazeState: HazeState,
+    backdrop: Backdrop?,
+): Modifier {
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
+    val blurs = !reduceDynamicBlur
+    val backdropFrost = blurs && backdrop != null && isGlassSupported()
+    val hazeFrost = blurs && !backdropFrost
+    val glassFill = if (backdropFrost || hazeFrost) {
+        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (plain) 0.80f else 0.60f)
+    } else {
+        colors.fill
+    }
+    return when {
+        hazeFrost -> Modifier
+            .iosMenuShadow(shape)
+            .clip(shape)
+            .optimizedHazeEffect(state = hazeState, style = menuFrost(colors.fill, alpha = glassFill.alpha))
+        backdropFrost && backdrop != null -> Modifier
+            .iosMenuShadow(shape)
+            .menuBackdropFrost(backdrop, shape, glassFill)
+        else -> Modifier
+            .iosMenuShadow(shape)
+            .clip(shape)
+            .background(glassFill)
+    }
+}
+
+@Composable
+internal fun SheetActionPair(
     primaryLabel: String,
     onPrimary: () -> Unit,
     colors: IosMenuColors,
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
+    primaryEnabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val primaryInteraction = remember { MutableInteractionSource() }
         Button(
             onClick = onPrimary,
+            enabled = primaryEnabled,
             interactionSource = primaryInteraction,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
@@ -620,7 +643,7 @@ private fun SheetActionPair(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .pressScale(primaryInteraction),
+                .pressScale(primaryInteraction, enabled = primaryEnabled),
         ) {
             Text(primaryLabel, fontWeight = FontWeight.SemiBold)
         }
@@ -635,7 +658,7 @@ private fun SheetActionPair(
 }
 
 @Composable
-private fun SheetOutlinedButton(
+internal fun SheetOutlinedButton(
     label: String,
     colors: IosMenuColors,
     height: Dp = 46.dp,
