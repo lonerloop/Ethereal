@@ -2,12 +2,11 @@ package com.music.etherealv2.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import com.music.etherealv2.ui.components.pressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -112,18 +111,13 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     }
 
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
     val haptics = LocalHapticFeedback.current
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
     val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
 
     Row(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = press
-                scaleY = press
-            }
+            .pressScale(interaction)
             .height(height)
             .clip(RoundedCornerShape(height / 2))
             .background(fill)

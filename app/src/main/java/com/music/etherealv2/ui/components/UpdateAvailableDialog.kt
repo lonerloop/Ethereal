@@ -37,12 +37,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -56,11 +54,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,6 +73,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -83,8 +87,12 @@ import com.music.etherealv2.R
 import com.music.etherealv2.data.AppUpdateChecker
 import com.music.etherealv2.data.settings.AppSettings
 import com.music.etherealv2.ui.components.backdrop.Backdrop
+import com.music.etherealv2.ui.components.backdrop.backdrops.SnapshotBackdrop
+import com.music.etherealv2.ui.player.additiveChrome
 import com.music.etherealv2.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -99,10 +107,11 @@ internal val ACTION_HEIGHT = 44.dp
  */
 internal val SCRIM_COLOR = Color.Black.copy(alpha = 0.28f)
 
-private val SHEET_SHAPE = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+private val SHEET_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val SHEET_MAX_WIDTH = 640.dp
 private val SHEET_MAX_HEIGHT = 560.dp
 private const val DISMISS_DRAG_FRACTION = 0.25f
+private const val STILL_WAIT_MS = 150L
 private val DOWNLOAD_ROW_HEIGHT = 5.dp
 private val NOTES_MAX_HEIGHT = 200.dp
 
@@ -125,7 +134,6 @@ fun UpdateBottomSheet(
     onDownload: (AppUpdateChecker.UpdateInfo) -> Unit,
     onCancelDownload: () -> Unit,
     onInstall: () -> Unit,
-    onOpenReleasePage: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -150,9 +158,22 @@ fun UpdateBottomSheet(
         label = "updateSheetOffset",
     )
     val scrimAlpha = if (sheetHeight > 0) (1f - offset / sheetHeight).coerceIn(0f, 1f) else 1f
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val scrim = Color.Black.copy(alpha = (if (dark) 0.30f else 0.14f) * scrimAlpha)
 
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
+    LaunchedEffect(backdrop, reduceDynamicBlur) {
+        if (!shown) {
+            withFrameNanos { }
+            withFrameNanos { }
+            (backdrop as? SnapshotBackdrop)?.takeIf {
+                isGlassSupported() && !reduceDynamicBlur
+            }?.let { still ->
+                withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { still.hasStill }.first { it } }
+            }
+            shown = true
+        }
+    }
 
     val dismissOnRelease: () -> Unit = {
         if (sheetHeight > 0 && drag > sheetHeight * DISMISS_DRAG_FRACTION) onDismiss() else drag = 0f
@@ -188,10 +209,14 @@ fun UpdateBottomSheet(
 
     val panelSurface = when {
         hazeFrost -> Modifier
+            .iosMenuShadow(SHEET_SHAPE)
             .clip(SHEET_SHAPE)
             .optimizedHazeEffect(state = hazeState, style = menuFrost(colors.fill, alpha = glassFill.alpha))
-        backdropFrost -> Modifier.menuBackdropFrost(backdrop!!, SHEET_SHAPE, glassFill)
+        backdropFrost && backdrop != null -> Modifier
+            .iosMenuShadow(SHEET_SHAPE)
+            .menuBackdropFrost(backdrop, SHEET_SHAPE, glassFill)
         else -> Modifier
+            .iosMenuShadow(SHEET_SHAPE)
             .clip(SHEET_SHAPE)
             .background(glassFill)
     }
@@ -200,7 +225,7 @@ fun UpdateBottomSheet(
         modifier = modifier
             .fillMaxSize()
             .containSheetGestures()
-            .background(SCRIM_COLOR.copy(alpha = SCRIM_COLOR.alpha * scrimAlpha))
+            .background(scrim)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -213,15 +238,15 @@ fun UpdateBottomSheet(
             enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
             exit = slideOutVertically(tween(180)) { it },
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .heightIn(max = SHEET_MAX_HEIGHT)
                     .widthIn(max = SHEET_MAX_WIDTH)
                     .fillMaxWidth()
                     .onSizeChanged { sheetHeight = it.height }
                     .offset { IntOffset(0, offset.roundToInt()) }
-                    .clip(SHEET_SHAPE)
                     .then(panelSurface)
+                    .clip(SHEET_SHAPE)
                     .border(0.5.dp, colors.rim, SHEET_SHAPE)
                     .clickable(
                         indication = null,
@@ -236,11 +261,21 @@ fun UpdateBottomSheet(
                         ) { _, delta ->
                             drag = (drag + delta).coerceAtLeast(0f)
                         }
-                    }
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 10.dp, bottom = 20.dp),
+                    },
             ) {
+                Column(
+                    modifier = Modifier
+                        .then(
+                            if (dark && !plain && !reduceDynamicBlur) {
+                                Modifier.additiveChrome(true)
+                            } else {
+                                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            },
+                        )
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 10.dp, bottom = 20.dp),
+                ) {
                 // Drag handle
                 Box(
                     Modifier
@@ -292,26 +327,6 @@ fun UpdateBottomSheet(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (downloadState !is AppUpdateChecker.DownloadState.Downloading) {
-                        IconButton(
-                            onClick = onCheckAgain,
-                            enabled = checkState !is AppUpdateChecker.CheckState.Checking,
-                        ) {
-                            if (checkState is AppUpdateChecker.CheckState.Checking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.check_again),
-                                    tint = colors.label,
-                                )
-                            }
-                        }
-                    }
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -324,7 +339,6 @@ fun UpdateBottomSheet(
                         onDownload = { onDownload(available) },
                         onCancelDownload = onCancelDownload,
                         onInstall = onInstall,
-                        onOpenReleasePage = { onOpenReleasePage(available.releaseUrl) },
                         onDismiss = onDismiss,
                     )
                 } else {
@@ -332,9 +346,9 @@ fun UpdateBottomSheet(
                         checkState = checkState,
                         colors = colors,
                         onCheckAgain = onCheckAgain,
-                        onOpenReleasePage = { onOpenReleasePage(AppUpdateChecker.RELEASES_PAGE_URL) },
                         onDismiss = onDismiss,
                     )
+                }
                 }
             }
         }
@@ -349,7 +363,6 @@ private fun UpdateAvailableBody(
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onInstall: () -> Unit,
-    onOpenReleasePage: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Row(
@@ -459,15 +472,12 @@ private fun UpdateAvailableBody(
 
     when (downloadState) {
         is AppUpdateChecker.DownloadState.Downloading -> {
-            OutlinedButton(
+            SheetOutlinedButton(
+                label = stringResource(R.string.cancel),
+                colors = colors,
+                height = 48.dp,
                 onClick = onCancelDownload,
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Text(stringResource(R.string.cancel), color = colors.label)
-            }
+            )
         }
         is AppUpdateChecker.DownloadState.Ready -> {
             SheetActionPair(
@@ -482,8 +492,6 @@ private fun UpdateAvailableBody(
             SheetActionPair(
                 primaryLabel = stringResource(R.string.try_again),
                 onPrimary = onDownload,
-                secondaryLabel = stringResource(R.string.open_releases_page),
-                onSecondary = onOpenReleasePage,
                 colors = colors,
             )
         }
@@ -504,7 +512,6 @@ private fun NoUpdateBody(
     checkState: AppUpdateChecker.CheckState,
     colors: IosMenuColors,
     onCheckAgain: () -> Unit,
-    onOpenReleasePage: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     when (checkState) {
@@ -526,15 +533,12 @@ private fun NoUpdateBody(
                 )
             }
             Spacer(Modifier.height(18.dp))
-            OutlinedButton(
+            SheetOutlinedButton(
+                label = stringResource(R.string.cancel),
+                colors = colors,
+                height = 48.dp,
                 onClick = onDismiss,
-                shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Text(stringResource(R.string.cancel), color = colors.label)
-            }
+            )
         }
         is AppUpdateChecker.CheckState.Failed -> {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -561,8 +565,6 @@ private fun NoUpdateBody(
             SheetActionPair(
                 primaryLabel = stringResource(R.string.try_again),
                 onPrimary = onCheckAgain,
-                secondaryLabel = stringResource(R.string.open_releases_page),
-                onSecondary = onOpenReleasePage,
                 colors = colors,
             )
         }
@@ -591,8 +593,6 @@ private fun NoUpdateBody(
             SheetActionPair(
                 primaryLabel = stringResource(R.string.check_again),
                 onPrimary = onCheckAgain,
-                secondaryLabel = stringResource(R.string.open_releases_page),
-                onSecondary = onOpenReleasePage,
                 colors = colors,
             )
         }
@@ -603,13 +603,15 @@ private fun NoUpdateBody(
 private fun SheetActionPair(
     primaryLabel: String,
     onPrimary: () -> Unit,
-    secondaryLabel: String,
-    onSecondary: () -> Unit,
     colors: IosMenuColors,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val primaryInteraction = remember { MutableInteractionSource() }
         Button(
             onClick = onPrimary,
+            interactionSource = primaryInteraction,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -617,19 +619,39 @@ private fun SheetActionPair(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(48.dp)
+                .pressScale(primaryInteraction),
         ) {
             Text(primaryLabel, fontWeight = FontWeight.SemiBold)
         }
-        OutlinedButton(
-            onClick = onSecondary,
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp),
-        ) {
-            Text(secondaryLabel, color = colors.label)
+        if (secondaryLabel != null && onSecondary != null) {
+            SheetOutlinedButton(
+                label = secondaryLabel,
+                colors = colors,
+                onClick = onSecondary,
+            )
         }
+    }
+}
+
+@Composable
+private fun SheetOutlinedButton(
+    label: String,
+    colors: IosMenuColors,
+    height: Dp = 46.dp,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = CircleShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .pressScale(interaction),
+    ) {
+        Text(label, color = colors.label)
     }
 }
 
@@ -660,6 +682,7 @@ internal fun AlertAction(
         modifier = Modifier
             .fillMaxWidth()
             .height(ACTION_HEIGHT)
+            .pressScale(interactionSource, enabled = enabled)
             // iOS washes the whole row instead of drawing a ripple inside it.
             .background(
                 if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else Color.Transparent,

@@ -11,6 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.music.etherealv2.ui.components.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -1683,10 +1686,12 @@ private fun ActionPill(
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier
             .height(size)
+            .pressScale(interaction)
             .clip(CircleShape)
             .then(
                 if (filled) {
@@ -1698,7 +1703,7 @@ private fun ActionPill(
                         .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
                 },
             )
-            .clickable {
+            .clickable(interactionSource = interaction, indication = LocalIndication.current) {
                 haptics.play(Haptic.Resume)
                 onClick()
             }
@@ -1734,12 +1739,14 @@ private fun PlayCircle(
     containerColor: Color,
 ) {
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     val description = stringResource(R.string.play)
     Box(
         modifier = Modifier
             .size(size)
+            .pressScale(interaction)
             .clip(CircleShape)
-            .clickable {
+            .clickable(interactionSource = interaction, indication = LocalIndication.current) {
                 haptics.play(Haptic.Resume)
                 onClick()
             }
@@ -1794,17 +1801,23 @@ private fun CircleIconButton(
     enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
+            .pressScale(interaction, enabled = enabled)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
             // only: over the page's flat tint a blurred fill would look the same.
             .liquidGlassRim(CircleShape)
             .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-            .clickable(enabled = enabled) {
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+            ) {
                 haptics.play(haptic)
                 onClick()
             },

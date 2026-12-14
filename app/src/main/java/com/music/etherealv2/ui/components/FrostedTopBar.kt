@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -299,9 +300,14 @@ fun FrostedTopBar(
                             .padding(start = BAR_GUTTER),
                     )
                 } else {
+                    val backInteraction = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp),
+                        interactionSource = backInteraction,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 4.dp)
+                            .pressScale(backInteraction),
                     ) {
                         Icon(
                             SfIcons.ArrowBack,
@@ -365,10 +371,13 @@ private fun ArtworkPageBackButton(
         MaterialTheme.colorScheme.onSurface
     }
 
+    val interaction = remember { MutableInteractionSource() }
     IconButton(
         onClick = onClick,
+        interactionSource = interaction,
         modifier = modifier
             .size(TOP_CONTROL_SIZE)
+            .pressScale(interaction)
             .then(artworkPageSurface(shape = shape, hazeState = hazeState)),
     ) {
         Icon(
@@ -535,11 +544,14 @@ fun TopBarAccountButton(
 ) {
     val translation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val interaction = remember { MutableInteractionSource() }
     // Wrapped in an IconButton so it keeps the touch target, the ripple and the
     // spacing every other action in this bar has.
     IconButton(
         onClick = onClick,
+        interactionSource = interaction,
         modifier = modifier
+            .pressScale(interaction)
             .graphicsLayer { translationY = translation.value }
             .pointerInput(onSwipeProfile) {
                 if (onSwipeProfile == null) return@pointerInput

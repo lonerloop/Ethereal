@@ -513,13 +513,13 @@ internal fun LandscapeCredits(
         GlassDiscPair(hazeState = hazeState, overlayOpen = overlayOpen) {
             if (signedIn || song.localUri != null) {
                 val liked = likeStatus == LikeStatus.LIKE
-                CircleGlyph(
-                    icon = if (liked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
+                LikeCircleButton(
+                    liked = liked,
+                    trackKey = song.videoId,
                     contentDescription = stringResource(
                         if (liked) Res.string.remove_from_liked else Res.string.like,
                     ),
                     onClick = onToggleLike,
-                    haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
                 )
                 Spacer(Modifier.width(8.dp))
             }

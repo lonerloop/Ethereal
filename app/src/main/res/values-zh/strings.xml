@@ -1556,4 +1556,12 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="check_again">Check Again</string>
+    <string name="update_checking_body">Checking GitHub Releases for a newer build…</string>
+    <string name="update_up_to_date_title">You’re up to date</string>
+    <string name="update_up_to_date_body">Ethereal v%1$s is the latest version.</string>
+    <string name="update_check_failed_body">Couldn’t check for updates right now.</string>
+    <string name="current_version_label">Version %1$s</string>
+    <string name="downloading_percent">Downloading %1$d%%</string>
 </resources>

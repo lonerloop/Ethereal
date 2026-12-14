@@ -34,8 +34,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -45,10 +48,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.music.etherealv2.ui.components.pressScale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -988,13 +995,21 @@ private fun sliderInk(): SliderInk? =
         null
     }
 
+/** Shared translucent glass disc + rim used by [CircleGlyph] and [LikeCircleButton]. */
+@Composable
+private fun BoxScope.CircleGlyphChrome(discAlpha: Float) {
+    val chrome = LocalPlayerChrome.current
+    Box(
+        Modifier
+            .matchParentSize()
+            .vibrantChrome(chrome)
+            .background(discFill(chrome, discAlpha)),
+    )
+    Box(Modifier.matchParentSize().glassRim(CircleShape))
+}
+
 /**
- * Translucent circular button used for the track menu and the like control.
- *
- * [active] brightens the disc rather than only the glyph: this sits on album
- * artwork of any colour, and a white icon on a white-ish sleeve has no tint
- * change left to make. The filled heart carries the state as a shape too —
- * see [EtherealIcons.HeartFilled].
+ * Translucent circular button used for the track menu and overflow controls.
  */
 @Composable
 internal fun CircleGlyph(
@@ -1006,17 +1021,18 @@ internal fun CircleGlyph(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     val discAlpha by animateFloatAsState(
         targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
         label = "glyphDisc",
     )
-    val chrome = LocalPlayerChrome.current
     Box(
         modifier = modifier
             .size(34.dp)
+            .pressScale(interaction)
             .clip(CircleShape)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
             ) {
                 haptics.play(haptic)
@@ -1024,17 +1040,7 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The disc carries the blend, dodged as the bottom row's glyphs are, and
-        // the glyph sits on it in plain white. The ink is mixed in at a few times
-        // the plain disc's strength: a dodge laid on this thinly is next to nothing.
-        Box(
-            Modifier
-                .matchParentSize()
-                .vibrantChrome(chrome)
-                .background(discFill(chrome, discAlpha)),
-        )
-        // Outside the blend: the rim is light catching the edge, not ink.
-        Box(Modifier.matchParentSize().glassRim(CircleShape))
+        CircleGlyphChrome(discAlpha)
         Crossfade(
             targetState = icon,
             animationSpec = tween(durationMillis = 180),
@@ -1045,6 +1051,122 @@ internal fun CircleGlyph(
                 contentDescription = contentDescription,
                 tint = Color.White,
                 modifier = Modifier.size(19.dp),
+            )
+        }
+    }
+}
+
+private val LikeBloomEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+/**
+ * Like heart button inside the player's floating control pair. Keeps the glass
+ * disc steady while giving the heart itself a soft tactile press squish,
+ * plush spring bloom, smooth outline-to-fill morph, and delicate halo ripple.
+ */
+@Composable
+internal fun LikeCircleButton(
+    liked: Boolean,
+    trackKey: Any?,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val interaction = remember { MutableInteractionSource() }
+
+    var lastTrackKey by remember { mutableStateOf(trackKey) }
+    var lastLiked by remember { mutableStateOf(liked) }
+    val heartScale = remember { Animatable(1f) }
+    val haloProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(liked, trackKey) {
+        if (lastTrackKey != trackKey) {
+            lastTrackKey = trackKey
+            lastLiked = liked
+            heartScale.snapTo(1f)
+            haloProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (lastLiked == liked) return@LaunchedEffect
+        lastLiked = liked
+        if (reduceAnimation) {
+            heartScale.snapTo(1f)
+            haloProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (liked) {
+            launch {
+                haloProgress.snapTo(0f)
+                haloProgress.animateTo(1f, tween(440, easing = LikeBloomEasing))
+            }
+            heartScale.animateTo(0.84f, tween(65, easing = FastOutSlowInEasing))
+            heartScale.animateTo(1.22f, tween(150, easing = LikeBloomEasing))
+            heartScale.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 320f))
+        } else {
+            haloProgress.snapTo(0f)
+            heartScale.animateTo(0.88f, tween(90, easing = FastOutSlowInEasing))
+            heartScale.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 420f))
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .size(34.dp)
+            .pressScale(interaction)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircleGlyphChrome(CIRCLE_DISC_ALPHA)
+        val halo = haloProgress.value
+        if (!reduceAnimation && halo > 0.01f && halo < 0.99f) {
+            Canvas(Modifier.matchParentSize()) {
+                val t = 1f - halo
+                val ringAlpha = (t * t) * 0.42f
+                val radius = size.minDimension * (0.28f + 0.21f * halo)
+                val strokePx = (1.5f - 1.1f * halo).dp.toPx().coerceAtLeast(0.4f)
+                drawCircle(
+                    color = Color.White.copy(alpha = ringAlpha),
+                    radius = radius,
+                    style = Stroke(width = strokePx),
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = liked,
+            transitionSpec = {
+                if (reduceAnimation) {
+                    fadeIn(tween(120)) togetherWith fadeOut(tween(100))
+                } else {
+                    (fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                        scaleIn(
+                            initialScale = 0.78f,
+                            animationSpec = spring(dampingRatio = 0.55f, stiffness = 360f),
+                        )) togetherWith
+                        (fadeOut(tween(130)) +
+                            scaleOut(targetScale = 0.84f, animationSpec = tween(130)))
+                }
+            },
+            label = "likeHeartMorph",
+        ) { isLiked ->
+            Icon(
+                imageVector = if (isLiked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(19.dp)
+                    .graphicsLayer {
+                        val s = heartScale.value
+                        scaleX = s
+                        scaleY = s
+                    },
             )
         }
     }
@@ -1479,15 +1601,17 @@ private fun PillSegment(
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     val chrome = LocalPlayerChrome.current
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
+            .pressScale(interaction, enabled = !loading)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
             .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 enabled = !loading,
             ) {
@@ -1697,9 +1821,11 @@ private fun BottomGlyph(
     // being up reads in the cover's colour rather than as a white patch.
     val tileDodged = tileChrome && vibrant && BOTTOM_ROW_BRIGHT
     val tileColor = if (tileDodged) brightRowInk() else chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
+            .pressScale(interaction)
             // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
@@ -1733,7 +1859,7 @@ private fun BottomGlyph(
                 },
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
             ) {
                 val now = uptimeMillis()

@@ -9,10 +9,13 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import com.music.etherealv2.ui.player.MESH_CYCLE_MILLIS
@@ -919,16 +922,11 @@ fun SignInBanner(
     motion: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.98f else 1f, spring(stiffness = 900f), label = "signInScale")
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .pressScale(interaction)
             .clip(RoundedCornerShape(22.dp))
             .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
     ) {
@@ -976,6 +974,55 @@ fun SignInBanner(
     }
 }
 
+/**
+ * Shrinks a clickable control cleanly from 100% to [pressedScale] (97% by default)
+ * on press and springs back to 100% on release or cancel.
+ *
+ * Tracking [PressInteraction] via an [Animatable] guarantees even quick taps
+ * complete the dip before springing back rather than snapping off halfway.
+ */
+fun Modifier.pressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.97f,
+    enabled: Boolean = true,
+): Modifier = composed {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(interactionSource, pressedScale, enabled) {
+        if (!enabled) {
+            if (scale.value != 1f) {
+                scale.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 560f))
+            }
+            return@LaunchedEffect
+        }
+        interactionSource.interactions.collectLatest { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    scale.animateTo(
+                        targetValue = pressedScale,
+                        animationSpec = tween(durationMillis = 75, easing = FastOutSlowInEasing),
+                    )
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    if (scale.value > pressedScale + 0.002f) {
+                        scale.animateTo(
+                            targetValue = pressedScale,
+                            animationSpec = tween(durationMillis = 55, easing = FastOutSlowInEasing),
+                        )
+                    }
+                    scale.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
+                    )
+                }
+            }
+        }
+    }
+    graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
 @Composable
 fun MessageState(
     message: String,
@@ -997,7 +1044,12 @@ fun MessageState(
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction) { Text(actionLabel) }
+            val actionInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = onAction,
+                interactionSource = actionInteraction,
+                modifier = Modifier.pressScale(actionInteraction),
+            ) { Text(actionLabel) }
         }
     }
 }

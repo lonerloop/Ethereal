@@ -13,6 +13,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.music.etherealv2.ui.components.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.music.etherealv2.ui.components.PillSegmentedControl
@@ -560,17 +562,23 @@ private fun TopResultCard(
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val playInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
                 onClick = onPlay,
+                interactionSource = playInteraction,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.pressScale(playInteraction),
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.play))
             }
+            val playlistInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
                 onClick = onPlaylist,
+                interactionSource = playlistInteraction,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.pressScale(playlistInteraction),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null)
                 Spacer(Modifier.width(6.dp))

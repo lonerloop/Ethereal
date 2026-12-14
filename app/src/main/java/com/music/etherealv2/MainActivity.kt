@@ -4376,7 +4376,8 @@ private fun EtherealApp(
         Isolated {
             val pageMenuUp =
                 (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
-                    (browseActions != null && browseMenuOrigin == null && !browseRenameInSheet)
+                    (browseActions != null && browseMenuOrigin == null && !browseRenameInSheet) ||
+                    (showUpdateDialog && onboardingComplete)
             LaunchedEffect(pageMenuUp, reduceDynamicBlur) {
                 if (pageMenuUp && !reduceDynamicBlur && isGlassSupported()) {
                     pageBackdrop.capture()
@@ -5681,12 +5682,6 @@ private fun EtherealApp(
                 onInstall = {
                     val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
                     ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                },
-                onOpenReleasePage = { url ->
-                    AppUpdateChecker.resetDownload()
-                    val target = url ?: AppUpdateChecker.RELEASES_PAGE_URL
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
-                    showUpdateDialog = false
                 },
             )
         }

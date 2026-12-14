@@ -8,7 +8,9 @@ import com.music.etherealv2.ui.components.backdrop.Backdrop
 import com.music.etherealv2.ui.components.backdrop.drawBackdrop
 import com.music.etherealv2.ui.components.backdrop.effects.blur
 import com.music.etherealv2.ui.components.backdrop.effects.colorControls
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -281,10 +283,26 @@ fun RowScope.IosMenuQuickAction(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val color = if (enabled) colors.label else colors.secondaryLabel
+    var lastTint by remember { mutableStateOf(tint) }
+    val bounce = remember { Animatable(1f) }
+    LaunchedEffect(tint) {
+        if (lastTint == tint) return@LaunchedEffect
+        val activated = tint != null && lastTint == null
+        lastTint = tint
+        if (activated) {
+            bounce.animateTo(0.85f, tween(65, easing = FastOutSlowInEasing))
+            bounce.animateTo(1.20f, tween(140, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
+            bounce.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 320f))
+        } else {
+            bounce.animateTo(0.90f, tween(80, easing = FastOutSlowInEasing))
+            bounce.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 420f))
+        }
+    }
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .pressScale(interaction, enabled = enabled)
             .clip(RoundedCornerShape(16.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
@@ -292,12 +310,24 @@ fun RowScope.IosMenuQuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint ?: color,
-            modifier = Modifier.size(23.dp),
-        )
+        Crossfade(
+            targetState = icon,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            label = "quickActionIcon",
+        ) { targetIcon ->
+            Icon(
+                imageVector = targetIcon,
+                contentDescription = null,
+                tint = tint ?: color,
+                modifier = Modifier
+                    .size(23.dp)
+                    .graphicsLayer {
+                        val s = bounce.value
+                        scaleX = s
+                        scaleY = s
+                    },
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
