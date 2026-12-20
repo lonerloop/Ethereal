@@ -90,6 +90,63 @@ private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
 }
 
 /**
+ * Intercepts horizontal drags on the Initial pass and consumes the release event
+ * so child cards never play on swipe or spin. Yields to vertical page scroll.
+ */
+private fun Modifier.carouselHorizontalDrag(
+    key: Any?,
+    enabled: Boolean,
+    touchSlop: Float,
+    onStart: () -> Unit,
+    onDrag: (totalX: Float, instVelocityPxPerMs: Float) -> Unit,
+    onEnd: (held: Boolean) -> Unit,
+    onCancel: () -> Unit,
+): Modifier = pointerInput(key, enabled) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var totalX = 0f
+        var totalY = 0f
+        var horizontal = false
+        var lastX = down.position.x
+        var lastTime = down.uptimeMillis
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    if (horizontal) {
+                        change.consume()
+                        onEnd((change.uptimeMillis - lastTime) > 90L)
+                    }
+                    break
+                }
+                val delta = change.positionChange()
+                totalX += delta.x
+                totalY += delta.y
+                if (!horizontal) {
+                    if (abs(totalY) > touchSlop && abs(totalY) > abs(totalX)) break
+                    if (abs(totalX) > touchSlop && abs(totalX) > abs(totalY)) {
+                        horizontal = true
+                        onStart()
+                        change.consume()
+                    }
+                } else {
+                    val dt = (change.uptimeMillis - lastTime).coerceAtLeast(1L)
+                    val instV = (change.position.x - lastX) / dt
+                    lastX = change.position.x
+                    lastTime = change.uptimeMillis
+                    onDrag(totalX, instV)
+                    change.consume()
+                }
+            }
+        } finally {
+            onCancel()
+        }
+    }
+}
+
+/**
  * Cycloto-inspired Edge Blur Carousel recreated with a live AGSL RuntimeShader
  * on Android 13+ (API 33+) so real animated TopPickCards stay live and sharp
  * in the center while the left/right edges flare taller, smear outward, blur,
@@ -275,80 +332,45 @@ internal fun EdgeBlurTopPicksCarousel(
             Modifier
         }
 
+        var dragStartPos by remember(picks) { mutableFloatStateOf(0f) }
+        var dragVel by remember(picks) { mutableFloatStateOf(0f) }
+
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(stageH)
                     .clipToBounds()
-                    .pointerInput(picks, stepPx) {
-                        if (count < 2) return@pointerInput
-                        awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = PointerEventPass.Initial,
-                            )
-                            var totalX = 0f
-                            var totalY = 0f
-                            var horizontal = false
-                            var startPos = pos.value
-                            var lastX = down.position.x
-                            var lastTime = down.uptimeMillis
-                            var velocity = 0f
-                            try {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!change.pressed) {
-                                        if (horizontal) {
-                                            // Consume the release so child cards never treat a swipe as a tap.
-                                            change.consume()
-                                            val releasePos = dragPos
-                                            dragging = false
-                                            val held = (change.uptimeMillis - lastTime) > 90L
-                                            val fling = if (held) 0f else (-velocity * 260f / stepPx).coerceIn(-2f, 2f)
-                                            val snapTarget = (releasePos + fling).roundToInt().toFloat()
-                                            target = snapTarget
-                                            tick++
-                                            scope.launch {
-                                                pos.snapTo(releasePos)
-                                                if (reduceAnimation) {
-                                                    pos.snapTo(snapTarget)
-                                                } else {
-                                                    pos.animateTo(snapTarget, tween(EDGE_BLUR_DRAG_SETTLE_MS, easing = EdgeBlurEase))
-                                                }
-                                            }
-                                        }
-                                        break
-                                    }
-                                    val delta = change.positionChange()
-                                    totalX += delta.x
-                                    totalY += delta.y
-                                    if (!horizontal) {
-                                        if (abs(totalY) > touchSlop && abs(totalY) > abs(totalX)) break
-                                        if (abs(totalX) > touchSlop && abs(totalX) > abs(totalY)) {
-                                            horizontal = true
-                                            startPos = pos.value
-                                            dragPos = startPos
-                                            dragging = true
-                                            scope.launch { pos.stop() }
-                                            change.consume()
-                                        }
-                                    } else {
-                                        val dt = (change.uptimeMillis - lastTime).coerceAtLeast(1L)
-                                        val instV = (change.position.x - lastX) / dt
-                                        velocity = velocity * 0.55f + instV * 0.45f
-                                        lastX = change.position.x
-                                        lastTime = change.uptimeMillis
-                                        dragPos = startPos - totalX / stepPx
-                                        change.consume()
-                                    }
-                                }
-                            } finally {
-                                if (dragging) dragging = false
+                    .carouselHorizontalDrag(
+                        key = picks to stepPx,
+                        enabled = count >= 2,
+                        touchSlop = touchSlop,
+                        onStart = {
+                            dragStartPos = pos.value
+                            dragPos = dragStartPos
+                            dragVel = 0f
+                            dragging = true
+                            scope.launch { pos.stop() }
+                        },
+                        onDrag = { totalX, instV ->
+                            dragVel = dragVel * 0.55f + instV * 0.45f
+                            dragPos = dragStartPos - totalX / stepPx
+                        },
+                        onEnd = { held ->
+                            val releasePos = dragPos
+                            dragging = false
+                            val fling = if (held) 0f else (-dragVel * 260f / stepPx).coerceIn(-2f, 2f)
+                            val snapTarget = (releasePos + fling).roundToInt().toFloat()
+                            target = snapTarget
+                            tick++
+                            scope.launch {
+                                pos.snapTo(releasePos)
+                                if (reduceAnimation) pos.snapTo(snapTarget)
+                                else pos.animateTo(snapTarget, tween(EDGE_BLUR_DRAG_SETTLE_MS, easing = EdgeBlurEase))
                             }
-                        }
-                    }
+                        },
+                        onCancel = { if (dragging) dragging = false },
+                    )
                     .then(renderModifier),
                 contentAlignment = Alignment.Center,
             ) {
@@ -548,70 +570,37 @@ internal fun CylinderTopPicksCarousel(
         val degPerPx = 180f / (PI.toFloat() * radiusPx)
         val camDistDp = (cameraPx / (density.density * 24f)).coerceIn(12f, 42f)
 
+        var dragStartAngle by remember(picks) { mutableFloatStateOf(0f) }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(stageH)
                 .clipToBounds()
-                .pointerInput(picks, degPerPx) {
-                    if (count < 2) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(
-                            requireUnconsumed = false,
-                            pass = PointerEventPass.Initial,
-                        )
-                        var totalX = 0f
-                        var totalY = 0f
-                        var horizontal = false
-                        var startAngle = angle
-                        var lastX = down.position.x
-                        var lastTime = down.uptimeMillis
-                        try {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
-                                    if (horizontal) {
-                                        // Consume the release so child cards never treat a spin as a tap.
-                                        change.consume()
-                                        dragging = false
-                                        val held = (change.uptimeMillis - lastTime) > 90L
-                                        val clampedV = if (held) 0f else velocity.coerceIn(-720f, 720f)
-                                        velocity = clampedV
-                                        val projected = angle + clampedV * 0.32f
-                                        goTo((projected / stepDeg).roundToInt() * stepDeg)
-                                    }
-                                    break
-                                }
-                                val delta = change.positionChange()
-                                totalX += delta.x
-                                totalY += delta.y
-                                if (!horizontal) {
-                                    if (abs(totalY) > touchSlop && abs(totalY) > abs(totalX)) break
-                                    if (abs(totalX) > touchSlop && abs(totalX) > abs(totalY)) {
-                                        horizontal = true
-                                        dragging = true
-                                        moving = false
-                                        startAngle = angle
-                                        velocity = 0f
-                                        change.consume()
-                                    }
-                                } else {
-                                    val dt = ((change.uptimeMillis - lastTime) / 1000f).coerceAtLeast(0.008f)
-                                    val instV = ((change.position.x - lastX) * degPerPx) / dt
-                                    velocity = velocity * 0.6f + instV * 0.4f
-                                    lastX = change.position.x
-                                    lastTime = change.uptimeMillis
-                                    angle = startAngle + totalX * degPerPx
-                                    target = angle
-                                    change.consume()
-                                }
-                            }
-                        } finally {
-                            if (dragging) dragging = false
-                        }
-                    }
-                },
+                .carouselHorizontalDrag(
+                    key = picks to degPerPx,
+                    enabled = count >= 2,
+                    touchSlop = touchSlop,
+                    onStart = {
+                        dragging = true
+                        moving = false
+                        dragStartAngle = angle
+                        velocity = 0f
+                    },
+                    onDrag = { totalX, instVPxPerMs ->
+                        val instDegPerSec = instVPxPerMs * 1000f * degPerPx
+                        velocity = velocity * 0.6f + instDegPerSec * 0.4f
+                        angle = dragStartAngle + totalX * degPerPx
+                        target = angle
+                    },
+                    onEnd = { held ->
+                        dragging = false
+                        val clampedV = if (held) 0f else velocity.coerceIn(-720f, 720f)
+                        velocity = clampedV
+                        goTo(((angle + clampedV * 0.32f) / stepDeg).roundToInt() * stepDeg)
+                    },
+                    onCancel = { if (dragging) dragging = false },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             for (i in 0 until count) {

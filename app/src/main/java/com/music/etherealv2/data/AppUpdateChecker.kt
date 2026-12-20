@@ -278,14 +278,8 @@ object AppUpdateChecker {
      * launched anyway and shows its own "not allowed" prompt with a way in.
      */
     fun installApk(context: Context, file: File) {
-        // Digest and size are checked before this point; also refuse an APK
-        // that is a different package, which would otherwise hand the user a
-        // silent failed install after a 100 MB download.
-        //
-        // Reported through the download state, never thrown: both the phone
-        // and TV dialogs call this straight from a click handler, so an
-        // exception here would crash the app (e.g. a dev build offered the
-        // release package).
+        // Verify the downloaded archive matches this package before installing.
+        // Errors are pushed to _download so click handlers never throw.
         val archive = runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) }.getOrNull()
         if (!isExpectedPackage(archive?.packageName, context.packageName)) {
             file.delete()
@@ -295,53 +289,34 @@ object AppUpdateChecker {
 
         val appContext = context.applicationContext
         when (AppSettings.updateInstallMode.value) {
-            UpdateInstallMode.ROOT -> {
-                Toast.makeText(appContext, "Installing update with Root…", Toast.LENGTH_SHORT).show()
-                installScope.launch {
-                    when (val result = SilentApkInstaller.installWithRoot(file)) {
-                        SilentApkInstaller.Result.Success -> {
-                            Toast.makeText(appContext, "Update installed", Toast.LENGTH_SHORT).show()
-                        }
-                        is SilentApkInstaller.Result.Failure -> {
-                            Toast.makeText(
-                                appContext,
-                                "Root install failed (${result.reason}). Falling back to installer.",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            launchPackageInstaller(context, file)
-                        }
-                        SilentApkInstaller.Result.PermissionRequested -> Unit
-                    }
+            UpdateInstallMode.ROOT -> installSilently(appContext, file, "Root", SilentApkInstaller::installWithRoot)
+            UpdateInstallMode.SHIZUKU -> installSilently(appContext, file, "Shizuku", SilentApkInstaller::installWithShizuku)
+            UpdateInstallMode.PACKAGE_INSTALLER -> launchPackageInstaller(appContext, file)
+        }
+    }
+
+    private fun installSilently(
+        appContext: Context,
+        file: File,
+        methodName: String,
+        installer: suspend (File) -> SilentApkInstaller.Result,
+    ) {
+        Toast.makeText(appContext, "Installing update with $methodName...", Toast.LENGTH_SHORT).show()
+        installScope.launch {
+            when (val result = installer(file)) {
+                SilentApkInstaller.Result.Success ->
+                    Toast.makeText(appContext, "Update installed", Toast.LENGTH_SHORT).show()
+                SilentApkInstaller.Result.PermissionRequested ->
+                    Toast.makeText(appContext, "Grant $methodName permission, then tap Install again.", Toast.LENGTH_LONG).show()
+                is SilentApkInstaller.Result.Failure -> {
+                    Toast.makeText(
+                        appContext,
+                        "$methodName install failed (${result.reason}). Falling back to installer.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    launchPackageInstaller(appContext, file)
                 }
-                return
             }
-            UpdateInstallMode.SHIZUKU -> {
-                Toast.makeText(appContext, "Installing update with Shizuku…", Toast.LENGTH_SHORT).show()
-                installScope.launch {
-                    when (val result = SilentApkInstaller.installWithShizuku(file)) {
-                        SilentApkInstaller.Result.Success -> {
-                            Toast.makeText(appContext, "Update installed", Toast.LENGTH_SHORT).show()
-                        }
-                        SilentApkInstaller.Result.PermissionRequested -> {
-                            Toast.makeText(
-                                appContext,
-                                "Grant Shizuku permission, then tap Install again.",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        }
-                        is SilentApkInstaller.Result.Failure -> {
-                            Toast.makeText(
-                                appContext,
-                                "Shizuku install failed (${result.reason}). Falling back to installer.",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            launchPackageInstaller(context, file)
-                        }
-                    }
-                }
-                return
-            }
-            UpdateInstallMode.PACKAGE_INSTALLER -> launchPackageInstaller(context, file)
         }
     }
 

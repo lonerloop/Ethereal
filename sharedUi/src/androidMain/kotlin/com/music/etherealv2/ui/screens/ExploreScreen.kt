@@ -77,13 +77,22 @@ fun ExploreScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = moodColumns(maxWidth)
+            val rows = remember(state, columns) {
+                if (state is UiState.Success) {
+                    state.data.flatMap(MoodGenreSection::items)
+                        .distinctBy { it.browseId to it.params }
+                        .chunked(columns)
+                } else {
+                    emptyList()
+                }
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding.liftIntoTopBar(enabled = showTitle),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (showTitle) {
-                    item {
+                    item(key = "explore-title") {
                         TopBarPageTitle(
                             text = stringResource(Res.string.explore),
                             trailingReserve = 72.dp,
@@ -91,16 +100,11 @@ fun ExploreScreen(
                     }
                 }
                 when (state) {
-                    UiState.Loading -> item { ExploreSkeletonRows(columns) }
-                    is UiState.Error -> item {
+                    UiState.Loading -> item(key = "explore-skeleton") { ExploreSkeletonRows(columns) }
+                    is UiState.Error -> item(key = "explore-error") {
                         MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                     }
                     is UiState.Success -> {
-                        // Moods and genres read as one grid; the server's
-                        // grouping only decides the order.
-                        val rows = state.data.flatMap(MoodGenreSection::items)
-                            .distinctBy { it.browseId to it.params }
-                            .chunked(columns)
                         items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
                             MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }

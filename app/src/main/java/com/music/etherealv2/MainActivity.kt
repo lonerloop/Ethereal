@@ -3038,6 +3038,7 @@ private fun EtherealApp(
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val homeVisible = visibleEntry == null && detail == null && selectedTab == TAB_HOME
+                val exploreVisible = visibleEntry == null && detail == null && selectedTab == TAB_EXPLORE && selectedMoodGenre == null
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -3045,10 +3046,6 @@ private fun EtherealApp(
                         .then(
                             if (glassActive) {
                                 Modifier
-                                    // Not under "reduce dynamic blur": nothing
-                                    // samples the layer then, and recording a
-                                    // whole page into one for no reader is the
-                                    // cost that setting exists to remove.
                                     .then(
                                         if (glassSamplesBackdrop) {
                                             Modifier.layerBackdrop(appBackdrop)
@@ -3056,19 +3053,14 @@ private fun EtherealApp(
                                             Modifier
                                         },
                                     )
-                                    // Every page's scroll passes through here, so
-                                    // the glass bar collapses on all of them
-                                    // without each one having to know about it.
                                     .nestedScroll(navBarScroll)
                             } else {
                                 Modifier
                             },
                         ),
                 ) {
-                    // Retain Home warm in memory across tab switches so coming
-                    // back from Library never pays a full LazyColumn + shader
-                    // + Canvas rebuild stutter. While hidden, it is unplaced
-                    // (zero GPU draw / touch) and artworkMotion is paused.
+                    // Retain Home and Explore warm in memory so tab switches skip
+                    // full LazyColumn rebuilds, subcompositions, and topFade flashes.
                     CompositionLocalProvider(LocalPlayingBarsMotion provides (artworkMotion && homeVisible)) {
                         Box(
                             modifier = Modifier
@@ -3151,6 +3143,29 @@ private fun EtherealApp(
                                 },
                             )
                         }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                if (exploreVisible) {
+                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                } else {
+                                    layout(0, 0) {}
+                                }
+                            },
+                    ) {
+                        ExploreScreen(
+                            state = exploreState,
+                            listState = exploreListState,
+                            onCategoryClick = viewModel::openMoodGenre,
+                            onRetry = viewModel::loadExplore,
+                            refreshing = MainViewModel.Feed.EXPLORE in refreshing,
+                            onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
+                            pullState = explorePull,
+                            contentPadding = listPadding,
+                        )
                     }
                     AnimatedContent(
                         // Whatever is on top of the back stack — see [AppNavigator].
@@ -3687,16 +3702,7 @@ private fun EtherealApp(
                                     onRetry = { viewModel.openMoodGenre(category) },
                                     contentPadding = listPadding,
                                 )
-                            } ?: ExploreScreen(
-                                state = exploreState,
-                                listState = exploreListState,
-                                onCategoryClick = viewModel::openMoodGenre,
-                                onRetry = viewModel::loadExplore,
-                                refreshing = MainViewModel.Feed.EXPLORE in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
-                                pullState = explorePull,
-                                contentPadding = listPadding,
-                            )
+                            } ?: Unit // Rendered in the retained Explore slot above.
                             TAB_SEARCH -> SearchScreen(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,

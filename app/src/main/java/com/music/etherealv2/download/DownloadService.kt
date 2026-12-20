@@ -124,9 +124,7 @@ class DownloadService : Service() {
      * race.
      */
     private suspend fun drainQueue() = coroutineScope {
-        val workers = AppSettings.concurrentDownloads.value
-            .coerceIn(AppSettings.MIN_CONCURRENT_DOWNLOADS, AppSettings.MAX_CONCURRENT_DOWNLOADS)
-        repeat(workers) { launch { work() } }
+        repeat(AppSettings.concurrentDownloads.value) { launch { work() } }
     }
 
     private suspend fun work() {

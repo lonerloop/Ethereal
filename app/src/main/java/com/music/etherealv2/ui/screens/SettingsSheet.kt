@@ -475,7 +475,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
-            SearchableSettingsGroup(search) {
+            SearchableSettingsGroup(search, header = stringResource(R.string.account)) {
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -3239,7 +3239,7 @@ private fun SettingsCategoryList(
         .filter { advancedMode || it != SettingsCategory.PERFORMANCE }
         .map { it to stringResource(it.title) }
         .sortedBy { it.second.lowercase(locale) }
-    SettingsGroup {
+    SettingsGroup(header = stringResource(R.string.settings_categories)) {
         categories.forEachIndexed { index, (category, label) ->
             if (index > 0) RowDivider()
             SettingsRow(

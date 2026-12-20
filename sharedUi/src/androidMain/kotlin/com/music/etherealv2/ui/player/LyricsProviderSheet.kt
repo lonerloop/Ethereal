@@ -174,7 +174,7 @@ private fun LyricsProviderRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = status,
+                text = "${source.syncLabel} · $status",
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
                 maxLines = 1,

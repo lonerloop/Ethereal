@@ -1,6 +1,7 @@
 package com.music.etherealv2.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -224,21 +225,15 @@ fun FloatingBottomBar(
         selectedIndex * tabStepPx + dragOffset
     } else 0f
 
-    val animatedPillOffset by animateFloatAsState(
-        targetValue = pillTargetPx,
-        animationSpec = glassSpec,
-        label = "pillOffset",
-    )
-
-    // How much of a tab's stride is still ahead of the indicator: 0 at rest,
-    // toward 1 in the middle of a move or under a drag that has run away from
-    // it. The stretch below is a function of this and nothing else, which is
-    // what keeps it honest — the shape can only be deformed while it is
-    // actually behind where it is going.
-    val lag = if (tabStepPx > 0f) {
-        (abs(pillTargetPx - animatedPillOffset) / tabStepPx).coerceIn(0f, 1f)
-    } else {
-        0f
+    val pillOffset = remember { Animatable(pillTargetPx) }
+    var pillInitialized by remember { mutableStateOf(false) }
+    LaunchedEffect(pillTargetPx, reduceAnimation, dragOffset) {
+        if (dragOffset != 0f || reduceAnimation || !pillInitialized) {
+            pillOffset.snapTo(pillTargetPx)
+            if (tabStepPx > 0f) pillInitialized = true
+        } else {
+            pillOffset.animateTo(pillTargetPx, glassSpec)
+        }
     }
 
     var lastHapticTab by remember { mutableIntStateOf(selectedIndex) }
@@ -276,12 +271,13 @@ fun FloatingBottomBar(
                     .width(with(density) { tabWidthPx.toDp() })
                     .height(with(density) { rowSize.height.toDp() })
                     .graphicsLayer {
-                        translationX = animatedPillOffset
-                        // Around its own centre, so the indicator draws out
-                        // both ways rather than growing a tail off one edge —
-                        // a leading edge that ran ahead of the glyph it is
-                        // meant to be behind would read as two things moving,
-                        // not one thing stretching.
+                        val currentOffset = pillOffset.value
+                        val lag = if (tabStepPx > 0f) {
+                            (abs(pillTargetPx - currentOffset) / tabStepPx).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        translationX = currentOffset
                         scaleX = 1f + lag * STRETCH
                         scaleY = 1f - lag * STRETCH * SQUASH
                     }

@@ -109,6 +109,14 @@ enum class LyricsSource(
     ),
     ;
 
+    /** Short sync mode label shown under the provider name. */
+    val syncLabel: String
+        get() = when {
+            wordSynced -> "Word-synced"
+            this == GENIUS -> "Unsynced"
+            else -> "Line-synced"
+        }
+
     companion object {
         /** Every source a listener can see and choose, in default priority. */
         val offered: List<LyricsSource> = entries.filterNot { it.hidden }

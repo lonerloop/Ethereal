@@ -305,6 +305,8 @@
     <string name="hide_home_videos">Hide videos from Home</string>
     <string name="hide_home_videos_subtitle">Shelves of only videos go too. Search, artists and playlists still show them</string>
     <string name="hide_top_picks">Hide Top Picks for You</string>
+    <string name="account">Account</string>
+    <string name="settings_categories">Categories</string>
     <string name="advanced">Advanced</string>
     <string name="advanced_mode">Advanced mode</string>
     <string name="advanced_mode_subtitle">Show power-user controls for downloads, silent updates, audio output and tuning</string>

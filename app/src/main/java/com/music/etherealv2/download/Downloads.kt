@@ -446,9 +446,7 @@ object Downloads {
             _active.update { it + (song.videoId to DownloadState.Queued) }
             DownloadSession.queued(song, from)
         }
-        val maxWorkers = AppSettings.concurrentDownloads.value
-            .coerceIn(AppSettings.MIN_CONCURRENT_DOWNLOADS, AppSettings.MAX_CONCURRENT_DOWNLOADS)
-        val slots = Semaphore(maxWorkers)
+        val slots = Semaphore(AppSettings.concurrentDownloads.value)
         try {
             coroutineScope {
                 claimed.forEach { song ->
