@@ -558,6 +558,15 @@ object AppSettings {
     /** Layout style for Home's Top Picks for You carousel. */
     val topPicksCarouselStyle = MutableStateFlow(TopPicksCarouselStyle.DEFAULT)
 
+    /** Maximum number of simultaneous track downloads (1 to 20, default 4). */
+    val concurrentDownloads = MutableStateFlow(DEFAULT_CONCURRENT_DOWNLOADS)
+
+    /** Whether power-user settings are unlocked on the Advanced settings page. */
+    val advancedMode = MutableStateFlow(false)
+
+    /** How in-app APK updates are installed. */
+    val updateInstallMode = MutableStateFlow(UpdateInstallMode.PACKAGE_INSTALLER)
+
     /** Home's row of category chips (Podcasts, Romance, Relax…) at the top of the feed. */
     val hideHomeChips = MutableStateFlow(false)
 
@@ -1186,6 +1195,12 @@ object AppSettings {
         topPicksCarouselStyle.value = runCatching {
             TopPicksCarouselStyle.valueOf(prefs.getString(KEY_TOP_PICKS_CAROUSEL_STYLE, null).orEmpty())
         }.getOrDefault(TopPicksCarouselStyle.DEFAULT)
+        concurrentDownloads.value = prefs.getInt(KEY_CONCURRENT_DOWNLOADS, DEFAULT_CONCURRENT_DOWNLOADS)
+            .coerceIn(MIN_CONCURRENT_DOWNLOADS, MAX_CONCURRENT_DOWNLOADS)
+        advancedMode.value = prefs.getBoolean(KEY_ADVANCED_MODE, false)
+        updateInstallMode.value = runCatching {
+            UpdateInstallMode.valueOf(prefs.getString(KEY_UPDATE_INSTALL_MODE, null).orEmpty())
+        }.getOrDefault(UpdateInstallMode.PACKAGE_INSTALLER)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
         homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
@@ -1740,6 +1755,22 @@ object AppSettings {
     fun setTopPicksCarouselStyle(value: TopPicksCarouselStyle) {
         topPicksCarouselStyle.value = value
         prefs.edit().putString(KEY_TOP_PICKS_CAROUSEL_STYLE, value.name).apply()
+    }
+
+    fun setConcurrentDownloads(value: Int) {
+        val clamped = value.coerceIn(MIN_CONCURRENT_DOWNLOADS, MAX_CONCURRENT_DOWNLOADS)
+        concurrentDownloads.value = clamped
+        prefs.edit().putInt(KEY_CONCURRENT_DOWNLOADS, clamped).apply()
+    }
+
+    fun setAdvancedMode(value: Boolean) {
+        advancedMode.value = value
+        prefs.edit().putBoolean(KEY_ADVANCED_MODE, value).apply()
+    }
+
+    fun setUpdateInstallMode(value: UpdateInstallMode) {
+        updateInstallMode.value = value
+        prefs.edit().putString(KEY_UPDATE_INSTALL_MODE, value.name).apply()
     }
 
     fun setHideHomeChips(value: Boolean) {
@@ -2626,6 +2657,13 @@ object AppSettings {
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_TOP_PICKS_CAROUSEL_STYLE = "top_picks_carousel_style"
+    private const val KEY_CONCURRENT_DOWNLOADS = "concurrent_downloads"
+    private const val KEY_ADVANCED_MODE = "advanced_mode"
+    private const val KEY_UPDATE_INSTALL_MODE = "update_install_mode"
+
+    const val MIN_CONCURRENT_DOWNLOADS = 1
+    const val DEFAULT_CONCURRENT_DOWNLOADS = 4
+    const val MAX_CONCURRENT_DOWNLOADS = 20
     private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
     private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
     private const val KEY_HOME_LAYOUT = "home_layout"

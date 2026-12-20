@@ -51,6 +51,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -182,7 +184,7 @@ fun HomeScreen(
     val chipFeed = selectedChip != null
     // Find Your Mood's order: shuffled anew on each launch and each pull to
     // refresh, held still while the page is scrolled or left and come back to.
-    var moodShuffleSeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    var moodShuffleSeed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     LaunchedEffect(refreshing) {
         if (refreshing) moodShuffleSeed = kotlin.random.Random.nextInt()
     }

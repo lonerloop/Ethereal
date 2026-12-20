@@ -446,7 +446,9 @@ object Downloads {
             _active.update { it + (song.videoId to DownloadState.Queued) }
             DownloadSession.queued(song, from)
         }
-        val slots = Semaphore(BATCH_WORKERS)
+        val maxWorkers = AppSettings.concurrentDownloads.value
+            .coerceIn(AppSettings.MIN_CONCURRENT_DOWNLOADS, AppSettings.MAX_CONCURRENT_DOWNLOADS)
+        val slots = Semaphore(maxWorkers)
         try {
             coroutineScope {
                 claimed.forEach { song ->
@@ -1867,9 +1869,6 @@ object Downloads {
      * that show it as a toast so the two cannot drift apart.
      */
     internal const val WIFI_ONLY_REFUSAL = "Downloads are set to Wi-Fi only"
-
-    /** As `DownloadService.WORKERS`, whose reasoning is the same here. */
-    private const val BATCH_WORKERS = 4
 
     /** Dropped when the sheet is reopened; a failure is worth showing once. */
     fun dismissFailure(videoId: String) {

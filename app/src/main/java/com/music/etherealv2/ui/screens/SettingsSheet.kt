@@ -1,5 +1,7 @@
 package com.music.etherealv2.ui.screens
 
+import com.music.etherealv2.data.SilentApkInstaller
+import com.music.etherealv2.data.settings.UpdateInstallMode
 import com.music.etherealv2.ui.icons.EtherealIcons
 import com.music.etherealv2.ui.icons.SfIcons
 import android.content.Context
@@ -305,6 +307,9 @@ fun SettingsScreen(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val topPicksCarouselStyle by AppSettings.topPicksCarouselStyle.collectAsStateWithLifecycle()
+    val advancedMode by AppSettings.advancedMode.collectAsStateWithLifecycle()
+    val concurrentDownloads by AppSettings.concurrentDownloads.collectAsStateWithLifecycle()
+    val updateInstallMode by AppSettings.updateInstallMode.collectAsStateWithLifecycle()
     val homeSpeedDial by AppSettings.homeSpeedDial.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val hideHomeChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
@@ -573,7 +578,7 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
+                SettingsCategoryList(advancedMode = advancedMode, onOpen = onOpenSection)
             }
         }
 
@@ -582,6 +587,76 @@ fun SettingsScreen(
         // does this minute cost"; these answer "what am I keeping, and when may
         // it be fetched" — and those two questions only make sense read
         // together, which is what puts them side by side here.
+        if (shows(SettingsCategory.ADVANCED)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.advanced),
+            footer = stringResource(R.string.advanced_mode_footer),
+        ) {
+            val advancedModeTitle = stringResource(R.string.advanced_mode)
+            row(advancedModeTitle, "advanced", "expert", "power user", "pro") {
+                SettingsRow(
+                    icon = SfIcons.Tune,
+                    title = advancedModeTitle,
+                    subtitle = stringResource(R.string.advanced_mode_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = advancedMode,
+                            onCheckedChange = AppSettings::setAdvancedMode,
+                        )
+                    },
+                    onClick = { AppSettings.setAdvancedMode(!advancedMode) },
+                )
+            }
+            if (advancedMode) {
+                val concurrentTitle = stringResource(R.string.concurrent_downloads)
+                row(concurrentTitle, "download", "queue", "parallel", "threads", "simultaneous", "limit") {
+                    SliderRow(
+                        icon = SfIcons.Download,
+                        title = concurrentTitle,
+                        subtitle = stringResource(R.string.concurrent_downloads_subtitle),
+                        value = concurrentDownloads.toString(),
+                        sliderValue = concurrentDownloads.toFloat(),
+                        onSliderValue = { AppSettings.setConcurrentDownloads(it.roundToInt()) },
+                        valueRange = AppSettings.MIN_CONCURRENT_DOWNLOADS.toFloat()..AppSettings.MAX_CONCURRENT_DOWNLOADS.toFloat(),
+                        steps = AppSettings.MAX_CONCURRENT_DOWNLOADS - AppSettings.MIN_CONCURRENT_DOWNLOADS - 1,
+                    )
+                }
+                val installModeTitle = stringResource(R.string.update_install_method)
+                val installOptions = UpdateInstallMode.entries
+                val shizukuStatus = if (updateInstallMode == UpdateInstallMode.SHIZUKU) {
+                    when {
+                        SilentApkInstaller.hasShizukuPermission() -> stringResource(R.string.shizuku_status_ready)
+                        SilentApkInstaller.isShizukuAvailable() -> stringResource(R.string.shizuku_status_needs_permission)
+                        else -> stringResource(R.string.shizuku_status_unavailable)
+                    }
+                } else {
+                    null
+                }
+                val installDesc = when (updateInstallMode) {
+                    UpdateInstallMode.PACKAGE_INSTALLER -> stringResource(R.string.update_install_method_package_desc)
+                    UpdateInstallMode.SHIZUKU -> stringResource(R.string.update_install_method_shizuku_desc)
+                    UpdateInstallMode.ROOT -> stringResource(R.string.update_install_method_root_desc)
+                }
+                row(installModeTitle, "update", "apk", "install", "silent", "shizuku", "root", "su") {
+                    SettingsRow(
+                        icon = SfIcons.Download,
+                        title = installModeTitle,
+                        subtitle = if (shizukuStatus != null) "$installDesc\n$shizukuStatus" else installDesc,
+                    )
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.update_install_method_package),
+                            stringResource(R.string.update_install_method_shizuku),
+                            stringResource(R.string.update_install_method_root),
+                        ),
+                        selectedIndex = installOptions.indexOf(updateInstallMode),
+                        onSelect = { AppSettings.setUpdateInstallMode(installOptions[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+        }
+
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(search, header = stringResource(R.string.downloads)) {
             val downloadQualityTitle = stringResource(R.string.download_quality)
             row(downloadQualityTitle, "offline", "lossless") {
@@ -670,73 +745,75 @@ fun SettingsScreen(
                     badge = stringResource(R.string.connected).takeIf { outputStatus.isUsb },
                 )
             }
-            val bitPerfectTitle = stringResource(R.string.bit_perfect_output)
-            row(bitPerfectTitle, "usb", "dac", "exclusive", "hi-res", "bitperfect") {
-                // The mode and the device it names can both be long, so they
-                // go under the title rather than beside it, where they left
-                // the title and status no room.
-                SettingsRow(
-                    icon = SfIcons.Usb,
-                    title = bitPerfectTitle,
-                    subtitleContent = {
-                        Column {
-                            Text(
-                                text = bitPerfectSubtitle(bitPerfectMode, bitPerfectStatus),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = bitPerfectMode.localizedLabel(),
-                                modifier = Modifier.padding(top = 2.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    },
-                    onClick = { onOpenChoice(SettingsChoiceKind.BIT_PERFECT) },
-                )
-            }
-            // The DAC's own attenuator: the only volume direct USB has, since
-            // nothing upstream may scale a sample. It and the row after it
-            // belong to Bit-perfect output, so neither is divided from it.
-            dacVolume?.let { volume ->
-                val dacVolumeTitle = stringResource(R.string.dac_volume)
-                row(dacVolumeTitle, "volume", "usb", "dac", divided = false) {
-                    SliderRow(
-                        icon = SfIcons.VolumeUp,
-                        title = dacVolumeTitle,
-                        subtitle = stringResource(R.string.dac_volume_subtitle),
-                        value = "%.1f dB".format(volume.currentDb),
-                        sliderValue = volume.currentDb.toFloat(),
-                        onSliderValue = { BitPerfectOutput.setHardwareVolume(it.toDouble()) },
-                        valueRange = volume.minDb.toFloat()..volume.maxDb.toFloat(),
-                        steps = 0,
-                    )
-                }
-            }
-            if (bitPerfectMode == BitPerfectMode.USB_DIRECT) {
-                val fixedVolumeTitle = stringResource(R.string.usb_allow_fixed_volume)
-                row(fixedVolumeTitle, "volume", "usb", "dac", divided = false) {
-                    SettingsSubRow(
-                        title = fixedVolumeTitle,
-                        subtitle = stringResource(R.string.usb_allow_fixed_volume_subtitle),
-                        checked = usbAllowFixedVolume,
-                        onCheckedChange = { on ->
-                            if (on) onConfirmFixedVolume() else AppSettings.setUsbAllowFixedVolume(false)
+            if (advancedMode) {
+                val bitPerfectTitle = stringResource(R.string.bit_perfect_output)
+                row(bitPerfectTitle, "usb", "dac", "exclusive", "hi-res", "bitperfect") {
+                    // The mode and the device it names can both be long, so they
+                    // go under the title rather than beside it, where they left
+                    // the title and status no room.
+                    SettingsRow(
+                        icon = SfIcons.Usb,
+                        title = bitPerfectTitle,
+                        subtitleContent = {
+                            Column {
+                                Text(
+                                    text = bitPerfectSubtitle(bitPerfectMode, bitPerfectStatus),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = bitPerfectMode.localizedLabel(),
+                                    modifier = Modifier.padding(top = 2.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         },
+                        onClick = { onOpenChoice(SettingsChoiceKind.BIT_PERFECT) },
                     )
                 }
-            }
-            if (bitPerfectMode != BitPerfectMode.OFF && bitPerfectMode.isSupported) {
-                val convertTitle = stringResource(R.string.convert_for_limited_dac)
-                row(convertTitle, "convert", "resample", "usb", "dac", "bitperfect", divided = false) {
-                    SettingsSubRow(
-                        title = convertTitle,
-                        subtitle = stringResource(R.string.convert_for_limited_dac_subtitle),
-                        checked = convertForLimitedDac,
-                        onCheckedChange = AppSettings::setConvertForLimitedDac,
-                    )
+                // The DAC's own attenuator: the only volume direct USB has, since
+                // nothing upstream may scale a sample. It and the row after it
+                // belong to Bit-perfect output, so neither is divided from it.
+                dacVolume?.let { volume ->
+                    val dacVolumeTitle = stringResource(R.string.dac_volume)
+                    row(dacVolumeTitle, "volume", "usb", "dac", divided = false) {
+                        SliderRow(
+                            icon = SfIcons.VolumeUp,
+                            title = dacVolumeTitle,
+                            subtitle = stringResource(R.string.dac_volume_subtitle),
+                            value = "%.1f dB".format(volume.currentDb),
+                            sliderValue = volume.currentDb.toFloat(),
+                            onSliderValue = { BitPerfectOutput.setHardwareVolume(it.toDouble()) },
+                            valueRange = volume.minDb.toFloat()..volume.maxDb.toFloat(),
+                            steps = 0,
+                        )
+                    }
+                }
+                if (bitPerfectMode == BitPerfectMode.USB_DIRECT) {
+                    val fixedVolumeTitle = stringResource(R.string.usb_allow_fixed_volume)
+                    row(fixedVolumeTitle, "volume", "usb", "dac", divided = false) {
+                        SettingsSubRow(
+                            title = fixedVolumeTitle,
+                            subtitle = stringResource(R.string.usb_allow_fixed_volume_subtitle),
+                            checked = usbAllowFixedVolume,
+                            onCheckedChange = { on ->
+                                if (on) onConfirmFixedVolume() else AppSettings.setUsbAllowFixedVolume(false)
+                            },
+                        )
+                    }
+                }
+                if (bitPerfectMode != BitPerfectMode.OFF && bitPerfectMode.isSupported) {
+                    val convertTitle = stringResource(R.string.convert_for_limited_dac)
+                    row(convertTitle, "convert", "resample", "usb", "dac", "bitperfect", divided = false) {
+                        SettingsSubRow(
+                            title = convertTitle,
+                            subtitle = stringResource(R.string.convert_for_limited_dac_subtitle),
+                            checked = convertForLimitedDac,
+                            onCheckedChange = AppSettings::setConvertForLimitedDac,
+                        )
+                    }
                 }
             }
             val loudnessTitle = stringResource(R.string.loudness_normalization)
@@ -907,16 +984,18 @@ fun SettingsScreen(
                     )
                 }
             }
-            val automixPerformanceTitle = stringResource(R.string.automix_performance)
-            row(automixPerformanceTitle, "cpu", "battery") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = automixPerformanceTitle,
-                        subtitle = stringResource(R.string.automix_performance_subtitle),
-                        value = automixPerformance.localizedLabel(),
-                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
-                    )
+            if (advancedMode) {
+                val automixPerformanceTitle = stringResource(R.string.automix_performance)
+                row(automixPerformanceTitle, "cpu", "battery") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.Tune,
+                            title = automixPerformanceTitle,
+                            subtitle = stringResource(R.string.automix_performance_subtitle),
+                            value = automixPerformance.localizedLabel(),
+                            onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
+                        )
+                    }
                 }
             }
             val skipSilenceTitle = stringResource(R.string.skip_silence)
@@ -1558,7 +1637,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {
+        if (advancedMode && shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
@@ -2606,7 +2685,7 @@ private class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
 ) {
-    class Entry(val divided: Boolean, val content: @Composable () -> Unit)
+    class Entry(val sortKey: String, val divided: Boolean, val content: @Composable () -> Unit)
 
     val entries = mutableListOf<Entry>()
 
@@ -2627,8 +2706,34 @@ private class SettingsGroupScope(
     ) {
         // The header counts for every row beneath it: searching "playback"
         // should turn up the playback group entire, not nothing at all.
-        if (search.matches(header, *keywords)) entries += Entry(divided, content)
+        if (search.matches(header, *keywords)) {
+            val sortKey = keywords.firstOrNull { !it.isNullOrBlank() }.orEmpty()
+            entries += Entry(sortKey, divided, content)
+        }
     }
+}
+
+/**
+ * Groups consecutive `divided = false` sub-rows under their parent row,
+ * sorts parent blocks alphabetically by localized title, and sorts sibling
+ * sub-rows alphabetically within each block.
+ */
+private fun sortSettingsEntries(raw: List<SettingsGroupScope.Entry>): List<SettingsGroupScope.Entry> {
+    if (raw.size <= 1) return raw
+    val blocks = mutableListOf<Pair<SettingsGroupScope.Entry, MutableList<SettingsGroupScope.Entry>>>()
+    for (entry in raw) {
+        if (entry.divided || blocks.isEmpty()) {
+            blocks += entry to mutableListOf()
+        } else {
+            blocks.last().second += entry
+        }
+    }
+    val locale = Locale.getDefault()
+    return blocks
+        .sortedBy { it.first.sortKey.lowercase(locale) }
+        .flatMap { (parent, children) ->
+            listOf(parent) + children.sortedBy { it.sortKey.lowercase(locale) }
+        }
 }
 
 /**
@@ -2649,11 +2754,13 @@ private inline fun SearchableSettingsGroup(
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    sortEntries: Boolean = true,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
     scope.content()
     if (scope.entries.isEmpty()) return
+    val orderedEntries = if (sortEntries) sortSettingsEntries(scope.entries) else scope.entries
     // A category's page is titled by its large heading; the header over its
     // first card would only say the same word again. The card takes the
     // header's place, straight under the heading, as on Account's page.
@@ -2663,7 +2770,7 @@ private inline fun SearchableSettingsGroup(
         footer = footer,
         topSpacing = if (inPageHeader) 0.dp else topSpacing,
     ) {
-        scope.entries.forEachIndexed { index, entry ->
+        orderedEntries.forEachIndexed { index, entry ->
             when {
                 index > 0 && entry.divided -> RowDivider()
                 // An undivided row is drawn tight to the top because something
@@ -3082,6 +3189,7 @@ internal fun SegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    ADVANCED(R.string.advanced),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
@@ -3096,6 +3204,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            ADVANCED -> SfIcons.Tune
             DOWNLOADS -> SfIcons.Download
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
@@ -3121,13 +3230,21 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
-private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
+private fun SettingsCategoryList(
+    advancedMode: Boolean,
+    onOpen: (SettingsCategory) -> Unit,
+) {
+    val locale = Locale.getDefault()
+    val categories = SettingsCategory.entries
+        .filter { advancedMode || it != SettingsCategory.PERFORMANCE }
+        .map { it to stringResource(it.title) }
+        .sortedBy { it.second.lowercase(locale) }
     SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
+        categories.forEachIndexed { index, (category, label) ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,
-                title = stringResource(category.title),
+                title = label,
                 onClick = { onOpen(category) },
             )
         }
@@ -3238,8 +3355,13 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.FONT -> {
                 val selected by AppSettings.appFont.collectAsStateWithLifecycle()
+                val locale = Locale.getDefault()
+                val sortedFonts = AppFont.entries
+                    .map { it to it.localizedLabel() }
+                    .sortedBy { it.second.lowercase(locale) }
+                    .map { it.first }
                 ChoiceGroup(
-                    options = AppFont.entries,
+                    options = sortedFonts,
                     selected = selected,
                     label = { it.localizedLabel() },
                     detail = { it.description() },

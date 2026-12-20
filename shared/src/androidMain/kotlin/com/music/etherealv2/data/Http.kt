@@ -174,8 +174,8 @@ object Http {
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
-        .dispatcher(Dispatcher(dispatcherExecutor).apply { maxRequestsPerHost = 16 })
-        .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        .dispatcher(Dispatcher(dispatcherExecutor).apply { maxRequestsPerHost = 24 })
+        .connectionPool(ConnectionPool(24, 5, TimeUnit.MINUTES))
         // YouTube on IPv4 only, on networks where the families split its link
         // from its media; everything else resolves as the system does.
         .dns(YouTubeAddressFamily.dns)

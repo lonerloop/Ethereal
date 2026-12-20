@@ -5,9 +5,15 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.music.etherealv2.BuildConfig
+import com.music.etherealv2.data.settings.AppSettings
+import com.music.etherealv2.data.settings.UpdateInstallMode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
@@ -57,6 +63,7 @@ object AppUpdateChecker {
         "https://api.github.com/repos/lonerloop/Ethereal/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val installScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
@@ -271,18 +278,6 @@ object AppUpdateChecker {
      * launched anyway and shows its own "not allowed" prompt with a way in.
      */
     fun installApk(context: Context, file: File) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
-            val opened = runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                        .setData(Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }.isSuccess
-            if (opened) return
-        }
         // Digest and size are checked before this point; also refuse an APK
         // that is a different package, which would otherwise hand the user a
         // silent failed install after a 100 MB download.
@@ -296,6 +291,72 @@ object AppUpdateChecker {
             file.delete()
             _download.value = DownloadState.Failed("Downloaded APK is not ${context.packageName}")
             return
+        }
+
+        val appContext = context.applicationContext
+        when (AppSettings.updateInstallMode.value) {
+            UpdateInstallMode.ROOT -> {
+                Toast.makeText(appContext, "Installing update with Root…", Toast.LENGTH_SHORT).show()
+                installScope.launch {
+                    when (val result = SilentApkInstaller.installWithRoot(file)) {
+                        SilentApkInstaller.Result.Success -> {
+                            Toast.makeText(appContext, "Update installed", Toast.LENGTH_SHORT).show()
+                        }
+                        is SilentApkInstaller.Result.Failure -> {
+                            Toast.makeText(
+                                appContext,
+                                "Root install failed (${result.reason}). Falling back to installer.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                            launchPackageInstaller(context, file)
+                        }
+                        SilentApkInstaller.Result.PermissionRequested -> Unit
+                    }
+                }
+                return
+            }
+            UpdateInstallMode.SHIZUKU -> {
+                Toast.makeText(appContext, "Installing update with Shizuku…", Toast.LENGTH_SHORT).show()
+                installScope.launch {
+                    when (val result = SilentApkInstaller.installWithShizuku(file)) {
+                        SilentApkInstaller.Result.Success -> {
+                            Toast.makeText(appContext, "Update installed", Toast.LENGTH_SHORT).show()
+                        }
+                        SilentApkInstaller.Result.PermissionRequested -> {
+                            Toast.makeText(
+                                appContext,
+                                "Grant Shizuku permission, then tap Install again.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                        is SilentApkInstaller.Result.Failure -> {
+                            Toast.makeText(
+                                appContext,
+                                "Shizuku install failed (${result.reason}). Falling back to installer.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                            launchPackageInstaller(context, file)
+                        }
+                    }
+                }
+                return
+            }
+            UpdateInstallMode.PACKAGE_INSTALLER -> launchPackageInstaller(context, file)
+        }
+    }
+
+    private fun launchPackageInstaller(context: Context, file: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            val opened = runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                        .setData(Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.isSuccess
+            if (opened) return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         context.startActivity(

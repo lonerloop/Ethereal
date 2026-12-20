@@ -57,3 +57,15 @@ enum class TopPicksCarouselStyle {
     /** 3D cylindrical drum of cards with momentum spin and front-card caption bar. */
     CYLINDER,
 }
+
+/** How in-app APK updates are installed. */
+enum class UpdateInstallMode {
+    /** Standard Android package installer prompt. */
+    PACKAGE_INSTALLER,
+
+    /** Silent install using Shizuku's ADB-level binder permission. */
+    SHIZUKU,
+
+    /** Silent install using Root (`su`). */
+    ROOT,
+}

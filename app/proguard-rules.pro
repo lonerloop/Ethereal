@@ -69,6 +69,12 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
+# ---- Shizuku silent APK install -----------------------------------------------
+-keepclassmembers class rikka.shizuku.Shizuku {
+    *** newProcess(...);
+}
+-dontwarn rikka.shizuku.**
+
 # ---- JVM-only APIs ------------------------------------------------------------
 # Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink),
 # mbassy's EL filters, SMBJ's Kerberos and Ktor's IntelliJ debugger probe. None

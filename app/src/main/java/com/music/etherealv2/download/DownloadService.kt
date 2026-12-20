@@ -12,6 +12,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.music.etherealv2.R
 import com.music.etherealv2.data.model.Song
+import com.music.etherealv2.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -123,7 +124,9 @@ class DownloadService : Service() {
      * race.
      */
     private suspend fun drainQueue() = coroutineScope {
-        repeat(WORKERS) { launch { work() } }
+        val workers = AppSettings.concurrentDownloads.value
+            .coerceIn(AppSettings.MIN_CONCURRENT_DOWNLOADS, AppSettings.MAX_CONCURRENT_DOWNLOADS)
+        repeat(workers) { launch { work() } }
     }
 
     private suspend fun work() {
@@ -267,20 +270,6 @@ class DownloadService : Service() {
 
         /** Four updates a second is smooth; the shade coalesces anything faster anyway. */
         const val PROGRESS_REFRESH_MS = 250L
-
-        /**
-         * How many tracks are fetched at once.
-         *
-         * Sized against what is actually scarce. Bandwidth is not: four
-         * lossless tracks at once is comfortably inside a home connection, and
-         * the transfers were never the bottleneck. Lookup latency is, and four
-         * is where the module engines stop being the limit — the pool behind
-         * them is three deep per module, so a fifth worker would mostly be
-         * queueing for an interpreter rather than resolving anything. It is
-         * also the point past which a failure gets hard to read: eight rows
-         * moving at once is a wall of text, not a download.
-         */
-        const val WORKERS = 4
 
         /**
          * How long a worker keeps looking at an empty queue before it accepts
