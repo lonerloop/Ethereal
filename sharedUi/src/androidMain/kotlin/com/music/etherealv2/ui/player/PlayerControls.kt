@@ -46,13 +46,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.music.etherealv2.ui.components.pressScale
-import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,10 +139,7 @@ import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.playback.AutoMixVisualPhase
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * How long the shuffle glyph ignores further taps after one lands.
@@ -436,6 +431,8 @@ private fun NerdStatsLines(song: Song) {
     val inParty by remember {
         PlayerPlatform.host.party.map { it.inParty }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = PlayerPlatform.host.party.value.inParty)
+    val karaokeOn by PlayerSettings.karaokeEnabled.collectAsStateWithLifecycle()
+    val cooling by PlayerSettings.automixCooling.collectAsStateWithLifecycle()
     // A plain white line reads fine over the usual dark tile, but a light
     // stretch of an animated cover — sky, snow, a pale sleeve — washes it out
     // entirely. The shadow costs nothing on a dark background and is what
@@ -472,8 +469,13 @@ private fun NerdStatsLines(song: Song) {
                     // not, so naming the video limitation there would describe
                     // a rule that is not the one in force.
                     inParty -> stringResource(Res.string.automix_stopped_in_party)
+                    karaokeOn -> stringResource(Res.string.automix_stopped_karaoke)
                     song.isVideoOrigin ->
                         stringResource(Res.string.automix_not_supported_video)
+                    cooling && (
+                        smartAnalysis.current == TrackAnalysisState.WAITING ||
+                            smartAnalysis.next == TrackAnalysisState.WAITING
+                        ) -> stringResource(Res.string.automix_waiting_cool)
                     // The detailed line once the controller has one: each song's
                     // grid, then the planned mix — the loops and what cleared them.
                     automixDetail != null -> automixDetail!!
@@ -1058,13 +1060,12 @@ internal fun CircleGlyph(
 }
 
 private val LikeBloomEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-private const val LIKE_BURST_PARTICLES = 6
 
 /**
- * Like heart button inside the player's floating control pair. Combines the
- * 97% tactile button press with an Instagram-inspired like animation: instant
- * filled swap, crisp squish-to-overshoot pop, playful micro-tilt & lift, and a
- * delicate radial particle burst inside the glass disc.
+ * Like heart button inside the player's floating control pair. Runs purely on
+ * the GPU render layer (`graphicsLayer`) with zero per-frame recompositions
+ * and no ripple ring: instant filled swap, crisp squish-to-overshoot pop, and
+ * a subtle spring micro-tilt.
  */
 @Composable
 internal fun LikeCircleButton(
@@ -1082,8 +1083,6 @@ internal fun LikeCircleButton(
     var lastLiked by remember { mutableStateOf(liked) }
     val heartScale = remember { Animatable(1f) }
     val heartRotation = remember { Animatable(0f) }
-    val heartLiftY = remember { Animatable(0f) }
-    val burstProgress = remember { Animatable(0f) }
 
     LaunchedEffect(liked, trackKey) {
         if (lastTrackKey != trackKey) {
@@ -1091,8 +1090,6 @@ internal fun LikeCircleButton(
             lastLiked = liked
             heartScale.snapTo(1f)
             heartRotation.snapTo(0f)
-            heartLiftY.snapTo(0f)
-            burstProgress.snapTo(0f)
             return@LaunchedEffect
         }
         if (lastLiked == liked) return@LaunchedEffect
@@ -1100,58 +1097,39 @@ internal fun LikeCircleButton(
         if (reduceAnimation) {
             heartScale.snapTo(1f)
             heartRotation.snapTo(0f)
-            heartLiftY.snapTo(0f)
-            burstProgress.snapTo(0f)
             return@LaunchedEffect
         }
         if (liked) {
             launch {
-                burstProgress.snapTo(0f)
-                burstProgress.animateTo(1f, tween(430, easing = LikeBloomEasing))
-            }
-            launch {
-                heartRotation.animateTo(-11f, tween(85, easing = LikeBloomEasing))
+                heartRotation.animateTo(-8f, tween(75, easing = LikeBloomEasing))
                 heartRotation.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
-                        dampingRatio = 0.42f,
-                        stiffness = 340f,
-                        visibilityThreshold = 0.05f,
+                        dampingRatio = 0.52f,
+                        stiffness = 420f,
+                        visibilityThreshold = 0.1f,
                     ),
                 )
             }
-            launch {
-                heartLiftY.animateTo(-2.2f, tween(130, easing = LikeBloomEasing))
-                heartLiftY.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        dampingRatio = 0.56f,
-                        stiffness = 380f,
-                        visibilityThreshold = 0.05f,
-                    ),
-                )
-            }
-            heartScale.animateTo(0.72f, tween(45, easing = FastOutSlowInEasing))
-            heartScale.animateTo(1.34f, tween(135, easing = LikeBloomEasing))
+            heartScale.animateTo(0.80f, tween(50, easing = FastOutSlowInEasing))
+            heartScale.animateTo(1.24f, tween(120, easing = LikeBloomEasing))
             heartScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = 0.42f,
-                    stiffness = 360f,
-                    visibilityThreshold = 0.0005f,
+                    dampingRatio = 0.50f,
+                    stiffness = 460f,
+                    visibilityThreshold = 0.002f,
                 ),
             )
         } else {
-            burstProgress.snapTo(0f)
             heartRotation.snapTo(0f)
-            heartLiftY.snapTo(0f)
-            heartScale.animateTo(0.78f, tween(65, easing = FastOutSlowInEasing))
+            heartScale.animateTo(0.82f, tween(55, easing = FastOutSlowInEasing))
             heartScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
                     dampingRatio = 0.72f,
                     stiffness = 520f,
-                    visibilityThreshold = 0.0005f,
+                    visibilityThreshold = 0.002f,
                 ),
             )
         }
@@ -1172,39 +1150,6 @@ internal fun LikeCircleButton(
         contentAlignment = Alignment.Center,
     ) {
         CircleGlyphChrome(CIRCLE_DISC_ALPHA)
-        val burst = burstProgress.value
-        if (!reduceAnimation && burst > 0.01f && burst < 0.99f) {
-            Canvas(Modifier.matchParentSize()) {
-                val t = 1f - burst
-                // Soft inner halo fades quickly as the heart pops.
-                val ringAlpha = (t * t) * 0.40f
-                val ringRadius = size.minDimension * (0.26f + 0.19f * burst)
-                val strokePx = (1.5f - 1.1f * burst).dp.toPx().coerceAtLeast(0.4f)
-                drawCircle(
-                    color = Color.White.copy(alpha = ringAlpha),
-                    radius = ringRadius,
-                    style = Stroke(width = strokePx),
-                )
-                // Radial spark particles like Instagram's like burst.
-                val dotAlpha = (1f - burst).coerceIn(0f, 1f) * 0.85f
-                val travel = size.minDimension * (0.27f + 0.19f * burst)
-                val center = Offset(size.width / 2f, size.height / 2f)
-                for (i in 0 until LIKE_BURST_PARTICLES) {
-                    val angle = (-PI / 2.0) + i * (2.0 * PI / LIKE_BURST_PARTICLES)
-                    val dotScale = if (i % 2 == 0) 1.45f else 1.0f
-                    val dotRadius = ((1f - burst * 0.85f) * dotScale).dp.toPx().coerceAtLeast(0.3f)
-                    val offset = Offset(
-                        x = center.x + (cos(angle) * travel).toFloat(),
-                        y = center.y + (sin(angle) * travel).toFloat(),
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = dotAlpha),
-                        radius = dotRadius,
-                        center = offset,
-                    )
-                }
-            }
-        }
         val iconModifier = Modifier
             .size(19.dp)
             .graphicsLayer {
@@ -1212,7 +1157,6 @@ internal fun LikeCircleButton(
                 scaleX = s
                 scaleY = s
                 rotationZ = heartRotation.value
-                translationY = heartLiftY.value.dp.toPx()
             }
         if (reduceAnimation) {
             AnimatedContent(

@@ -71,6 +71,8 @@ class EtherealApplication : Application(), SingletonImageLoader.Factory, Configu
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
         PlayerPlatform.install(AndroidPlayerHost(this))
+        com.music.etherealv2.playback.karaoke.KaraokeDevice.install(this)
+        com.music.etherealv2.ui.screens.SpeedDialSetting.enabled = AppSettings.homeSpeedDial
         com.music.etherealv2.ui.AppUi.install(com.music.etherealv2.ui.AndroidAppUiHost)
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.

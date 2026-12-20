@@ -138,6 +138,7 @@ object AppUpdateChecker {
      * out whether a leftover file is still good.
      */
     suspend fun clearCache(context: Context) = withContext(Dispatchers.IO) {
+        if (_download.value is DownloadState.Downloading || _download.value is DownloadState.Ready) return@withContext
         File(context.cacheDir, CACHE_SUBDIR).listFiles()?.forEach { it.delete() }
     }
 

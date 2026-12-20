@@ -1,7 +1,9 @@
 package com.music.etherealv2.data.settings
 
+import com.music.etherealv2.data.model.HomeLayout
 import com.music.etherealv2.data.webdav.update
 import com.music.etherealv2.ui.components.VideoThumbnails
+import com.music.etherealv2.ui.haptics.HapticsSettings
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
@@ -21,6 +23,7 @@ import com.music.etherealv2.playback.EqualizerPreset
 import com.music.etherealv2.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
 
 
 /**
@@ -196,6 +199,9 @@ object AppSettings {
 
     private lateinit var prefs: SharedPreferences
 
+    /** Home's layout is a list of rows, so it is stored as JSON rather than prefs of its own. */
+    private val homeLayoutJson = Json { ignoreUnknownKeys = true }
+
     /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
     private lateinit var authStore: AuthStore
 
@@ -293,6 +299,12 @@ object AppSettings {
      * See [com.music.etherealv2.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+
+    /**
+     * Ethereal's own haptic switch. On by default, like the controls that were
+     * already buzzing; the system touch-feedback switch still has to be on too.
+     */
+    val hapticFeedbackEnabled = MutableStateFlow(true)
     private val _autoMixArtwork = MutableStateFlow(AutoMixArtworkPreferences())
     val autoMixArtwork = _autoMixArtwork.asStateFlow()
     val sleepTimerFadeOut = MutableStateFlow(true)
@@ -444,11 +456,26 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /** Karaoke is on. For this session only: it starts off at every launch. */
+    val karaokeEnabled = MutableStateFlow(false)
+
+    /** Karaoke offered at all (Settings, in beta): without it the lyrics view has no mic. */
+    val karaokeFeature = MutableStateFlow(false)
+
+    /** Karaoke's four levels (vocals, drums, bass, other), 1 as recorded and 0 as much out as the stems find. */
+    val karaokeMix = MutableStateFlow(com.music.etherealv2.ui.player.KaraokeMix())
+
+    /** What Karaoke is doing, for the button; written by the playback service. */
+    val karaokeStatus = MutableStateFlow(com.music.etherealv2.ui.player.KaraokeStatus.Off)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
+
+    /** Automatically resume playback when a Bluetooth audio device connects. */
+    val autoPlayOnBluetoothConnection = MutableStateFlow(false)
 
     /** Whether the queue is held in shuffled order (Mix button). */
     val shuffleEnabled = MutableStateFlow(false)
@@ -490,8 +517,14 @@ object AppSettings {
     /** Hides the volume slider on the main player, leaving the rest of the layout to reflow. */
     val hideVolumeBar = MutableStateFlow(false)
 
+    /** Hides the drag handle at the top of the main player; dragging down still closes it. */
+    val hidePlayerHandle = MutableStateFlow(false)
+
     /** Hides the device status bar (clock, battery, notifications) while the main player is open. */
     val hideStatusBarInPlayer = MutableStateFlow(false)
+
+    /** Keeps the screen awake while the main player is open. */
+    val keepScreenOn = MutableStateFlow(false)
 
     /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
     val hideSongStatus = MutableStateFlow(false)
@@ -521,6 +554,21 @@ object AppSettings {
 
     /** Home's Top Picks for You shelf. */
     val hideTopPicks = MutableStateFlow(false)
+
+    /** Home's row of category chips (Podcasts, Romance, Relax…) at the top of the feed. */
+    val hideHomeChips = MutableStateFlow(false)
+
+    /**
+     * Speed dial on Home: YouTube's Listen again drawn as a 3-row grid at the
+     * head of Home. Off keeps it as the feed sends it.
+     */
+    val homeSpeedDial = MutableStateFlow(false)
+
+    /**
+     * The listener's own order and visibility for Home's rows. An empty layout
+     * is the default — the feed's own order, every row shown.
+     */
+    val homeLayout = MutableStateFlow(HomeLayout.Default)
 
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
     val hideHomeMoods = MutableStateFlow(false)
@@ -585,6 +633,7 @@ object AppSettings {
      * all. See [CanvasRepository][com.music.etherealv2.data.canvas.CanvasRepository].
      */
     val animatedCanvas = MutableStateFlow(true)
+    val disableArtistVideo = MutableStateFlow(false)
 
     /**
      * Whether [animatedCanvas] is allowed to actually stream on a metered
@@ -930,6 +979,9 @@ object AppSettings {
      */
     val automixDetail = MutableStateFlow<String?>(null)
 
+    /** The phone is too hot for Automix to start analysing; see TrackAnalyzer's `overheated`. */
+    val automixCooling = MutableStateFlow(false)
+
     /**
      * Where on the *playing* track the next transition is planned to happen, as
      * fractions of its duration, or null when there is nothing worth drawing.
@@ -1045,6 +1097,8 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+        HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
             miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
@@ -1085,6 +1139,13 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        karaokeMix.value = com.music.etherealv2.ui.player.KaraokeMix(
+            vocals = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.2f).coerceIn(0f, 1f),
+            drums = prefs.getFloat(KEY_KARAOKE_DRUMS, 1f).coerceIn(0f, 1f),
+            bass = prefs.getFloat(KEY_KARAOKE_BASS, 1f).coerceIn(0f, 1f),
+            other = prefs.getFloat(KEY_KARAOKE_OTHER, 1f).coerceIn(0f, 1f),
+        )
+        karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
@@ -1092,6 +1153,7 @@ object AppSettings {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
+        autoPlayOnBluetoothConnection.value = prefs.getBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, false)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
@@ -1105,7 +1167,9 @@ object AppSettings {
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
+        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
+        keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
@@ -1116,6 +1180,13 @@ object AppSettings {
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
+        hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
+        homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
+        homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
+            ?.let { stored ->
+                runCatching { homeLayoutJson.decodeFromString(HomeLayout.serializer(), stored) }.getOrNull()
+            }
+            ?: HomeLayout.Default
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
@@ -1134,6 +1205,7 @@ object AppSettings {
             reduceDynamicBlur.value = false
         }
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
+        disableArtistVideo.value = prefs.getBoolean(KEY_DISABLE_ARTIST_VIDEO, false)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
         disableSpotifyCanvas.value = prefs.getBoolean(KEY_DISABLE_SPOTIFY_CANVAS, false)
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
@@ -1330,6 +1402,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_AUTOPLAY, value).apply()
     }
 
+    fun setAutoPlayOnBluetoothConnection(value: Boolean) {
+        autoPlayOnBluetoothConnection.value = value
+        prefs.edit().putBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, value).apply()
+    }
+
     fun setShuffleEnabled(value: Boolean) {
         shuffleEnabled.value = value
         prefs.edit().putBoolean(KEY_SHUFFLE_ENABLED, value).apply()
@@ -1384,6 +1461,12 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
+    }
+
+    fun setHapticFeedbackEnabled(value: Boolean) {
+        hapticFeedbackEnabled.value = value
+        HapticsSettings.enabled = value
+        prefs.edit().putBoolean(KEY_HAPTIC_FEEDBACK, value).apply()
     }
 
     fun setAutoMixArtTransition(value: Boolean) {
@@ -1517,6 +1600,24 @@ object AppSettings {
         prefs.edit().putFloat(KEY_SPEED, value).apply()
     }
 
+    fun setKaraokeLevel(stem: com.music.etherealv2.ui.player.KaraokeStem, value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        karaokeMix.value = karaokeMix.value.with(stem, clamped)
+        val key = when (stem) {
+            com.music.etherealv2.ui.player.KaraokeStem.Vocals -> KEY_KARAOKE_LEVEL
+            com.music.etherealv2.ui.player.KaraokeStem.Drums -> KEY_KARAOKE_DRUMS
+            com.music.etherealv2.ui.player.KaraokeStem.Bass -> KEY_KARAOKE_BASS
+            com.music.etherealv2.ui.player.KaraokeStem.Other -> KEY_KARAOKE_OTHER
+        }
+        prefs.edit().putFloat(key, clamped).apply()
+    }
+
+    fun setKaraokeFeature(value: Boolean) {
+        karaokeFeature.value = value
+        if (!value) karaokeEnabled.value = false
+        prefs.edit().putBoolean(KEY_KARAOKE_FEATURE, value).apply()
+    }
+
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
@@ -1565,9 +1666,19 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_HIDE_VOLUME_BAR, value).apply()
     }
 
+    fun setHidePlayerHandle(value: Boolean) {
+        hidePlayerHandle.value = value
+        prefs.edit().putBoolean(KEY_HIDE_PLAYER_HANDLE, value).apply()
+    }
+
     fun setHideStatusBarInPlayer(value: Boolean) {
         hideStatusBarInPlayer.value = value
         prefs.edit().putBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, value).apply()
+    }
+
+    fun setKeepScreenOn(value: Boolean) {
+        keepScreenOn.value = value
+        prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
     }
 
     fun setHideSongStatus(value: Boolean) {
@@ -1619,6 +1730,26 @@ object AppSettings {
         hideTopPicks.value = value
         prefs.edit().putBoolean(KEY_HIDE_TOP_PICKS, value).apply()
     }
+
+    fun setHideHomeChips(value: Boolean) {
+        hideHomeChips.value = value
+        prefs.edit().putBoolean(KEY_HIDE_HOME_CHIPS, value).apply()
+    }
+
+    fun setHomeSpeedDial(value: Boolean) {
+        homeSpeedDial.value = value
+        prefs.edit().putBoolean(KEY_HOME_SPEED_DIAL, value).apply()
+    }
+
+    /** Saves the listener's Home order and visibility. An empty layout restores the default. */
+    fun setHomeLayout(layout: HomeLayout) {
+        homeLayout.value = layout
+        prefs.edit()
+            .putString(KEY_HOME_LAYOUT, homeLayoutJson.encodeToString(HomeLayout.serializer(), layout))
+            .apply()
+    }
+
+    fun resetHomeLayout() = setHomeLayout(HomeLayout.Default)
 
     fun setHideHomeMoods(value: Boolean) {
         hideHomeMoods.value = value
@@ -1799,6 +1930,11 @@ object AppSettings {
     fun setAnimatedCanvas(value: Boolean) {
         animatedCanvas.value = value
         prefs.edit().putBoolean(KEY_ANIMATED_CANVAS, value).apply()
+    }
+
+    fun setDisableArtistVideo(value: Boolean) {
+        disableArtistVideo.value = value
+        prefs.edit().putBoolean(KEY_DISABLE_ARTIST_VIDEO, value).apply()
     }
 
     fun setCanvasOverCellular(value: Boolean) {
@@ -2419,6 +2555,7 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
@@ -2443,9 +2580,15 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level"
+    private const val KEY_KARAOKE_DRUMS = "karaoke_drums_level"
+    private const val KEY_KARAOKE_BASS = "karaoke_bass_level"
+    private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
+    private const val KEY_KARAOKE_FEATURE = "karaoke_feature"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
+    private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
@@ -2458,7 +2601,9 @@ object AppSettings {
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
+    private const val KEY_HIDE_PLAYER_HANDLE = "hide_player_handle"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
+    private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"
     private const val KEY_HIDE_LYRICS_PREVIEW = "hide_lyrics_preview"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
@@ -2469,6 +2614,9 @@ object AppSettings {
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
+    private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
+    private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
+    private const val KEY_HOME_LAYOUT = "home_layout"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
@@ -2481,6 +2629,7 @@ object AppSettings {
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
+    private const val KEY_DISABLE_ARTIST_VIDEO = "disable_artist_video"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"
     private const val KEY_DISABLE_SPOTIFY_CANVAS = "disable_spotify_canvas"
     private const val KEY_SPOTIFY_CANVAS_AUTO_HIDE = "spotify_canvas_auto_hide"

@@ -51,6 +51,7 @@ import com.music.etherealv2.data.model.Account
 import com.music.etherealv2.data.model.AccountChannel
 import com.music.etherealv2.data.model.BrowseType
 import com.music.etherealv2.data.model.DetailPage
+import com.music.etherealv2.data.model.HomeChip
 import com.music.etherealv2.data.model.HomeShelf
 import com.music.etherealv2.data.model.withoutRepeatsOf
 import com.music.etherealv2.data.model.LibraryPage
@@ -164,6 +165,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _homeRecentlyPlayedLoading = MutableStateFlow(false)
     val homeRecentlyPlayedLoading: StateFlow<Boolean> = _homeRecentlyPlayedLoading.asStateFlow()
     private val homeLoadGeneration = AtomicLong(0L)
+
+    // Home category chips (Energize, Workout, Relax, Podcasts…) from FEmusic_home.
+    private val _homeChips = MutableStateFlow<List<HomeChip>>(emptyList())
+    val homeChips: StateFlow<List<HomeChip>> = _homeChips.asStateFlow()
+
+    private val _selectedHomeChip = MutableStateFlow<HomeChip?>(null)
+    val selectedHomeChip: StateFlow<HomeChip?> = _selectedHomeChip.asStateFlow()
+
+    private val _homeChipFeed = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val homeChipFeed: StateFlow<UiState<List<HomeShelf>>> = _homeChipFeed.asStateFlow()
+
+    private val _homeChipLoadingMore = MutableStateFlow(false)
+    val homeChipLoadingMore: StateFlow<Boolean> = _homeChipLoadingMore.asStateFlow()
+
+    private var homeChipContinuation: String? = null
+    private val homeChipSeenTitles = mutableSetOf<String>()
+    private var homeChipJob: Job? = null
 
     /**
      * Home's "Top Picks for You" row: null until built, empty if there was
@@ -1222,24 +1240,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         viewModelScope.launch {
             if (authStore.isSignedIn) {
-                val initialBatch = videoIds.take(50)
+                val batches = playlistImportBatches(videoIds)
                 YtMusicRepository.createPlaylist(
                     title = name,
                     privacy = privacy,
-                    videoIds = initialBatch,
+                    videoIds = batches.firstOrNull().orEmpty(),
                 ).fold(
                     onSuccess = { playlistId ->
-                        if (videoIds.size > 50) {
-                            videoIds.drop(50).chunked(50).forEach { chunk ->
-                                YtMusicRepository.addToPlaylist(playlistId, chunk)
-                            }
+                        batches.drop(1).forEach { chunk ->
+                            YtMusicRepository.addToPlaylist(playlistId, chunk)
                         }
                         setPlaylistOwned("VL$playlistId", true)
                         libraryStale = true
                         val created = UserPlaylist(
                             playlistId = playlistId,
                             title = name,
-                            subtitle = "${videoIds.size} songs",
+                            subtitle = "${batches.sumOf { it.size }} songs",
                             thumbnailUrl = null,
                         )
                         _playlists.value = listOf(created) +
@@ -1887,6 +1903,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { feed ->
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
+                            if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
                             publishHomeShelves(feed.shelves)
                         }
                         .onFailure { failure ->
@@ -2094,6 +2111,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (identity == listenerKey()) _homeLoadingMore.value = false
+        }
+    }
+
+    /** Selects one of Home's category chips, or null to return to the full Home feed. */
+    fun selectHomeChip(chip: HomeChip?) {
+        homeChipJob?.cancel()
+        homeChipContinuation = null
+        homeChipSeenTitles.clear()
+        _homeChipLoadingMore.value = false
+        _selectedHomeChip.value = chip
+        if (chip == null) {
+            _homeChipFeed.value = UiState.Loading
+            return
+        }
+        val identity = listenerKey()
+        _homeChipFeed.value = UiState.Loading
+        homeChipJob = viewModelScope.launch {
+            YtMusicRepository.home(chip.params)
+                .onSuccess { feed ->
+                    if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
+                    homeChipContinuation = feed.continuation
+                    val shelves = feed.shelves.filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                    _homeChipFeed.value = UiState.Success(shelves)
+                }
+                .onFailure { failure ->
+                    if (identity == listenerKey() && _selectedHomeChip.value == chip) {
+                        _homeChipFeed.value = UiState.Error(failure.friendly())
+                    }
+                }
+        }
+    }
+
+    fun loadMoreHomeChip() {
+        val chip = _selectedHomeChip.value ?: return
+        val token = homeChipContinuation ?: return
+        if (_homeChipLoadingMore.value) return
+        val identity = listenerKey()
+        _homeChipLoadingMore.value = true
+        viewModelScope.launch {
+            YtMusicRepository.moreHome(token).onSuccess { feed ->
+                if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
+                val current = (_homeChipFeed.value as? UiState.Success)?.data.orEmpty()
+                val added = feed.shelves.withoutRepeatsOf(current)
+                    .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                homeChipContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                if (added.isNotEmpty()) {
+                    _homeChipFeed.value = UiState.Success(current + added)
+                }
+            }
+            if (identity == listenerKey() && _selectedHomeChip.value == chip) {
+                _homeChipLoadingMore.value = false
+            }
         }
     }
 
@@ -3950,3 +4019,16 @@ internal fun lyricsLookupKey(
     order: List<LyricsSource>,
     prioritizeSyllableSync: Boolean,
 ): List<Any> = listOf(videoId, sources, order, prioritizeSyllableSync)
+
+/**
+ * The requests a playlist import is sent in: the first seeds the new playlist,
+ * the rest are added to it.
+ *
+ * Each video once. YouTube refuses an add that holds a video already in the
+ * playlist — the whole request, not the one row — and an import matches two
+ * Spotify tracks to the same video often enough. Sent as they came, every
+ * batch of 50 holding such a pair was dropped without a word, which is how a
+ * 270-track import came out at 100 (#1117).
+ */
+internal fun playlistImportBatches(videoIds: List<String>): List<List<String>> =
+    videoIds.distinct().chunked(50)

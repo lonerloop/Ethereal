@@ -53,6 +53,7 @@ import com.music.etherealv2.data.canvas.CanvasArtwork
 import com.music.etherealv2.data.canvas.CanvasSource
 import com.music.etherealv2.ui.AppUi
 import com.music.etherealv2.ui.player.CanvasArtworkPlayer
+import com.music.etherealv2.ui.player.PlayerPlatform
 import com.music.etherealv2.ui.player.PlayerSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -335,7 +336,8 @@ private fun TopPickCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                CardMotion(pick.artistMotion(), Modifier.fillMaxSize())
+                val disableArtistVideo by PlayerPlatform.host.settings.disableArtistVideo.collectAsStateWithLifecycle()
+                CardMotion(if (disableArtistVideo) null else pick.artistMotion(), Modifier.fillMaxSize())
                 // The caption sits on the picture's own darkened foot, as on
                 // Apple's photo cards, rather than on a band of flat black.
                 Box(
@@ -1556,8 +1558,15 @@ private fun spiral(path: Path, f: Frame) {
  * queue a Mood for You card starts.
  */
 @Composable
-internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll: () -> Unit) {
+internal fun FindYourMoodShelf(
+    onClick: (TopPickMood, String) -> Unit,
+    onShowAll: () -> Unit,
+    shuffleSeed: Int = 0,
+) {
     val rowState = rememberLazyListState()
+    val moods = remember(shuffleSeed) {
+        TopPickMood.entries.filter { it.isCoreMood }.shuffled(kotlin.random.Random(shuffleSeed))
+    }
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.find_your_mood), onShowAll = onShowAll)
         ShelfRow(
@@ -1565,7 +1574,7 @@ internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             state = rowState,
         ) {
-            items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
+            items(moods, key = { it.name }) { mood ->
                 MoodTile(mood, onClick, Modifier.width(SHELF_CARD_WIDTH))
             }
         }

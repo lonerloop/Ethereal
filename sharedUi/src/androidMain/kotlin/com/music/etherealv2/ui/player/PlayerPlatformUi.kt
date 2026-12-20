@@ -22,6 +22,9 @@ internal fun uptimeMillis(): Long = SystemClock.uptimeMillis()
 internal val renderEffectBlurSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+/** Playback-synced marquee for the Android player lyrics strip. */
+internal val supportsLyricStripMarquee: Boolean = true
+
 @Composable
 internal fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current

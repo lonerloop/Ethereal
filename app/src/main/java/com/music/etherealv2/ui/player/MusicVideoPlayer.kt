@@ -36,6 +36,7 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.music.etherealv2.data.Http
 import com.music.etherealv2.data.TrackLog
 import com.music.etherealv2.data.innertube.InnerTubeXResolver
+import com.music.etherealv2.data.innertube.StreamResolver
 import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.data.settings.AppSettings
 import com.music.etherealv2.playback.ChunkedDataSource
@@ -53,7 +54,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -72,7 +77,6 @@ import kotlin.math.roundToInt
  * the full player over the mini player, the landscape player over either — as
  * only one of them is ever on screen at a time.
  */
-@OptIn(UnstableApi::class)
 object MusicVideoEngine {
 
     private const val TAG = "MusicVideo"
@@ -381,7 +385,85 @@ object MusicVideoEngine {
      * way from the start next time.
      */
     private suspend fun resolve(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
-        val skip = refused[videoId].orEmpty().toSet()
+        val refusedHere = refused[videoId].orEmpty()
+        return try {
+            withVisionOsFallback(videoId, cap, refusedHere - StreamResolver.NEWPIPE_VIDEO_PROFILE)
+        } catch (e: StreamResolveException) {
+            if (e.reason !in NEWPIPE_REASONS || StreamResolver.NEWPIPE_VIDEO_PROFILE in refusedHere) throw e
+            TrackLog.w(TAG, "video: InnerTubeX found no picture (${e.reason}); asking NewPipe", about = videoId)
+            val fallback = try {
+                StreamResolver.newPipeVideo(videoId, cap)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (n: Exception) {
+                TrackLog.w(TAG, "video: NewPipe found none either: ${n.javaClass.simpleName}: ${n.message}", about = videoId)
+                null
+            }
+            fallback ?: throw e
+        }
+    }
+
+    private suspend fun withVisionOsFallback(
+        videoId: String,
+        cap: Int,
+        skip: Set<String>,
+    ): InnerTubeXResolver.VideoStream? = coroutineScope {
+        val usual = async { attempt { innerTubeXPicture(videoId, cap, skip) } }
+        if (skip.any { it.startsWith(InnerTubeXResolver.VISIONOS_CLIENT) }) {
+            return@coroutineScope usual.await().getOrThrow()
+        }
+        val early = withTimeoutOrNull(VISIONOS_DELAY_MS) { usual.await() }
+        if (early?.isSuccess == true) return@coroutineScope early.getOrThrow()
+
+        TrackLog.d(
+            TAG,
+            if (early == null) "video: nothing after ${VISIONOS_DELAY_MS}ms; asking visionOS alongside"
+            else "video: usual clients failed; asking visionOS",
+            about = videoId,
+        )
+        val vision = async {
+            attempt {
+                withContext(Dispatchers.IO) {
+                    InnerTubeXResolver.extractVideo(
+                        videoId, cap, skip, client = InnerTubeXResolver.VISIONOS_CLIENT,
+                    )
+                }
+            }
+        }
+        val usualFirst = early == null && select {
+            usual.onAwait { true }
+            vision.onAwait { false }
+        }
+        if (usualFirst) {
+            val result = usual.await()
+            if (result.isSuccess) {
+                vision.cancel()
+                return@coroutineScope result.getOrThrow()
+            }
+        }
+        val found = vision.await().getOrNull()
+        if (found != null) {
+            usual.cancel()
+            TrackLog.d(TAG, "video: visionOS found the picture", about = videoId)
+            return@coroutineScope found
+        }
+        usual.await().getOrThrow()
+    }
+
+    private suspend inline fun <T> attempt(block: () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    private suspend fun innerTubeXPicture(
+        videoId: String,
+        cap: Int,
+        skip: Set<String>,
+    ): InnerTubeXResolver.VideoStream? {
         if (videoId !in ageGated) {
             val plain = try {
                 withContext(Dispatchers.IO) { InnerTubeXResolver.extractVideo(videoId, cap, skip) }
@@ -547,6 +629,15 @@ object MusicVideoEngine {
         StreamResolveException.Reason.AGE_RESTRICTED,
         StreamResolveException.Reason.NO_PLAYABLE_STREAM,
     )
+
+    private const val VISIONOS_DELAY_MS = 2_000L
+
+    private val NEWPIPE_REASONS = setOf(
+        StreamResolveException.Reason.UNAVAILABLE,
+        StreamResolveException.Reason.NO_PLAYABLE_STREAM,
+        StreamResolveException.Reason.EXPLICIT_UNSUPPORTED,
+        StreamResolveException.Reason.UNKNOWN,
+    )
 }
 
 /**
@@ -555,7 +646,6 @@ object MusicVideoEngine {
  * landed here, so a caller keeps its still artwork underneath and the picture
  * fades in over it. Holds the picture only while the app is on screen.
  */
-@OptIn(UnstableApi::class)
 @Composable
 internal fun AndroidMusicVideo(
     videoId: String,

@@ -59,10 +59,29 @@ object AutomixModels {
         9_054_206,
         "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb",
     )
-    private val ALL = listOf(BEAT, VOCALS)
+    val STEMS = Model(
+        "stems_scnet_q8.onnx",
+        26_844_182,
+        "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
+    )
+    private val AUTOMIX = listOf(BEAT, VOCALS)
+    private val KARAOKE = listOf(STEMS)
+    private val EVERY = AUTOMIX + KARAOKE
 
-    /** Both models together, for the settings line that says what is being fetched. */
-    val totalBytes: Long = ALL.sumOf { it.bytes }
+    /** The models this phone has a use for: Karaoke's only once it is on in Settings, and only where it may run. */
+    private fun wanted(): List<Model> =
+        if (AppSettings.karaokeFeature.value &&
+            com.music.etherealv2.playback.karaoke.KaraokeDevice.mayRun
+        ) EVERY else AUTOMIX
+
+    /** The wanted models together, for the settings line that says what is being fetched. */
+    val totalBytes: Long get() = wanted().sumOf { it.bytes }
+
+    /** What a Download in settings would fetch now. */
+    val missingBytes: Long get() = wanted().filterNot(::isPresent).sumOf { it.bytes }
+
+    /** What the models on disk take up. */
+    val presentBytes: Long get() = EVERY.filter(::isPresent).sumOf { it.bytes }
 
     sealed interface State {
         data object Ready : State
@@ -95,12 +114,12 @@ object AutomixModels {
             if (filesDir != null) return
             filesDir = context.applicationContext.filesDir
         }
-        if (ALL.all(::isPresent)) _state.value = State.Ready
+        if (wanted().all(::isPresent)) _state.value = State.Ready
         scope.launch {
             AppSettings.smartFadeEnabled.collect { on ->
                 // Switching Automix on is the user asking for it now, so a
                 // recent failure does not hold this attempt back.
-                if (on) request(force = true)
+                if (on) request(AUTOMIX, force = true)
             }
         }
     }
@@ -115,32 +134,56 @@ object AutomixModels {
     fun path(model: Model): String {
         val file = fileFor(model) ?: throw FileNotFoundException("AutomixModels.install was never called")
         if (isPresent(model)) return file.absolutePath
-        request(force = false)
+        request(if (model in KARAOKE) KARAOKE else AUTOMIX, force = false)
         throw FileNotFoundException("${model.fileName} has not been downloaded yet")
     }
 
     /** Settings' Download / Retry: fetch whatever is missing now, whether or not Automix is on. */
-    fun download() = request(force = true)
+    fun download() = request(wanted(), force = true)
+
+    /** Karaoke switched on: its model now, whatever a recent failure says. */
+    fun downloadKaraoke() = request(KARAOKE, force = true)
 
     /**
-     * Settings' Delete: removes both models (and any half-finished download)
+     * Karaoke's model only, once this phone has turned out too slow for it: the space
+     * goes back and nothing fetches it again. Left alone while a download is running.
+     */
+    fun deleteKaraoke() {
+        synchronized(lock) {
+            if (job?.isActive == true) return
+            deleteFiles(KARAOKE)
+            settle()
+        }
+    }
+
+    /**
+     * Settings' Delete: removes every model (and any half-finished download)
      * to free the space. Refused while a download is running. The caller turns
-     * Automix off first, or the next analysis pass would fetch them straight back.
+     * Automix and Karaoke off first, or they would fetch theirs straight back.
      */
     fun delete(): Boolean {
         synchronized(lock) {
             if (job?.isActive == true) return false
-            for (model in ALL) {
-                fileFor(model)?.let { file ->
-                    file.delete()
-                    File(file.parentFile, "${model.fileName}.part").delete()
-                }
-            }
+            deleteFiles(EVERY)
             failedAt = 0L
             _state.value = State.Missing
         }
-        Log.i(TAG, "Automix models deleted")
+        Log.i(TAG, "Automix and Karaoke models deleted")
         return true
+    }
+
+    private fun deleteFiles(models: List<Model>) {
+        for (model in models) {
+            fileFor(model)?.let { file ->
+                file.delete()
+                File(file.parentFile, "${model.fileName}.part").delete()
+            }
+        }
+    }
+
+    /** The state for what is on disk now, with nothing fetching. */
+    private fun settle() {
+        _state.value = if (wanted().all(::isPresent)) State.Ready else State.Missing
     }
 
     private fun fileFor(model: Model): File? = filesDir?.let { File(it, model.fileName) }
@@ -154,20 +197,20 @@ object AutomixModels {
      */
     private fun isPresent(model: Model): Boolean = fileFor(model)?.length() == model.bytes
 
-    private fun request(force: Boolean) {
+    private fun request(models: List<Model>, force: Boolean) {
         synchronized(lock) {
             if (filesDir == null || job?.isActive == true) return
-            if (ALL.all(::isPresent)) {
-                _state.value = State.Ready
+            if (models.all(::isPresent)) {
+                settle()
                 return
             }
             if (!force && failedAt != 0L && SystemClock.elapsedRealtime() - failedAt < RETRY_AFTER_MS) return
-            job = scope.launch { fetchMissing() }
+            job = scope.launch { fetchMissing(models) }
         }
     }
 
-    private fun fetchMissing() {
-        val missing = ALL.filterNot(::isPresent)
+    private fun fetchMissing(models: List<Model>) {
+        val missing = models.filterNot(::isPresent)
         val total = missing.sumOf { it.bytes }.toFloat()
         var done = 0L
         _state.value = State.Downloading(0f)
@@ -179,10 +222,10 @@ object AutomixModels {
                 done += model.bytes
             }
             synchronized(lock) { failedAt = 0L }
-            _state.value = State.Ready
-            Log.i(TAG, "Automix models ready")
+            settle()
+            Log.i(TAG, "Models ready: ${missing.joinToString { it.fileName }}")
         } catch (e: Exception) {
-            Log.w(TAG, "Automix model download failed", e)
+            Log.w(TAG, "Model download failed", e)
             synchronized(lock) { failedAt = SystemClock.elapsedRealtime() }
             _state.value = State.Failed
         }

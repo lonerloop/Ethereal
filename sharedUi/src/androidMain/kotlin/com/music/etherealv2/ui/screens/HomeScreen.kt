@@ -8,9 +8,13 @@ import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.music.etherealv2.ui.haptics.HapticsSettings
 import com.music.etherealv2.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import com.music.etherealv2.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,9 +47,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +72,11 @@ import androidx.compose.material.icons.rounded.Storage
 import com.music.etherealv2.ui.icons.EtherealIcons
 import coil3.compose.AsyncImage
 import com.music.etherealv2.data.model.CARD_ART_PX
+import com.music.etherealv2.data.model.HomeChip
+import com.music.etherealv2.data.model.HomeLayout
+import com.music.etherealv2.data.model.HomeSectionPref
 import com.music.etherealv2.data.model.HomeShelf
+import com.music.etherealv2.data.model.arrange
 import com.music.etherealv2.data.model.ROW_ART_PX
 import com.music.etherealv2.data.model.ShelfItem
 import com.music.etherealv2.data.model.ShelfLayout
@@ -96,7 +108,7 @@ import com.music.etherealv2.ui.player.MeshPalette
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
 
-private fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Boolean {
+internal fun List<ShelfItem>.playingItemMatcher(song: Song?): (ShelfItem) -> Boolean {
     song ?: return { false }
     // The card that was played, when the shelf holds it, and only that one —
     // see [com.music.etherealv2.data.model.playingRowMatcher], which rows use.
@@ -155,7 +167,25 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /**
+     * The listener's own order and visibility for the rows. An empty layout is
+     * the default: the feed's order, every row shown.
+     */
+    homeLayout: HomeLayout = HomeLayout.Default,
+    /** YouTube Music's category chips across the top of Home (Energize, Workout, Relax…). */
+    chips: List<HomeChip> = emptyList(),
+    selectedChip: HomeChip? = null,
+    /** A chip, or null for the full feed. Passing null hides the chip row. */
+    onChipSelect: ((HomeChip?) -> Unit)? = null,
 ) {
+    val speedDialOn by SpeedDialSetting.enabled.collectAsState()
+    val chipFeed = selectedChip != null
+    // Find Your Mood's order: shuffled anew on each launch and each pull to
+    // refresh, held still while the page is scrolled or left and come back to.
+    var moodShuffleSeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    LaunchedEffect(refreshing) {
+        if (refreshing) moodShuffleSeed = kotlin.random.Random.nextInt()
+    }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -193,7 +223,22 @@ fun HomeScreen(
                     )
                 }
             }
-            if (onTopPickClick != null) {
+            if (onChipSelect != null && chips.isNotEmpty()) {
+                item(key = "home-chips") {
+                    HomeChipRow(chips, selectedChip, onChipSelect)
+                }
+            }
+            // Speed dial leads Home once the feed lands (see [withSpeedDialLeading]),
+            // so its grid holds that place meanwhile.
+            if (state is UiState.Loading && speedDialOn && !chipFeed) {
+                speedDialSkeleton()
+            }
+            // Top Picks can paint before the feed lands. Once it has, every
+            // row — Top Picks, moods and shelves alike — is drawn in the
+            // listener's own order by [homeRows].
+            if (state !is UiState.Success && onTopPickClick != null && !chipFeed &&
+                homeLayout.isVisible(HomeLayout.TOP_PICKS)
+            ) {
                 when {
                     !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
                         TopPicksShelf(
@@ -220,14 +265,25 @@ fun HomeScreen(
                     if (recentlyPlayedLoading) {
                         recentlyPlayedSkeleton()
                     }
-                    itemsIndexedShelves(
+                    if (chipFeed && state.data.isEmpty()) {
+                        item { MessageState(stringResource(Res.string.home_chip_empty)) }
+                    }
+                    homeRows(
                         shelves = state.data,
-                        onMoodClick = onMoodClick,
+                        layout = if (chipFeed) HomeLayout.Default else homeLayout,
+                        topPicks = topPicks,
+                        topPicksLoading = topPicksLoading,
+                        listenerName = listenerName,
+                        onTopPickClick = onTopPickClick.takeUnless { chipFeed },
+                        onTopPickLongPress = onTopPickLongPress,
+                        onMoodClick = onMoodClick.takeUnless { chipFeed },
                         onMoodsShowAll = onMoodsShowAll,
+                        moodShuffleSeed = moodShuffleSeed,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         currentSong = currentSong,
                         isPlaying = isPlaying,
+                        speedDialGrid = speedDialOn && !chipFeed,
                     )
                     if (loadingMore) feedMoreSkeleton()
                 }
@@ -258,47 +314,167 @@ fun HomeScreen(
     }
 }
 
-/** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
-private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
+/**
+ * Home's rows in the listener's order, with optional Speed dial grid leading.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     shelves: List<HomeShelf>,
+    layout: HomeLayout,
+    topPicks: List<TopPick>?,
+    topPicksLoading: Boolean,
+    listenerName: String?,
+    onTopPickClick: ((TopPick, String) -> Unit)?,
+    onTopPickLongPress: ((TopPick) -> Unit)?,
+    onMoodClick: ((TopPickMood, String) -> Unit)?,
+    onMoodsShowAll: () -> Unit,
+    moodShuffleSeed: Int,
     onItemClick: (ShelfItem, String) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)?,
     currentSong: Song?,
     isPlaying: Boolean,
-    onMoodClick: ((TopPickMood, String) -> Unit)? = null,
-    onMoodsShowAll: () -> Unit = {},
+    speedDialGrid: Boolean,
 ) {
-    shelves.forEachIndexed { index, shelf ->
-        // Find Your Mood follows the lead shelf, as on Apple Music's Home.
-        if (index == 1 && onMoodClick != null) {
-            item(key = "find-your-mood") { FindYourMoodShelf(onMoodClick, onMoodsShowAll) }
+    val speedDialKey = if (speedDialGrid) {
+        shelves.firstOrNull { isSpeedDialSource(it.title) && it.items.isNotEmpty() }
+            ?.let { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
+    } else {
+        null
+    }
+    val natural = buildList {
+        if (onTopPickClick != null) {
+            add(HomeSectionPref(HomeLayout.TOP_PICKS, "Top Picks"))
         }
-        item(key = shelf.title + index) {
-            val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
-            // Listen again and Quick picks are lists on the web player, as
-            // Recents is here: one pager for all three.
-            if (shelf.layout == ShelfLayout.LIST ||
-                (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))
-            ) {
-                RecentShelf(
-                    shelf = shelf,
-                    onItemClick = openItem,
-                    onItemLongPress = onItemLongPress,
-                    currentSong = currentSong,
-                    isPlaying = isPlaying,
-                )
-            } else {
-                Shelf(
-                    shelf = shelf,
-                    onItemClick = openItem,
-                    onItemLongPress = onItemLongPress,
-                    currentSong = currentSong,
-                    isPlaying = isPlaying,
-                )
+        shelves.forEachIndexed { index, shelf ->
+            add(HomeSectionPref(HomeLayout.keyForShelf(shelf.title, RECENTS_TITLE), shelf.title))
+            // Find Your Mood follows the lead shelf, as on Apple Music's Home.
+            if (index == 0 && onMoodClick != null) {
+                add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Find Your Mood"))
+            }
+        }
+        if (shelves.isEmpty() && onMoodClick != null) {
+            add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, "Find Your Mood"))
+        }
+    }.distinctBy { it.key }
+    val shelfByKey = shelves.distinctBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
+        .associateBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
+    layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout).forEach { section ->
+        when (section.key) {
+            HomeLayout.TOP_PICKS -> when {
+                !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
+                    TopPicksShelf(
+                        picks = topPicks,
+                        listenerName = listenerName,
+                        onClick = onTopPickClick!!,
+                        onLongPress = onTopPickLongPress,
+                    )
+                }
+                topPicks == null && topPicksLoading -> topPicksSkeleton()
+            }
+            HomeLayout.FIND_YOUR_MOOD -> item(key = "find-your-mood") {
+                FindYourMoodShelf(onMoodClick!!, onMoodsShowAll, shuffleSeed = moodShuffleSeed)
+            }
+            else -> shelfByKey[section.key]?.let { shelf ->
+                item(key = section.key) {
+                    val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
+                    if (section.key == speedDialKey) {
+                        val title = stringResource(Res.string.speed_dial)
+                        SpeedDialShelf(
+                            shelf = shelf,
+                            title = title,
+                            onItemClick = { item -> onItemClick(item, title) },
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                        )
+                    } else if (shelf.layout == ShelfLayout.LIST ||
+                        shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
+                    ) {
+                        RecentShelf(
+                            shelf = shelf,
+                            onItemClick = openItem,
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                        )
+                    } else {
+                        Shelf(
+                            shelf = shelf,
+                            onItemClick = openItem,
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+private fun List<HomeSectionPref>.withSpeedDialLeading(key: String?, layout: HomeLayout): List<HomeSectionPref> {
+    if (key == null || layout.sections.any { it.key == key }) return this
+    val at = indexOfFirst { it.key == key }
+    if (at <= 0) return this
+    return toMutableList().also { it.add(0, it.removeAt(at)) }
+}
+
+/**
+ * Home's category chips, as YouTube Music draws them: separate rounded
+ * rectangles in a faint fill that scroll sideways, the selected one solid.
+ * Tapping the selected chip again clears it, back to the whole feed.
+ */
+@Composable
+private fun HomeChipRow(
+    chips: List<HomeChip>,
+    selected: HomeChip?,
+    onSelect: (HomeChip?) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),
+    ) {
+        items(chips) { chip ->
+            HomeChipItem(
+                title = chip.title,
+                selected = chip == selected,
+                onClick = {
+                    if (HapticsSettings.enabled) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onSelect(if (chip == selected) null else chip)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val fill by animateColorAsState(if (selected) ink else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
+    val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
+    Box(
+        modifier = Modifier
+            .clip(ChipShape)
+            .background(fill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = label,
+            maxLines = 1,
+        )
+    }
+}
+
+private val ChipShape = RoundedCornerShape(8.dp)
+private val CHIP_SPACING = 8.dp
+private const val CHIP_FILL_ALPHA = 0.1f
 
 /** The same four-rows-per-page treatment used by an artist's Top songs. */
 @Composable

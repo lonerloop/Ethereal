@@ -212,6 +212,7 @@ object SfIcons {
     val AddToPlaylist: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTextBadgePlus) }
     val Album: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSquareStack) }
     val Artist: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicMicrophone) }
+    val MusicMicrophone: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicMicrophone) }
     val Bug: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLadybug) }
     val Close: ImageVector by lazy { bold(SfSymbols.Monochrome.SFXmark) }
     val Downloaded: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkCircle) }

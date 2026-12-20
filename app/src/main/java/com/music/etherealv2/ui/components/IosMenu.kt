@@ -294,35 +294,35 @@ fun RowScope.IosMenuQuickAction(
         if (activated) {
             val bloom = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
             launch {
-                tilt.animateTo(-10f, tween(85, easing = bloom))
+                tilt.animateTo(-8f, tween(75, easing = bloom))
                 tilt.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
-                        dampingRatio = 0.42f,
-                        stiffness = 340f,
-                        visibilityThreshold = 0.05f,
+                        dampingRatio = 0.52f,
+                        stiffness = 420f,
+                        visibilityThreshold = 0.1f,
                     ),
                 )
             }
-            bounce.animateTo(0.72f, tween(45, easing = FastOutSlowInEasing))
-            bounce.animateTo(1.32f, tween(135, easing = bloom))
+            bounce.animateTo(0.80f, tween(50, easing = FastOutSlowInEasing))
+            bounce.animateTo(1.24f, tween(120, easing = bloom))
             bounce.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = 0.42f,
-                    stiffness = 360f,
-                    visibilityThreshold = 0.0005f,
+                    dampingRatio = 0.50f,
+                    stiffness = 460f,
+                    visibilityThreshold = 0.002f,
                 ),
             )
         } else {
             tilt.snapTo(0f)
-            bounce.animateTo(0.80f, tween(65, easing = FastOutSlowInEasing))
+            bounce.animateTo(0.82f, tween(55, easing = FastOutSlowInEasing))
             bounce.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
                     dampingRatio = 0.72f,
-                    stiffness = 500f,
-                    visibilityThreshold = 0.0005f,
+                    stiffness = 520f,
+                    visibilityThreshold = 0.002f,
                 ),
             )
         }

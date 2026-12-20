@@ -32,7 +32,7 @@ kotlin {
             // YouTube stream resolution: InnerTubeX's client catalog and cipher tiers,
             // NewPipe as the fallback. NewPipe is compile-only because the app ships a
             // trimmed jar of it.
-            api("com.github.MetrolistGroup.innertubex:innertubex:v0.7.0")
+            api("com.github.MetrolistGroup.innertubex:innertubex:v0.14.0")
             compileOnly("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
         }
         commonTest.dependencies {
