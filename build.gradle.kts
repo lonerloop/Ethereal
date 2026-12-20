@@ -33,8 +33,8 @@ buildscript {
     }
 }
 // Application version. No "v" in the name — the in-app updater reads it as a number.
-extra["etherealVersionCode"] = 46
-extra["etherealVersionName"] = "1.11.1"
+extra["etherealVersionCode"] = 47
+extra["etherealVersionName"] = "1.11.2"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

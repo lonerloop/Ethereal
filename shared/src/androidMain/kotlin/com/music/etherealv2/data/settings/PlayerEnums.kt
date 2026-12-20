@@ -45,3 +45,15 @@ enum class LastPlayerScreen {
     LYRICS,
     QUEUE,
 }
+
+/** Visual presentation of Home's Top Picks for You carousel. */
+enum class TopPicksCarouselStyle {
+    /** Classic horizontal row of tall cards. */
+    DEFAULT,
+
+    /** Endless sliding row with liquid edge flare, blur, smear, and rainbow split. */
+    EDGE_BLUR,
+
+    /** 3D cylindrical drum of cards with momentum spin and front-card caption bar. */
+    CYLINDER,
+}

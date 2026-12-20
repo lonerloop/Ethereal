@@ -305,6 +305,13 @@
     <string name="hide_home_videos">Hide videos from Home</string>
     <string name="hide_home_videos_subtitle">Shelves of only videos go too. Search, artists and playlists still show them</string>
     <string name="hide_top_picks">Hide Top Picks for You</string>
+    <string name="top_picks_style">Top Picks carousel style</string>
+    <string name="top_picks_style_default">Default</string>
+    <string name="top_picks_style_edge_blur">Edge Blur</string>
+    <string name="top_picks_style_cylinder">Cylinder</string>
+    <string name="top_picks_style_default_desc">Classic horizontal shelf of tall portrait cards</string>
+    <string name="top_picks_style_edge_blur_desc">Endless sliding row with liquid edge blur, flare and rainbow smear</string>
+    <string name="top_picks_style_cylinder_desc">Interactive 3D spinning drum with front-card spotlight and counter</string>
     <string name="hide_home_chips">Hide Category Chips</string>
     <string name="speed_dial">Speed dial</string>
     <string name="speed_dial_subtitle">Show YouTube\'s Listen again as a grid at the top of Home</string>

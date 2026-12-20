@@ -304,6 +304,7 @@ fun SettingsScreen(
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
+    val topPicksCarouselStyle by AppSettings.topPicksCarouselStyle.collectAsStateWithLifecycle()
     val homeSpeedDial by AppSettings.homeSpeedDial.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val hideHomeChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
@@ -1119,6 +1120,35 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setHideTopPicks(!hideTopPicks) },
                 )
+            }
+            if (!hideTopPicks) {
+                val topPicksStyleTitle = stringResource(R.string.top_picks_style)
+                val styleOptions = com.music.etherealv2.data.settings.TopPicksCarouselStyle.entries
+                val styleDescription = when (topPicksCarouselStyle) {
+                    com.music.etherealv2.data.settings.TopPicksCarouselStyle.DEFAULT ->
+                        stringResource(R.string.top_picks_style_default_desc)
+                    com.music.etherealv2.data.settings.TopPicksCarouselStyle.EDGE_BLUR ->
+                        stringResource(R.string.top_picks_style_edge_blur_desc)
+                    com.music.etherealv2.data.settings.TopPicksCarouselStyle.CYLINDER ->
+                        stringResource(R.string.top_picks_style_cylinder_desc)
+                }
+                row(topPicksStyleTitle, "top picks", "carousel", "edge blur", "cylinder", "3d", "style", "home") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = topPicksStyleTitle,
+                        subtitle = styleDescription,
+                    )
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.top_picks_style_default),
+                            stringResource(R.string.top_picks_style_edge_blur),
+                            stringResource(R.string.top_picks_style_cylinder),
+                        ),
+                        selectedIndex = styleOptions.indexOf(topPicksCarouselStyle),
+                        onSelect = { AppSettings.setTopPicksCarouselStyle(styleOptions[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
             }
             val hideHomeChipsTitle = stringResource(R.string.hide_home_chips)
             row(hideHomeChipsTitle, "chips", "categories", "tabs", "podcasts", "relax", "feed", "home") {

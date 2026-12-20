@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.etherealv2.data.canvas.CanvasArtwork
 import com.music.etherealv2.data.canvas.CanvasSource
 import com.music.etherealv2.ui.AppUi
+import com.music.etherealv2.data.settings.TopPicksCarouselStyle
 import com.music.etherealv2.ui.player.CanvasArtworkPlayer
 import com.music.etherealv2.ui.player.PlayerPlatform
 import com.music.etherealv2.ui.player.PlayerSettings
@@ -134,7 +135,7 @@ import kotlin.math.sin
  */
 
 /** Width over height: Apple's cards are a 3:4 portrait. */
-private const val TOP_PICK_RATIO = 0.75f
+internal const val TOP_PICK_RATIO = 0.75f
 
 /** Share of the row a card takes, so the next one shows past it. */
 private const val TOP_PICK_FRACTION = 0.60f
@@ -142,7 +143,7 @@ private const val TOP_PICK_FRACTION = 0.60f
 /** Held back on a tablet, so a card doesn't blow up into a poster. */
 private val TOP_PICK_MAX_WIDTH = 280.dp
 
-private val TopPickShape = RoundedCornerShape(12.dp)
+internal val TopPickShape = RoundedCornerShape(12.dp)
 
 private fun topPickWidth(available: Dp): Dp = minOf(available * TOP_PICK_FRACTION, TOP_PICK_MAX_WIDTH)
 
@@ -155,6 +156,29 @@ internal fun TopPicksShelf(
     onClick: (TopPick, String) -> Unit,
     onLongPress: ((TopPick) -> Unit)?,
 ) {
+    val style by PlayerPlatform.host.settings.topPicksCarouselStyle.collectAsStateWithLifecycle()
+    val useCarousel = picks.size >= 2 && style != TopPicksCarouselStyle.DEFAULT
+    if (useCarousel) {
+        Column(Modifier.padding(bottom = 26.dp)) {
+            SectionHeader(stringResource(Res.string.top_picks_for_you))
+            when (style) {
+                TopPicksCarouselStyle.EDGE_BLUR -> EdgeBlurTopPicksCarousel(
+                    picks = picks,
+                    listenerName = listenerName,
+                    onClick = onClick,
+                    onLongPress = onLongPress,
+                )
+                TopPicksCarouselStyle.CYLINDER -> CylinderTopPicksCarousel(
+                    picks = picks,
+                    listenerName = listenerName,
+                    onClick = onClick,
+                    onLongPress = onLongPress,
+                )
+                TopPicksCarouselStyle.DEFAULT -> Unit
+            }
+        }
+        return
+    }
     val rowState = rememberLazyListState()
     // Which cards turned out to have a clip, by index, and which one plays.
     val hasClip = remember(picks) { mutableStateMapOf<Int, Boolean>() }
@@ -222,10 +246,10 @@ fun LazyListScope.topPicksSkeleton() {
 }
 
 /** What a card says: the small coloured line, the title, and an optional line under it. */
-private class CardText(val eyebrow: String, val title: String, val subtitle: String)
+internal class CardText(val eyebrow: String, val title: String, val subtitle: String)
 
 @Composable
-private fun cardText(pick: TopPick, listenerName: String?): CardText {
+internal fun cardText(pick: TopPick, listenerName: String?): CardText {
     val artist = pick.artistName.orEmpty()
     return when (pick.kind) {
         TopPickKind.LATEST_RELEASE -> CardText(
@@ -273,7 +297,7 @@ private fun cardText(pick: TopPick, listenerName: String?): CardText {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TopPickCard(
+internal fun TopPickCard(
     pick: TopPick,
     listenerName: String?,
     onClick: (TopPick, String) -> Unit,
@@ -622,10 +646,10 @@ internal fun PausedWhileScrolling(state: ScrollableState, content: @Composable (
  * whether it has one at all. A row of release and artist cards each decoding
  * their own video at once was a decoder per card; the row lets one play.
  */
-private class ClipSlot(val mayPlay: Boolean, val onClipFound: (Boolean) -> Unit)
+internal class ClipSlot(val mayPlay: Boolean, val onClipFound: (Boolean) -> Unit)
 
 /** The card's [ClipSlot], or null outside a row that shares one out. */
-private val LocalClipSlot = compositionLocalOf<ClipSlot?> { null }
+internal val LocalClipSlot = compositionLocalOf<ClipSlot?> { null }
 
 /**
  * Which of the cards with a clip the row's slot goes to: the one most fully

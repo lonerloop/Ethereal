@@ -555,6 +555,9 @@ object AppSettings {
     /** Home's Top Picks for You shelf. */
     val hideTopPicks = MutableStateFlow(false)
 
+    /** Layout style for Home's Top Picks for You carousel. */
+    val topPicksCarouselStyle = MutableStateFlow(TopPicksCarouselStyle.DEFAULT)
+
     /** Home's row of category chips (Podcasts, Romance, Relax…) at the top of the feed. */
     val hideHomeChips = MutableStateFlow(false)
 
@@ -1180,6 +1183,9 @@ object AppSettings {
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
+        topPicksCarouselStyle.value = runCatching {
+            TopPicksCarouselStyle.valueOf(prefs.getString(KEY_TOP_PICKS_CAROUSEL_STYLE, null).orEmpty())
+        }.getOrDefault(TopPicksCarouselStyle.DEFAULT)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
         homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
@@ -1729,6 +1735,11 @@ object AppSettings {
     fun setHideTopPicks(value: Boolean) {
         hideTopPicks.value = value
         prefs.edit().putBoolean(KEY_HIDE_TOP_PICKS, value).apply()
+    }
+
+    fun setTopPicksCarouselStyle(value: TopPicksCarouselStyle) {
+        topPicksCarouselStyle.value = value
+        prefs.edit().putString(KEY_TOP_PICKS_CAROUSEL_STYLE, value.name).apply()
     }
 
     fun setHideHomeChips(value: Boolean) {
@@ -2614,6 +2625,7 @@ object AppSettings {
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
+    private const val KEY_TOP_PICKS_CAROUSEL_STYLE = "top_picks_carousel_style"
     private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
     private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
     private const val KEY_HOME_LAYOUT = "home_layout"

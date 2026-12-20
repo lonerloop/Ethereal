@@ -13,6 +13,7 @@ import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.data.settings.AudioQuality
 import com.music.etherealv2.data.settings.LastPlayerScreen
 import com.music.etherealv2.data.settings.PlayerTheme
+import com.music.etherealv2.data.settings.TopPicksCarouselStyle
 import com.music.etherealv2.data.settings.SmartAnalysis
 import com.music.etherealv2.data.settings.MixBlend
 import com.music.etherealv2.data.settings.MixTransitionView
@@ -256,6 +257,7 @@ interface PlayerSettingsSource {
     val hideStatusBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
+    val topPicksCarouselStyle: StateFlow<TopPicksCarouselStyle>
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
