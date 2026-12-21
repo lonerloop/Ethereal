@@ -68,7 +68,6 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.tan
 
 private val EdgeBlurEase = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 
@@ -78,7 +77,6 @@ private const val EDGE_BLUR_DURATION_MS = 1_050
 private const val EDGE_BLUR_DRAG_SETTLE_MS = 560
 
 private const val CYLINDER_AUTOPLAY_MS = 4_000L
-private const val CYLINDER_TILT_DEG = -6f
 private const val CYLINDER_SPRING_K = 110f
 private val CYLINDER_SPRING_C = 2f * sqrt(CYLINDER_SPRING_K)
 
@@ -263,9 +261,14 @@ internal fun EdgeBlurTopPicksCarousel(
     LaunchedEffect(wobbleEnabled) {
         if (!wobbleEnabled) return@LaunchedEffect
         val startNanos = withFrameNanos { it }
+        var lastUpdateNanos = startNanos
         while (true) {
             withFrameNanos { now ->
-                shaderTime = (now - startNanos) / 1_000_000_000f
+                // Cap wobble updates at ~30fps so backdrop blurs aren't re-recorded every 60/120Hz frame.
+                if (now - lastUpdateNanos >= 33_000_000L) {
+                    lastUpdateNanos = now
+                    shaderTime = (now - startNanos) / 1_000_000_000f
+                }
             }
         }
     }
@@ -548,28 +551,17 @@ internal fun CylinderTopPicksCarousel(
     val activeIndex = mod((-angle / stepDeg).roundToInt(), count)
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val share = when {
-            maxWidth < 600.dp -> 0.54f
-            maxWidth < 960.dp -> 0.38f
-            else -> 0.26f
-        }
-        val cardW = (maxWidth * share).coerceIn(148.dp, 240.dp)
-        val cardH = cardW / TOP_PICK_RATIO
-        val stageH = cardH * 1.16f
-        val gapPx = with(density) { 40.dp.toPx() }
+        // Tall portrait cards matching the other Top Picks styles on a true 3D drum.
+        val cardW = (maxWidth * if (maxWidth < 600.dp) 0.48f else 0.28f).coerceIn(144.dp, 212.dp)
+        val stageH = (cardW / TOP_PICK_RATIO) * 1.16f
+        val gapPx = with(density) { 18.dp.toPx() }
         val cardWPx = with(density) { cardW.toPx() }
-        val effectiveN = count.coerceAtLeast(4)
-        val radiusPx = maxOf(
-            cardWPx * 1.25f,
-            (cardWPx + gapPx) / (2f * tan(PI / effectiveN).toFloat()),
-        )
-        val cameraPx = maxOf(radiusPx * 2.4f, cardWPx * 3.4f)
-        val liftPx = cardWPx * 0.16f
-        val tiltRad = CYLINDER_TILT_DEG * (PI.toFloat() / 180f)
+        val effectiveN = count.coerceAtLeast(5)
+        val radiusPx = ((cardWPx + gapPx) * effectiveN) / (2f * PI.toFloat())
+        val cameraPx = radiusPx * 2.4f
+        val tiltRad = -4f * (PI.toFloat() / 180f)
         val sinTilt = sin(tiltRad)
         val degPerPx = 180f / (PI.toFloat() * radiusPx)
-        val camDistDp = (cameraPx / (density.density * 24f)).coerceIn(12f, 42f)
-
         var dragStartAngle by remember(picks) { mutableFloatStateOf(0f) }
 
         Box(
@@ -608,16 +600,15 @@ internal fun CylinderTopPicksCarousel(
                 val d = wrapDegrees(i * stepDeg + angle)
                 val rad = d * (PI.toFloat() / 180f)
                 val facing = cos(rad)
-                val visible = facing > -0.05f
                 val front = (1f - abs(d) / stepDeg).coerceIn(0f, 1f)
                 val ease = front * front * (3f - 2f * front)
-                val r = radiusPx + liftPx * ease
-                val x3 = r * sin(rad)
-                val z3 = r * cos(rad) - radiusPx
+                val x3 = radiusPx * sin(rad)
+                val z3 = radiusPx * cos(rad) - radiusPx
                 val y3 = -z3 * sinTilt
-                val persp = (cameraPx / (cameraPx - z3).coerceAtLeast(1f)).coerceIn(0.45f, 1.35f)
+                val persp = (cameraPx / (cameraPx - z3).coerceAtLeast(1f)).coerceIn(0.42f, 1.15f)
                 val scale = persp * (1f + 0.04f * ease)
-                val shadeAlpha = ((1f - facing) * 0.60f + (1f - ease) * 0.16f).coerceIn(0f, 0.70f)
+                val cardAlpha = ((facing + 1f) * 0.5f).coerceIn(0f, 1f).let { 0.16f + 0.84f * it * it }
+                val shadeAlpha = ((1f - facing) * 0.55f).coerceIn(0f, 0.72f)
                 val isFront = i == activeIndex && abs(d) < stepDeg * 0.45f
 
                 key(i) {
@@ -638,15 +629,15 @@ internal fun CylinderTopPicksCarousel(
                                     scaleX = scale
                                     scaleY = scale
                                     rotationY = d
-                                    cameraDistance = camDistDp
-                                    alpha = if (visible) 1f else 0f
+                                    cameraDistance = 14f
+                                    alpha = cardAlpha
                                 },
                         ) {
                             TopPickCard(
                                 pick = pick,
                                 listenerName = listenerName,
                                 onClick = { tapped, title ->
-                                    if (!visible) return@TopPickCard
+                                    if (facing < -0.25f) return@TopPickCard
                                     if (isFront) {
                                         onClick(tapped, title)
                                     } else {

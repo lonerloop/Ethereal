@@ -3039,6 +3039,18 @@ private fun EtherealApp(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val homeVisible = visibleEntry == null && detail == null && selectedTab == TAB_HOME
                 val exploreVisible = visibleEntry == null && detail == null && selectedTab == TAB_EXPLORE && selectedMoodGenre == null
+                val libraryVisible = visibleEntry == null && detail == null && selectedTab == TAB_LIBRARY
+                val searchVisible = visibleEntry == null && detail == null && selectedTab == TAB_SEARCH
+                // Let the navbar pill finish sliding before heavy Home motion resumes.
+                var homeMotionSettled by remember { mutableStateOf(homeVisible) }
+                LaunchedEffect(homeVisible) {
+                    if (homeVisible) {
+                        delay(320L)
+                        homeMotionSettled = true
+                    } else {
+                        homeMotionSettled = false
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -3059,22 +3071,9 @@ private fun EtherealApp(
                             },
                         ),
                 ) {
-                    // Retain Home and Explore warm in memory so tab switches skip
-                    // full LazyColumn rebuilds, subcompositions, and topFade flashes.
-                    CompositionLocalProvider(LocalPlayingBarsMotion provides (artworkMotion && homeVisible)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .layout { measurable, constraints ->
-                                    val placeable = measurable.measure(constraints)
-                                    if (homeVisible) {
-                                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                                    } else {
-                                        layout(0, 0) {}
-                                    }
-                                },
-                        ) {
-                            HomeScreen(
+                    // Retain all 4 main tabs warm so every tab swap is instant and identical.
+                    RetainedTab(visible = homeVisible, motion = artworkMotion && homeMotionSettled) {
+                        HomeScreen(
                                 state = if (selectedHomeChip != null) visibleHomeChipState else visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
@@ -3125,7 +3124,7 @@ private fun EtherealApp(
                                 onTopPickClick = openTopPick.takeUnless { hideTopPicks },
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                artworkMotion = artworkMotion && homeVisible,
+                                artworkMotion = artworkMotion && homeMotionSettled,
                                 replayYear = replayYearBadge,
                                 homeLayout = homeLayout,
                                 onTopPickLongPress = { pick ->
@@ -3141,21 +3140,9 @@ private fun EtherealApp(
                                         )
                                     }
                                 },
-                            )
-                        }
+                        )
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .layout { measurable, constraints ->
-                                val placeable = measurable.measure(constraints)
-                                if (exploreVisible) {
-                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                                } else {
-                                    layout(0, 0) {}
-                                }
-                            },
-                    ) {
+                    RetainedTab(visible = exploreVisible, motion = artworkMotion && exploreVisible) {
                         ExploreScreen(
                             state = exploreState,
                             listState = exploreListState,
@@ -3165,6 +3152,180 @@ private fun EtherealApp(
                             onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                             pullState = explorePull,
                             contentPadding = listPadding,
+                        )
+                    }
+                    RetainedTab(visible = libraryVisible, motion = artworkMotion && libraryVisible) {
+                        LibraryScreen(
+                            signedIn = signedIn,
+                            state = libraryState,
+                            listState = libraryListState,
+                            onShelfItemClick = onLibraryItemClick,
+                            onShelfItemLongPress = onBrowseLongPress,
+                            onNewPlaylist = { creatingPlaylist = true },
+                            onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
+                            onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
+                            replay = {
+                                LibraryReplayEntry(
+                                    cards = replayCards,
+                                    loading = replay.loading,
+                                    holder = account?.name.orEmpty(),
+                                    memberSince = replay.memberSince,
+                                    onOpenReplay = { page ->
+                                        replayLandingPage = page
+                                        navigator.push(AppRoute.Replay)
+                                    },
+                                )
+                            },
+                            onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                            onRetry = viewModel::loadLibrary,
+                            refreshing = MainViewModel.Feed.LIBRARY in refreshing,
+                            onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
+                            pullState = libraryPull,
+                            contentPadding = listPadding,
+                            links = libraryLinks(),
+                            deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                        )
+                    }
+                    RetainedTab(visible = searchVisible, motion = artworkMotion && searchVisible) {
+                        SearchScreen(
+                            query = query,
+                            onQueryChange = viewModel::onQueryChange,
+                            filter = filter,
+                            currentSong = player.song,
+                            isPlaying = player.isPlaying,
+                            onFilterChange = viewModel::onFilterChange,
+                            results = results,
+                            loadingMore = searchLoadingMore,
+                            onLoadMore = viewModel::loadMoreSearchResults,
+                            listState = searchListState,
+                            scrollResetTrigger = searchScrollReset,
+                            focusRequested = searchFocusRequested,
+                            onFocusHandled = { searchFocusRequested = false },
+                            onSongClick = { songs, index ->
+                                songs.getOrNull(index)?.let { song ->
+                                    viewModel.recordEntity(SearchHistoryEntity(
+                                        id = song.videoId,
+                                        title = song.title,
+                                        subtitle = song.artist.ifEmpty { "" },
+                                        artworkUrl = song.thumbnailUrl,
+                                        entityType = EntityType.TRACK,
+                                    ))
+                                    playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                                }
+                            },
+                            onSongLongPress = openSongMenu,
+                            onSongSwipe = onSongSwipe,
+                            onTopResultPlay = { song ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = song.videoId,
+                                    title = song.title,
+                                    subtitle = song.artist.ifEmpty { "" },
+                                    artworkUrl = song.thumbnailUrl,
+                                    entityType = EntityType.TRACK,
+                                ))
+                                playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                            },
+                            onTopResultPlaylist = { song ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = song.videoId,
+                                    title = song.title,
+                                    subtitle = song.artist.ifEmpty { "" },
+                                    artworkUrl = song.thumbnailUrl,
+                                    entityType = EntityType.TRACK,
+                                ))
+                                viewModel.loadPlaylists()
+                                playlistTarget = song
+                            },
+                            onBrowseClick = { item ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = item.browseId,
+                                    title = item.title,
+                                    subtitle = item.subtitle.ifBlank { "" },
+                                    artworkUrl = item.thumbnailUrl,
+                                    entityType = when (item.type) {
+                                        BrowseType.ALBUM -> EntityType.ALBUM
+                                        BrowseType.ARTIST -> EntityType.ARTIST
+                                        BrowseType.PLAYLIST -> EntityType.PLAYLIST
+                                        BrowseType.OTHER -> EntityType.OTHER
+                                    },
+                                ))
+                                viewModel.openDetail(
+                                    browseId = item.browseId,
+                                    title = item.title,
+                                    subtitle = item.subtitle,
+                                    thumbnailUrl = item.thumbnailUrl,
+                                    type = item.type,
+                                )
+                            },
+                            onBrowseLongPress = { item ->
+                                if (item.type != BrowseType.ARTIST) {
+                                    openBrowseMenu(
+                                        BrowseTarget(
+                                            browseId = item.browseId,
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                            type = item.type,
+                                            downloadId = downloadIdFor(item.browseId),
+                                        ),
+                                    )
+                                }
+                            },
+                            history = searchHistory,
+                            suggestions = searchSuggestions,
+                            typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
+                            onSubmit = viewModel::submitSearch,
+                            onSuggestionClick = viewModel::searchFor,
+                            onHistoryClick = { entity ->
+                                when (entity.entityType) {
+                                    EntityType.TRACK -> playRadio(
+                                        com.music.etherealv2.data.model.Song(
+                                            videoId = entity.id,
+                                            title = entity.title,
+                                            artist = entity.subtitle,
+                                            thumbnailUrl = entity.artworkUrl,
+                                        ),
+                                        QueueSource(entity.title, PlaybackSourceType.SEARCH),
+                                    )
+                                    EntityType.ALBUM, EntityType.ARTIST, EntityType.PLAYLIST, EntityType.OTHER -> {
+                                        viewModel.openDetail(
+                                            browseId = entity.id,
+                                            title = entity.title,
+                                            subtitle = entity.subtitle,
+                                            thumbnailUrl = entity.artworkUrl,
+                                        )
+                                    }
+                                }
+                            },
+                            onHistoryRemove = viewModel::removeSearch,
+                            onHistoryClear = viewModel::clearSearchHistory,
+                            onTypeaheadLongPress = openSongMenu,
+                            contentPadding = listPadding,
+                            topPadding = topBarHeight() + 4.dp,
+                            showField = false,
+                            sourceSwitcher = {
+                                SegmentedControl(
+                                    options = listOf(
+                                        stringResource(R.string.search_source_youtube),
+                                        stringResource(R.string.library),
+                                    ),
+                                    selectedIndex = searchSource.ordinal,
+                                    onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
+                                )
+                            },
+                            searchingLibrary = searchSource == SearchSource.LIBRARY,
+                            libraryResults = libraryResults,
+                            onLibrarySongClick = { songs, index ->
+                                playFrom(
+                                    songs,
+                                    index,
+                                    QueueSource(
+                                        context.getString(R.string.local_music),
+                                        PlaybackSourceType.BROWSE,
+                                        "local:all",
+                                    ),
+                                )
+                            },
                         )
                     }
                     AnimatedContent(
@@ -3703,200 +3864,8 @@ private fun EtherealApp(
                                     contentPadding = listPadding,
                                 )
                             } ?: Unit // Rendered in the retained Explore slot above.
-                            TAB_SEARCH -> SearchScreen(
-                                query = query,
-                                onQueryChange = viewModel::onQueryChange,
-                                filter = filter,
-                                currentSong = player.song,
-                                isPlaying = player.isPlaying,
-                                onFilterChange = viewModel::onFilterChange,
-                                results = results,
-                                loadingMore = searchLoadingMore,
-                                onLoadMore = viewModel::loadMoreSearchResults,
-                                listState = searchListState,
-                                scrollResetTrigger = searchScrollReset,
-                                focusRequested = searchFocusRequested,
-                                onFocusHandled = { searchFocusRequested = false },
-                                // Search hits are alternatives to each other, not a running
-                                // order — play the one tapped and build a station from it.
-                                onSongClick = { songs, index ->
-                                    songs.getOrNull(index)?.let { song ->
-                                        viewModel.recordEntity(SearchHistoryEntity(
-                                            id = song.videoId,
-                                            title = song.title,
-                                            subtitle = song.artist.ifEmpty { "" },
-                                            artworkUrl = song.thumbnailUrl,
-                                            entityType = EntityType.TRACK,
-                                        ))
-                                        playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
-                                    }
-                                },
-                                onSongLongPress = openSongMenu,
-                                onSongSwipe = onSongSwipe,
-                                onTopResultPlay = { song ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = song.videoId,
-                                        title = song.title,
-                                        subtitle = song.artist.ifEmpty { "" },
-                                        artworkUrl = song.thumbnailUrl,
-                                        entityType = EntityType.TRACK,
-                                    ))
-                                    playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
-                                },
-                                onTopResultPlaylist = { song ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = song.videoId,
-                                        title = song.title,
-                                        subtitle = song.artist.ifEmpty { "" },
-                                        artworkUrl = song.thumbnailUrl,
-                                        entityType = EntityType.TRACK,
-                                    ))
-                                    viewModel.loadPlaylists()
-                                    playlistTarget = song
-                                },
-                                onBrowseClick = { item ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = item.browseId,
-                                        title = item.title,
-                                        subtitle = item.subtitle.ifBlank { "" },
-                                        artworkUrl = item.thumbnailUrl,
-                                        entityType = when (item.type) {
-                                            BrowseType.ALBUM -> EntityType.ALBUM
-                                            BrowseType.ARTIST -> EntityType.ARTIST
-                                            BrowseType.PLAYLIST -> EntityType.PLAYLIST
-                                            BrowseType.OTHER -> EntityType.OTHER
-                                        },
-                                    ))
-                                    viewModel.openDetail(
-                                        browseId = item.browseId,
-                                        title = item.title,
-                                        subtitle = item.subtitle,
-                                        thumbnailUrl = item.thumbnailUrl,
-                                        type = item.type,
-                                    )
-                                },
-                                onBrowseLongPress = { item ->
-                                    // A search row does say what it is, so its own type is
-                                    // better than what the browse id can be read to mean.
-                                    if (item.type != BrowseType.ARTIST) {
-                                        openBrowseMenu(
-                                            BrowseTarget(
-                                                browseId = item.browseId,
-                                                title = item.title,
-                                                subtitle = item.subtitle,
-                                                thumbnailUrl = item.thumbnailUrl,
-                                                type = item.type,
-                                                downloadId = downloadIdFor(item.browseId),
-                                            ),
-                                        )
-                                    }
-                                },
-                                history = searchHistory,
-                                suggestions = searchSuggestions,
-                                typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
-                                onSubmit = viewModel::submitSearch,
-                                // Suggestions land in search history via searchFor → recordSearch.
-                                // History items (onHistoryClick) navigate/play without re-logging.
-                                onSuggestionClick = viewModel::searchFor,
-                                onHistoryClick = { entity ->
-                                    // Tap a history entity: navigate to it or play it directly.
-                                    // Do NOT recordEntity here — tapping an existing history item
-                                    // must not update its timestamp and push it to the top.
-                                    when (entity.entityType) {
-                                        EntityType.TRACK -> {
-                                            // Play the track by its video id
-                                            playRadio(
-                                                com.music.etherealv2.data.model.Song(
-                                                    videoId = entity.id,
-                                                    title = entity.title,
-                                                    artist = entity.subtitle,
-                                                    thumbnailUrl = entity.artworkUrl,
-                                                ),
-                                                QueueSource(entity.title, PlaybackSourceType.SEARCH),
-                                            )
-                                        }
-                                        EntityType.ALBUM, EntityType.ARTIST, EntityType.PLAYLIST, EntityType.OTHER -> {
-                                            viewModel.openDetail(
-                                                browseId = entity.id,
-                                                title = entity.title,
-                                                subtitle = entity.subtitle,
-                                                thumbnailUrl = entity.artworkUrl,
-                                            )
-                                        }
-                                    }
-                                },
-                                onHistoryRemove = viewModel::removeSearch,
-                                onHistoryClear = viewModel::clearSearchHistory,
-                                onTypeaheadLongPress = openSongMenu,
-                                contentPadding = listPadding,
-                                // Snug under the bar rather than a page's breathing
-                                // gap below it: the field is in the bar (see the bar's
-                                // accessory), so what comes next is the field's own
-                                // suggestions and filters, and a gap reads as a break.
-                                topPadding = topBarHeight() + 4.dp,
-                                showField = false,
-                                // The settings page's own two-state selector, so the
-                                // app has one look for "pick one of these".
-                                sourceSwitcher = {
-                                    SegmentedControl(
-                                        options = listOf(
-                                            stringResource(R.string.search_source_youtube),
-                                            stringResource(R.string.library),
-                                        ),
-                                        selectedIndex = searchSource.ordinal,
-                                        onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                    )
-                                },
-                                searchingLibrary = searchSource == SearchSource.LIBRARY,
-                                libraryResults = libraryResults,
-                                // The same queue opening the Local Music folder and
-                                // tapping the row there would give.
-                                onLibrarySongClick = { songs, index ->
-                                    playFrom(
-                                        songs,
-                                        index,
-                                        QueueSource(
-                                            context.getString(R.string.local_music),
-                                            PlaybackSourceType.BROWSE,
-                                            "local:all",
-                                        ),
-                                    )
-                                },
-                            )
-                            else -> LibraryScreen(
-                                signedIn = signedIn,
-                                state = libraryState,
-                                listState = libraryListState,
-                                onShelfItemClick = onLibraryItemClick,
-                                // Every shelf here has a menu behind it now — the account's
-                                // own playlists get rename and delete on top of what a saved
-                                // album or a Liked Music card gets. Holding an artist still
-                                // does nothing; see [onBrowseLongPress].
-                                onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
-                                onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
-                                onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
-                                replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = account?.name.orEmpty(),
-                                        memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
-                                        },
-                                    )
-                                },
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                onRetry = viewModel::loadLibrary,
-                                refreshing = MainViewModel.Feed.LIBRARY in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
-                                pullState = libraryPull,
-                                contentPadding = listPadding,
-                                links = libraryLinks(),
-                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
-                            )
+                            TAB_SEARCH -> Unit // Rendered in the retained Search slot above.
+                            else -> Unit // Rendered in the retained Library slot above.
                         }
                     }
                     // A pushed page keeps its saved state — a scroll position,
@@ -6544,6 +6513,30 @@ private fun HomeLayoutEditorHost(
     }
     BackHandler(onBack = onDismiss)
     HomeLayoutDialog(sections = sections, hazeState = hazeState, onDismiss = onDismiss)
+}
+
+@Composable
+private fun RetainedTab(
+    visible: Boolean,
+    motion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalPlayingBarsMotion provides motion) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    if (visible) {
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    } else {
+                        layout(0, 0) {}
+                    }
+                },
+        ) {
+            content()
+        }
+    }
 }
 
 private fun homeSectionsFor(

@@ -2761,14 +2761,10 @@ private inline fun SearchableSettingsGroup(
     scope.content()
     if (scope.entries.isEmpty()) return
     val orderedEntries = if (sortEntries) sortSettingsEntries(scope.entries) else scope.entries
-    // A category's page is titled by its large heading; the header over its
-    // first card would only say the same word again. The card takes the
-    // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
     SettingsGroup(
-        header = header.takeUnless { inPageHeader },
+        header = header,
         footer = footer,
-        topSpacing = if (inPageHeader) 0.dp else topSpacing,
+        topSpacing = topSpacing,
     ) {
         orderedEntries.forEachIndexed { index, entry ->
             when {
