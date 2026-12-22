@@ -3363,15 +3363,20 @@ private fun EtherealApp(
                         )
                     }
                     contentTransition.AnimatedContent(
+                        modifier = Modifier.fillMaxSize(),
                         // A route's entry is copied when the release pages under it
                         // change, which is not a different page.
                         contentKey = { it.key },
                         transitionSpec = {
-                            if (isInstantContentSwap(initialState, targetState)) {
+                            val contentTransform = if (isInstantContentSwap(initialState, targetState)) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 fadeIn(tween(CONTENT_FADE_MS)) togetherWith fadeOut(tween(CONTENT_FADE_MS))
                             }
+                            // Disable default SizeTransform(clip = true) so switching from
+                            // an empty retained-tab slot (0x0) never spring-expands routes
+                            // from the top-left corner.
+                            contentTransform using null
                         },
                     ) { destination ->
                     // Every branch below reads `destination` rather than the
