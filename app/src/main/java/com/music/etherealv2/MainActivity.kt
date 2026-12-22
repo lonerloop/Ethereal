@@ -28,8 +28,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -3041,6 +3045,16 @@ private fun EtherealApp(
                 val exploreVisible = visibleEntry == null && detail == null && selectedTab == TAB_EXPLORE && selectedMoodGenre == null
                 val libraryVisible = visibleEntry == null && detail == null && selectedTab == TAB_LIBRARY
                 val searchVisible = visibleEntry == null && detail == null && selectedTab == TAB_SEARCH
+                val moodGenreOpen = selectedMoodGenre != null
+                // Drive retained tabs and AnimatedContent from one transition so
+                // opening or closing Settings (or any route) crossfades cleanly
+                // instead of dropping the tab to a blank screen on frame 0.
+                val targetDestination = when {
+                    visibleEntry != null -> AppDestination.Route(visibleEntry)
+                    detail != null -> AppDestination.Release(detail.browseId)
+                    else -> AppDestination.Tab(selectedTab)
+                }
+                val contentTransition = updateTransition(targetDestination, label = "content")
                 // Let the navbar pill finish sliding before heavy Home motion resumes.
                 var homeMotionSettled by remember { mutableStateOf(homeVisible) }
                 LaunchedEffect(homeVisible) {
@@ -3072,7 +3086,12 @@ private fun EtherealApp(
                         ),
                 ) {
                     // Retain all 4 main tabs warm so every tab swap is instant and identical.
-                    RetainedTab(visible = homeVisible, motion = artworkMotion && homeMotionSettled) {
+                    RetainedTab(
+                        transition = contentTransition,
+                        tabIndex = TAB_HOME,
+                        moodGenreOpen = moodGenreOpen,
+                        motion = artworkMotion && homeMotionSettled,
+                    ) {
                         HomeScreen(
                                 state = if (selectedHomeChip != null) visibleHomeChipState else visibleHomeState,
                                 listState = homeListState,
@@ -3142,7 +3161,12 @@ private fun EtherealApp(
                                 },
                         )
                     }
-                    RetainedTab(visible = exploreVisible, motion = artworkMotion && exploreVisible) {
+                    RetainedTab(
+                        transition = contentTransition,
+                        tabIndex = TAB_EXPLORE,
+                        moodGenreOpen = moodGenreOpen,
+                        motion = artworkMotion && exploreVisible,
+                    ) {
                         ExploreScreen(
                             state = exploreState,
                             listState = exploreListState,
@@ -3154,7 +3178,12 @@ private fun EtherealApp(
                             contentPadding = listPadding,
                         )
                     }
-                    RetainedTab(visible = libraryVisible, motion = artworkMotion && libraryVisible) {
+                    RetainedTab(
+                        transition = contentTransition,
+                        tabIndex = TAB_LIBRARY,
+                        moodGenreOpen = moodGenreOpen,
+                        motion = artworkMotion && libraryVisible,
+                    ) {
                         LibraryScreen(
                             signedIn = signedIn,
                             state = libraryState,
@@ -3186,7 +3215,12 @@ private fun EtherealApp(
                             deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
                         )
                     }
-                    RetainedTab(visible = searchVisible, motion = artworkMotion && searchVisible) {
+                    RetainedTab(
+                        transition = contentTransition,
+                        tabIndex = TAB_SEARCH,
+                        moodGenreOpen = moodGenreOpen,
+                        motion = artworkMotion && searchVisible,
+                    ) {
                         SearchScreen(
                             query = query,
                             onQueryChange = viewModel::onQueryChange,
@@ -3328,32 +3362,17 @@ private fun EtherealApp(
                             },
                         )
                     }
-                    AnimatedContent(
-                        // Whatever is on top of the back stack — see [AppNavigator].
-                        targetState = when {
-                            visibleEntry != null -> AppDestination.Route(visibleEntry)
-                            detail != null -> AppDestination.Release(detail.browseId)
-                            else -> AppDestination.Tab(selectedTab)
-                        },
+                    contentTransition.AnimatedContent(
                         // A route's entry is copied when the release pages under it
                         // change, which is not a different page.
                         contentKey = { it.key },
                         transitionSpec = {
-                            val initial = initialState
-                            val target = targetState
-                            val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
-                            val libraryTab = AppDestination.Tab(TAB_LIBRARY)
-                            fun AppDestination.isShowAll() =
-                                (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
-                            val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
-                                (target.isShowAll() && initial == libraryTab)
-                            if (tabSwap || libraryShowAllSwap) {
+                            if (isInstantContentSwap(initialState, targetState)) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                fadeIn(tween(CONTENT_FADE_MS)) togetherWith fadeOut(tween(CONTENT_FADE_MS))
                             }
                         },
-                        label = "content",
                     ) { destination ->
                     // Every branch below reads `destination` rather than the
                     // stack that produced it. The two are the same thing only
@@ -6515,24 +6534,59 @@ private fun HomeLayoutEditorHost(
     HomeLayoutDialog(sections = sections, hazeState = hazeState, onDismiss = onDismiss)
 }
 
+private const val CONTENT_FADE_MS = 180
+
+private fun AppDestination.isLibraryShowAll(): Boolean =
+    (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
+
+private fun isInstantContentSwap(initial: AppDestination, target: AppDestination): Boolean {
+    val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
+    val libraryTab = AppDestination.Tab(TAB_LIBRARY)
+    val libraryShowAllSwap = (initial.isLibraryShowAll() && target == libraryTab) ||
+        (target.isLibraryShowAll() && initial == libraryTab)
+    return tabSwap || libraryShowAllSwap
+}
+
+private fun AppDestination.showsRetainedTab(tabIndex: Int, moodGenreOpen: Boolean): Boolean =
+    this is AppDestination.Tab && index == tabIndex && !(tabIndex == TAB_EXPLORE && moodGenreOpen)
+
 @Composable
 private fun RetainedTab(
-    visible: Boolean,
+    transition: Transition<AppDestination>,
+    tabIndex: Int,
+    moodGenreOpen: Boolean,
     motion: Boolean,
     content: @Composable () -> Unit,
 ) {
+    val alpha by transition.animateFloat(
+        transitionSpec = {
+            if (isInstantContentSwap(initialState, targetState)) {
+                snap()
+            } else {
+                tween(CONTENT_FADE_MS)
+            }
+        },
+        label = "tabAlpha$tabIndex",
+    ) { dest ->
+        if (dest.showsRetainedTab(tabIndex, moodGenreOpen)) 1f else 0f
+    }
+    val targetActive = transition.targetState.showsRetainedTab(tabIndex, moodGenreOpen)
+    val currentActive = transition.currentState.showsRetainedTab(tabIndex, moodGenreOpen)
+    val instant = isInstantContentSwap(transition.currentState, transition.targetState)
+    val placed = targetActive || (!instant && currentActive && transition.currentState != transition.targetState)
     CompositionLocalProvider(LocalPlayingBarsMotion provides motion) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
-                    if (visible) {
+                    if (placed) {
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     } else {
                         layout(0, 0) {}
                     }
-                },
+                }
+                .graphicsLayer { this.alpha = alpha },
         ) {
             content()
         }
