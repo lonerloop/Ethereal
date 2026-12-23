@@ -224,10 +224,24 @@
                 <data android:host="youtu.be" />
             </intent-filter>
 
-            <!-- Public Listen Together invites. autoVerify makes a tap open
-                 Ethereal directly once the domain publishes its assetlinks
-                 association for the production signing certificate. -->
+            <!-- Verified Ethereal App Links for music sharing and Listen Together invites. -->
             <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="ethereal-zeta-two.vercel.app" />
+                <data android:pathPrefix="/track/" />
+                <data android:pathPrefix="/playlist/" />
+                <data android:pathPrefix="/browse/" />
+                <data android:pathPrefix="/channel/" />
+                <data android:pathPrefix="/search" />
+                <data android:pathPattern="/invite/......" />
+            </intent-filter>
+
+            <!-- Legacy BitChord Listen Together invites (not autoVerify since we don't own that host). -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -237,14 +251,18 @@
                     android:pathPattern="/invite/......" />
             </intent-filter>
 
-            <!-- Custom scheme for Listen Together invites on custom server deployments. -->
+            <!-- Custom scheme for Ethereal music links and Listen Together invites. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="ethereal"
-                    android:host="party" />
+                <data android:scheme="ethereal" />
+                <data android:host="party" />
+                <data android:host="track" />
+                <data android:host="playlist" />
+                <data android:host="browse" />
+                <data android:host="channel" />
+                <data android:host="search" />
             </intent-filter>
 
             <!--

@@ -9,7 +9,8 @@ package com.music.etherealv2.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://bitchord.kushagrasingh.in"
+    const val ORIGIN = "https://ethereal-zeta-two.vercel.app"
+    private const val LEGACY_ORIGIN = "https://bitchord.kushagrasingh.in"
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6
@@ -17,8 +18,9 @@ object JamInvite {
     /** The normalized party code, for the public invite URL shape only. */
     fun parse(value: String?): String? {
         val text = value?.trim() ?: return null
-        val prefix = "$ORIGIN/invite/"
-        if (!text.startsWith(prefix, ignoreCase = true)) return null
+        val prefix = listOf("$ORIGIN/invite/", "$LEGACY_ORIGIN/invite/")
+            .firstOrNull { text.startsWith(it, ignoreCase = true) }
+            ?: return null
         // Not removePrefix: it is case-sensitive, and the check above is not.
         val code = text.substring(prefix.length).substringBefore('?').substringBefore('#')
         if (code.length != CODE_LENGTH || !code.all(Char::isLetterOrDigit)) return null

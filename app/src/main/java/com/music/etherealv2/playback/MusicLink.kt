@@ -106,19 +106,46 @@ object MusicLink {
         _pending.value = null
     }
 
+    const val SHARE_ORIGIN = "https://ethereal-zeta-two.vercel.app"
+    const val SHARE_HOST = "ethereal-zeta-two.vercel.app"
+    private const val CUSTOM_SCHEME = "ethereal"
+
+    fun trackUrl(videoId: String): String = "$SHARE_ORIGIN/track/$videoId"
+
+    fun playlistUrl(listId: String): String = "$SHARE_ORIGIN/playlist/${listId.removePrefix("VL")}"
+
+    fun browseUrl(browseId: String): String = "$SHARE_ORIGIN/browse/$browseId"
+
+    fun channelUrl(channelId: String): String = "$SHARE_ORIGIN/channel/$channelId"
+
     /**
-     * What a YouTube or YouTube Music URL points at, or null for one this app
-     * has nothing to show for.
+     * What an Ethereal, YouTube, or YouTube Music URL points at, or null for
+     * one this app has nothing to show for.
      *
-     * Deliberately forgiving about the host: `music.youtube.com`,
+     * Deliberately forgiving about YouTube hosts: `music.youtube.com`,
      * `www.youtube.com`, `m.youtube.com` and `youtu.be` all address the same
      * catalogue with the same ids, and a link is just as likely to arrive
      * through a share sheet — where the manifest's host list never applies —
      * as through the browser.
      */
     fun parse(uri: Uri): LinkRequest? {
+        val scheme = uri.scheme?.lowercase()
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
         val segments = uri.pathSegments.orEmpty()
+        if (scheme == CUSTOM_SCHEME) {
+            return parseEtherealRoute(
+                kind = host,
+                id = segments.firstOrNull(),
+                query = uri.getQueryParameter("q"),
+            )
+        }
+        if (host == SHARE_HOST) {
+            return parseEtherealRoute(
+                kind = segments.firstOrNull()?.lowercase(),
+                id = segments.getOrNull(1),
+                query = uri.getQueryParameter("q"),
+            )
+        }
         if (host == "youtu.be") {
             return segments.firstOrNull()?.let(::track)
         }
@@ -147,6 +174,16 @@ object MusicLink {
             else -> list.takeIf { it.isNotEmpty() }?.let { playlist(it) }
         }
     }
+
+    private fun parseEtherealRoute(kind: String?, id: String?, query: String?): LinkRequest? =
+        when (kind) {
+            "track" -> id?.let(::track)
+            "playlist" -> id?.trim()?.takeIf { it.isNotEmpty() }?.let(::playlist)
+            "browse", "channel" -> id?.trim()?.takeIf { it.isNotEmpty() }?.let(LinkRequest::Page)
+            "search" -> query?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { LinkRequest.Search(it, play = false) }
+            else -> null
+        }
 
     private fun track(videoId: String): LinkRequest.Track? =
         videoId.trim().takeIf { it.isNotEmpty() }?.let(LinkRequest::Track)

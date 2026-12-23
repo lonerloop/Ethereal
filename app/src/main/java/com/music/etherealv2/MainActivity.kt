@@ -4292,7 +4292,7 @@ private fun EtherealApp(
                                             type = "text/plain"
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "https://music.youtube.com/channel/${detail.browseId}",
+                                                MusicLink.channelUrl(detail.browseId),
                                             )
                                         }
                                         context.startActivity(Intent.createChooser(sendIntent, detail.title))
@@ -4530,7 +4530,7 @@ private fun EtherealApp(
             val share: () -> Unit = {
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
+                    putExtra(Intent.EXTRA_TEXT, MusicLink.trackUrl(song.videoId))
                 }
                 context.startActivity(Intent.createChooser(sendIntent, song.title))
                 songActions = null
@@ -5498,9 +5498,9 @@ private fun EtherealApp(
                     ?.let { id ->
                         {
                             val url = if (target.type == BrowseType.PLAYLIST) {
-                                "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
+                                MusicLink.playlistUrl(id)
                             } else {
-                                "https://music.youtube.com/browse/$id"
+                                MusicLink.browseUrl(id)
                             }
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
