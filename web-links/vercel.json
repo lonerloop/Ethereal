@@ -1,0 +1,21 @@
+{
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/track/:id", "destination": "/index.html" },
+    { "source": "/playlist/:id", "destination": "/index.html" },
+    { "source": "/browse/:id", "destination": "/index.html" },
+    { "source": "/channel/:id", "destination": "/index.html" },
+    { "source": "/invite/:code", "destination": "/index.html" },
+    { "source": "/search", "destination": "/index.html" }
+  ]
+}

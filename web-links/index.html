@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0a0a0d" />
+  <title>Ethereal</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0d;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.68);
+      --primary: #ffffff;
+      --primary-text: #0a0a0d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(120, 140, 255, 0.18), transparent 42%),
+        radial-gradient(circle at 80% 85%, rgba(200, 110, 255, 0.14), transparent 40%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: 100%;
+      max-width: 400px;
+      padding: 32px 24px;
+      border-radius: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0 0 24px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .code {
+      display: none;
+      margin: 0 0 22px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    a, button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    a:active, button:active {
+      transform: scale(0.97);
+    }
+
+    .primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: transparent;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Listen on Ethereal</h1>
+    <p id="subtitle">High-quality music streaming for Android.</p>
+    <div id="partyCode" class="code" aria-label="Party code"></div>
+    <div class="actions">
+      <a id="openBtn" class="primary hidden" href="#">Open in Ethereal</a>
+      <button id="copyBtn" class="hidden" type="button">Copy Party Code</button>
+      <a id="fallbackBtn" class="hidden" href="#" rel="noopener noreferrer">Open in YouTube Music</a>
+      <a id="downloadBtn" href="https://github.com/lonerloop/Ethereal/releases/latest" rel="noopener noreferrer">Download Ethereal</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const path = window.location.pathname.replace(/\/+$/, "");
+      const params = new URLSearchParams(window.location.search);
+      const parts = path.split("/").filter(Boolean);
+      const kind = (parts[0] || "").toLowerCase();
+      const rawId = parts[1] ? decodeURIComponent(parts[1]).trim() : "";
+
+      const title = document.getElementById("title");
+      const subtitle = document.getElementById("subtitle");
+      const partyCodeEl = document.getElementById("partyCode");
+      const openBtn = document.getElementById("openBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const fallbackBtn = document.getElementById("fallbackBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      function show(el) { el.classList.remove("hidden"); }
+
+      function setOpen(url, label) {
+        openBtn.href = url;
+        openBtn.textContent = label || "Open in Ethereal";
+        show(openBtn);
+      }
+
+      function setFallback(url, label) {
+        fallbackBtn.href = url;
+        fallbackBtn.textContent = label || "Open in YouTube Music";
+        show(fallbackBtn);
+      }
+
+      if (kind === "track" && rawId) {
+        const id = encodeURIComponent(rawId);
+        document.title = "Song on Ethereal";
+        title.textContent = "Open Song";
+        subtitle.textContent = "Tap below to play this track in Ethereal.";
+        setOpen("ethereal://track/" + id, "Play in Ethereal");
+        setFallback("https://music.youtube.com/watch?v=" + id, "Open in YouTube Music");
+      } else if (kind === "playlist" && rawId) {
+        const listId = encodeURIComponent(rawId.replace(/^VL/i, ""));
+        document.title = "Playlist on Ethereal";
+        title.textContent = "Open Playlist";
+        subtitle.textContent = "Tap below to open this playlist in Ethereal.";
+        setOpen("ethereal://playlist/" + encodeURIComponent(rawId), "Open in Ethereal");
+        setFallback("https://music.youtube.com/playlist?list=" + listId, "Open in YouTube Music");
+      } else if (kind === "browse" && rawId) {
+        const id = encodeURIComponent(rawId);
+        document.title = "Album on Ethereal";
+        title.textContent = "Open Release";
+        subtitle.textContent = "Tap below to view this release in Ethereal.";
+        setOpen("ethereal://browse/" + id, "Open in Ethereal");
+        setFallback("https://music.youtube.com/browse/" + id, "Open in YouTube Music");
+      } else if (kind === "channel" && rawId) {
+        const id = encodeURIComponent(rawId);
+        document.title = "Artist on Ethereal";
+        title.textContent = "Open Artist";
+        subtitle.textContent = "Tap below to view this artist in Ethereal.";
+        setOpen("ethereal://channel/" + id, "Open in Ethereal");
+        setFallback("https://music.youtube.com/channel/" + id, "Open in YouTube Music");
+      } else if (kind === "search") {
+        const q = (params.get("q") || "").trim();
+        document.title = "Search on Ethereal";
+        title.textContent = q ? "Search \"" + q + "\"" : "Search on Ethereal";
+        subtitle.textContent = "Tap below to open these search results in Ethereal.";
+        setOpen("ethereal://search" + (q ? "?q=" + encodeURIComponent(q) : ""), "Open in Ethereal");
+        setFallback("https://music.youtube.com/search" + (q ? "?q=" + encodeURIComponent(q) : ""), "Open in YouTube Music");
+      } else if (kind === "invite" && /^[A-Za-z0-9]{6}$/.test(rawId)) {
+        const code = rawId.toUpperCase();
+        const server = (params.get("server") || "").trim();
+        const safeServer = /^https?:\/\//i.test(server) ? server : "";
+        document.title = "Join Party on Ethereal";
+        title.textContent = "Listen Together";
+        subtitle.textContent = "You're invited to a shared listening session.";
+        partyCodeEl.textContent = code;
+        partyCodeEl.style.display = "block";
+        const schemeUrl = safeServer
+          ? "ethereal://party/" + code + "?server=" + encodeURIComponent(safeServer)
+          : "ethereal://party/" + code;
+        setOpen(schemeUrl, "Join Party in Ethereal");
+        show(copyBtn);
+        copyBtn.addEventListener("click", function () {
+          navigator.clipboard.writeText(code).then(function () {
+            copyBtn.textContent = "Copied!";
+            setTimeout(function () { copyBtn.textContent = "Copy Party Code"; }, 1500);
+          });
+        });
+      } else {
+        downloadBtn.classList.add("primary");
+      }
+    })();
+  </script>
+</body>
+</html>
