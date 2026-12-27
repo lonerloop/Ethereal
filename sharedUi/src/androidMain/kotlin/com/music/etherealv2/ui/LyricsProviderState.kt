@@ -7,3 +7,10 @@ enum class LyricsProviderState {
     FOUND,
     NOT_FOUND,
 }
+
+/** Detected sync granularity of the lyrics returned by a provider for the current track. */
+enum class LyricsSyncType {
+    WORD,
+    LINE,
+    UNSYNCED,
+}

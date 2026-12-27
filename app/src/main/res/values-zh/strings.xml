@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ethereal</string>
     <string name="playback_channel_name">正在播放</string>
@@ -668,7 +669,6 @@
     <string name="this_month">本月</string>
     <string name="this_year">今年</string>
     <string name="all_time">全部时间</string>
-
     <!-- Listen together -->
     <string name="listen_together">一起听</string>
     <string name="listen_together_subtitle">分享一个代码，同步播放同一首音乐</string>
@@ -770,85 +770,45 @@
     <string name="listen_together_status_custom_fallback">无法连接自定义服务器 · 正在使用默认备用（%1$d 毫秒）</string>
     <string name="listen_together_status_all_offline">自定义服务器和默认服务器均已离线</string>
     <string name="listen_together_top_bar_fallback">备用 · %1$s</string>
-
     <string name="vietnamese">越南语</string>
-
     <string name="miscellaneous_footer">启用后，从最近任务界面关闭应用也会停止音乐播放。</string>
-
-
     <plurals name="track_count_plural">
         <item quantity="other">%1$d 首曲目</item>
     </plurals>
-
     <string name="account_profiles_help">Google 账号可以拥有个人和品牌资料。每个资料都有自己的媒体库、顶和历史记录。</string>
-
     <string name="accounts">账号</string>
-
     <string name="add_account">添加账号</string>
-
     <string name="add_addon">添加插件</string>
-
     <string name="add_addon_detail">将 Ethereal 指向你自建或获取链接的插件服务器</string>
-
     <string name="addon_url_description">粘贴插件网址 — 根目录或 manifest.json 均可。Ethereal 会读取其搜索和流式播放内容，并通过标准 HTTP 请求曲目。</string>
-
-
     <string name="automix_mode_balanced">均衡</string>
-
     <string name="automix_mode_balanced_subtitle">2 个线程 · 推荐的平衡方案</string>
-
     <string name="automix_mode_efficient">省电</string>
-
     <string name="automix_mode_efficient_subtitle">1 个线程 · 发热和耗电最低 · 分析耗时较长</string>
-
     <string name="automix_mode_performance">高性能</string>
-
     <string name="automix_mode_performance_subtitle">4 个线程 · 分析最快 · 发热和耗电较高</string>
-
-
     <string name="automix_performance">Automix 性能</string>
-
     <string name="automix_performance_subtitle">设置后台分析可使用的 CPU 上限</string>
-
     <string name="automix_performance_warning">性能越高分析越快，但可能会更耗电并使设备发热。</string>
-
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
-
     <string name="blur_unfocused_lyrics_subtitle">突出显示当前歌词行</string>
-
     <string name="brand_account">品牌账号</string>
-
     <string name="card_plays_format">%1$s 次播放</string>
-
     <string name="card_songs_format">%1$s 首歌曲</string>
-
     <string name="card_views_format">%1$s 次观看</string>
-
     <string name="channel_session_unavailable">该页面暂无会话 — 请先打开 YouTube Music</string>
-
     <string name="channel_switch_instructions">通过头像切换，然后点击使用此频道</string>
-
     <string name="choose_a_channel">选择频道</string>
-
     <string name="choose_profile">选择个人资料</string>
-
     <string name="convert_to_audio">转换为音频</string>
     <string name="convert_to_video">转换为视频</string>
-
     <string name="converting_to_audio">正在转换为音频…</string>
-
     <string name="current_account">当前账号</string>
-
     <string name="current_profile">当前个人资料</string>
-
     <string name="default_youtube_profile">YouTube Music 默认个人资料</string>
-
     <string name="dolby_atmos">杜比全景声 （Dolby Atmos）</string>
-
     <string name="dolby_atmos_subtitle">如果歌曲有更沉浸的环绕声版本，则优先播放。</string>
-
     <string name="dolby_atmos_unavailable">此设备不支持杜比全景声，歌曲将以普通版本播放</string>
-
     <string name="export_compatible_downloads">导出兼容的下载</string>
     <string name="sync_downloaded_playlists">保持播放列表更新</string>
     <string name="sync_downloaded_playlists_subtitle">每天检查两次，并下载已下载播放列表中新添加的歌曲</string>
@@ -858,37 +818,23 @@
     <string name="playlist_sync_ask_text">点按即可下载</string>
     <string name="playlist_sync_done_title">已添加到 %1$s：%2$d</string>
     <string name="playlist_updates_channel">播放列表更新</string>
-
     <string name="player_theme">播放器主题</string>
     <string name="player_theme_default">默认</string>
     <string name="player_theme_legacy">旧版</string>
     <string name="player_theme_simple">简洁</string>
     <string name="player_theme_default_subtitle">封面的色彩向下延续</string>
     <string name="player_theme_simple_subtitle">在整个播放器背后显示模糊的封面</string>
-
     <string name="player_theme_legacy_subtitle">恢复 v1.5 中播放器背后的流动色块效果</string>
-
     <string name="liquid_glass">液态玻璃 （Liquid Glass）</string>
-
     <string name="liquid_glass_subtitle">浮动导航栏上的折射玻璃效果。仅限 Android 12+；会占用更多 GPU。</string>
-
     <string name="liquid_glass_unavailable">需要 Android 12 或更高版本</string>
-
     <string name="listen_as">以该身份收听</string>
-
     <string name="lyrics_debug_logs">歌词调试日志</string>
-
     <string name="lyrics_debug_logs_subtitle">在歌词面板显示实时 API 查询与抓取动态</string>
-
     <string name="manage_accounts">管理账号</string>
-
     <string name="output_precision">输出精度</string>
-
     <string name="personal">个人</string>
-
-
     <string name="playlist_action">播放列表</string>
-
     <string name="prefer_usb_dac">首选 USB DAC</string>
     <string name="loudness_normalization">响度标准化</string>
     <string name="loudness_normalization_subtitle">将每首曲目调整到相同响度</string>
@@ -903,178 +849,89 @@
     <string name="loudness_measuring">正在测量…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
-
     <string name="profile_unavailable">此页面暂无已登录的个人资料。</string>
-
     <string name="profiles">个人资料</string>
-
     <string name="radio_started">已开启 %1$s 电台</string>
-
     <string name="revert_to_original">还原为原始版本</string>
-
     <string name="scrobble_primary_artist_only">仅记录主要艺人</string>
-
     <string name="scrobble_primary_artist_only_subtitle">当曲目包含多位艺人时，仅使用第一位</string>
-
     <string name="select_all">全选</string>
-
     <string name="selected_account">已选账号</string>
-
     <string name="shelf_100_on_repeat">循环播放</string>
-
     <string name="shelf_artists_on_the_rise">新星艺人</string>
-
     <string name="shelf_chart">排行榜</string>
-
     <string name="shelf_charts">排行榜</string>
-
     <string name="shelf_commute">通勤路上</string>
-
     <string name="shelf_concerts">演唱会</string>
-
     <string name="shelf_energy_boosters">活力满满</string>
-
     <string name="shelf_featured_playlists_for_you">为你推荐的播放列表</string>
-
     <string name="shelf_feel_good">心情愉悦</string>
-
     <string name="shelf_focus">专注工作</string>
-
     <string name="shelf_for_you">为你推荐</string>
-
     <string name="shelf_forgotten_favorites">被遗忘的最爱</string>
-
     <string name="shelf_from_the_community">来自社区</string>
-
     <string name="shelf_from_your_library">来自你的媒体库</string>
-
     <string name="shelf_hits_today">今日热门</string>
-
     <string name="shelf_listen_again">再次收听</string>
-
     <string name="shelf_mixed_for_you">为你精选</string>
-
     <string name="shelf_new_albums_singles">最新专辑与单曲</string>
-
     <string name="shelf_new_releases">最新发行</string>
-
     <string name="shelf_party">聚会狂欢</string>
-
     <string name="shelf_quick_picks">快速选择</string>
-
     <string name="shelf_recents">最近播放</string>
-
     <string name="shelf_recommended_music_videos">推荐音乐视频</string>
-
     <string name="shelf_relax">放松身心</string>
-
     <string name="shelf_romance">浪漫时刻</string>
-
     <string name="shelf_sad">悲伤情绪</string>
-
     <string name="shelf_shorts">Shorts 精彩短视频</string>
-
     <string name="shelf_similar_to">与 %1$s 类似</string>
-
     <string name="shelf_single">单曲</string>
-
     <string name="shelf_sleep">伴你入眠</string>
-
     <string name="shelf_song_item">歌曲</string>
-
     <string name="shelf_top_music_videos">热门音乐视频</string>
-
     <string name="shelf_top_tunes_right_now">当前热门金曲</string>
-
     <string name="shelf_trending">热门趋势</string>
-
     <string name="shelf_trending_community_playlists">热门社区播放列表</string>
-
     <string name="shelf_workout">健身运动</string>
-
     <string name="shelf_youtube_charts">YouTube 排行榜</string>
-
     <string name="sort_date_added_oldest">添加日期（最旧优先）</string>
-
     <string name="sort_date_added_toggle">添加日期</string>
-
     <string name="sort_default">默认排序</string>
     <string name="sort_track_number">曲目编号</string>
-
     <string name="sort_library">排序</string>
-
     <string name="sort_songs">排序列</string>
-
     <string name="source_already_added">已添加为 %1$s</string>
-
     <string name="source_skipped_by_quality">未在 %1$s 上使用 · 音质已设为 %2$s</string>
-
     <string name="source_unrecognised">Ethereal 无法识别该链接</string>
-
     <string name="start_radio">开启电台</string>
-
     <string name="subscribe">订阅</string>
-
     <string name="subscriptions">订阅</string>
-
     <string name="switch_account">切换账号</string>
-
     <string name="switch_profile_hint">点击头像切换，然后使用此个人资料。</string>
-
     <string name="unsubscribe">取消订阅</string>
-
     <string name="upgrade_quality">提升音质</string>
-
     <string name="use_this_channel">使用此频道</string>
-
     <string name="use_this_profile">使用此资料</string>
-
-
     <string name="lyrics_offset">Lyrics offset</string>
-
-
-
-
-
     <string name="auto_quick_picks">Quick picks</string>
-
     <string name="auto_recents">Recent</string>
-
     <string name="auto_liked">Liked songs</string>
-
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
-
     <string name="auto_login_subtitle">Open Ethereal on your phone to sign in</string>
-
     <string name="auto_empty_recents_title">No recent songs</string>
-
     <string name="auto_empty_recents_subtitle">Songs you play will appear here</string>
-
     <string name="auto_empty_quick_picks_title">No suggestions</string>
-
     <string name="auto_empty_quick_picks_subtitle">Check your connection and try again</string>
-
     <string name="auto_empty_playlists_title">No playlists available</string>
-
     <string name="auto_empty_playlists_subtitle">Check your connection and try again</string>
-
     <string name="auto_empty_liked_title">No liked songs</string>
-
     <string name="auto_empty_liked_subtitle">Tap the heart on a song to save it here</string>
-
     <string name="auto_empty_offline_title">No offline songs</string>
-
     <string name="auto_empty_offline_subtitle">Download songs on your phone to listen here</string>
-
     <string name="auto_unavailable_title">Content unavailable</string>
-
     <string name="auto_unavailable_subtitle">Reopen the folder and try again</string>
-
     <string name="settings_search_hint">Search settings</string>
-
     <string name="settings_search_empty">No settings match “%1$s”</string>
-
-
     <string name="content_preferences">Content Preferences</string>
     <string name="hide_recents">Hide Recents</string>
     <string name="hide_home_videos">Hide videos from Home</string>
@@ -1087,100 +944,53 @@
     <string name="prefer_music_only_subtitle">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
     <string name="smart_version_alignment">智能音频对齐</string>
     <string name="smart_version_alignment_subtitle">分析音频波形，精确匹配对应的播放时刻</string>
-
     <string name="equalizer_footer">Shapes the sound inside Ethereal， before it reaches the system.</string>
-
     <string name="equalizer_dynamic">Dynamic</string>
-
     <string name="equalizer_manual">Manual</string>
-
     <string name="equalizer_tone">Tone</string>
-
     <string name="equalizer_tilt">Tilt</string>
-
     <string name="equalizer_contour">Contour</string>
-
     <string name="equalizer_broad">Broad</string>
-
     <string name="equalizer_focused">Focused</string>
-
     <string name="equalizer_broad_footer">Drag left for a warmer sound and right for a brighter one； down scoops the middle， up brings it forward. Broad moves wide stretches of the spectrum at once.</string>
-
     <string name="equalizer_focused_footer">Drag left for a warmer sound and right for a brighter one； down scoops the middle， up brings it forward. Focused works on narrower stretches， so it changes less around what it moves.</string>
-
     <string name="equalizer_preset">Preset</string>
-
     <string name="equalizer_bands">Bands</string>
-
     <string name="equalizer_bands_footer">Moving a band leaves the preset behind and the curve becomes your own.</string>
-
     <string name="equalizer_reset">Reset all bands</string>
-
     <string name="equalizer_balance">Balance</string>
-
     <string name="equalizer_balance_left">L</string>
-
     <string name="equalizer_balance_right">R</string>
-
     <string name="equalizer_balance_footer">Shifts the sound towards one ear by quietening the other.</string>
     <string name="equalizer_bitstream_title">当前未运行</string>
     <string name="equalizer_bitstream_subtitle">此曲目未经解码直接发送到输出</string>
     <string name="equalizer_bitstream_footer">均衡器作用于解码后的音频。此曲目以比特流形式直通，由你的设备解码，因此这里没有可供处理的采样。</string>
-
     <string name="system_equalizer">System equalizer</string>
-
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
-
     <string name="system_equalizer_footer">Runs after Ethereal\'s， on the whole audio session. Using both applies both.</string>
-
     <string name="eq_preset_flat">Flat</string>
-
     <string name="eq_preset_acoustic">Acoustic</string>
-
     <string name="eq_preset_bass_boost">Bass boost</string>
-
     <string name="eq_preset_bass_cut">Bass cut</string>
-
     <string name="eq_preset_vocal">Vocal</string>
-
     <string name="eq_preset_treble_boost">Treble boost</string>
-
     <string name="eq_preset_treble_cut">Treble cut</string>
-
     <string name="eq_preset_loudness">Loudness</string>
-
     <string name="eq_preset_spoken_word">Spoken word</string>
-
     <string name="eq_preset_electronic">Electronic</string>
-
     <string name="eq_preset_rock">Rock</string>
-
     <string name="eq_preset_hip_hop">Hip-hop</string>
-
     <string name="eq_preset_jazz">Jazz</string>
-
     <string name="eq_preset_classical">Classical</string>
-
     <string name="eq_preset_small_speakers">Small speakers</string>
-
     <string name="eq_preset_late_night">Late night</string>
-
     <string name="eq_preset_custom">Custom</string>
-
     <string name="translation_language">Translation language</string>
-
     <string name="translation_language_description">The language the translate button turns lyrics into.</string>
-
     <string name="translation_language_app_default">App language</string>
-
     <string name="translation_language_subtitle">Follows the app language</string>
-
     <string name="search_languages">Search languages</string>
-
     <string name="no_languages_match">No languages match</string>
-
-
-
     <string name="audio_pipeline">Audio Pipeline</string>
     <string name="cast_dialog_title">Cast</string>
     <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
@@ -1192,57 +1002,30 @@
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">实时信号路径，从解码器到输出</string>
-
     <string name="pipeline_track_info">Track Info</string>
-
     <string name="pipeline_decoder">Decoder</string>
-
     <string name="pipeline_resampler">Resampler</string>
-
     <string name="pipeline_dsp">DSP</string>
-
     <string name="pipeline_output_device">Output Device</string>
-
     <string name="pipeline_source">Source</string>
-
     <string name="pipeline_format">Format</string>
-
     <string name="pipeline_bit_depth">Bit Depth</string>
-
     <string name="pipeline_sample_rate">Sample Rate</string>
-
     <string name="pipeline_bitrate">Bitrate</string>
-
     <string name="pipeline_channels">Channels</string>
-
     <string name="pipeline_decoder_name">Decoder Name</string>
-
     <string name="pipeline_io_rate">I/O Rate</string>
-
     <string name="pipeline_type">Type</string>
-
     <string name="pipeline_cutoff">Cutoff</string>
-
     <string name="pipeline_quality">Quality</string>
-
     <string name="pipeline_pcm_format">PCM Format</string>
-
     <string name="pipeline_eq_preset">EQ Preset</string>
-
     <string name="pipeline_stereo_expand">Stereo Expand</string>
-
     <string name="pipeline_buffers">Buffers</string>
-
     <string name="pipeline_output_api">Output API</string>
-
     <string name="pipeline_device_name">Device Name</string>
-
-
-
     <string name="shared_link">Shared link</string>
-
     <string name="song_will_play_next">Song will play next</string>
-
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">已添加到播放列表</string>
     <string name="song_already_in_playlist">已在播放列表中</string>
@@ -1253,17 +1036,6 @@
         <item quantity="other">已添加到 %1$d 个播放列表</item>
     </plurals>
     <string name="party_queue_full">队列已满（派对最多 %d 首歌曲）</string>
-
-
-
-
-
-
-
-
-
-
-
     <string name="source_needs_lossless_output">需要无损输出 · 请使用支持无损的设备</string>
     <string name="source_needs_lossless_bt_codec">需要无损输出 · 蓝牙当前为 %1$s；请使用支持无损的设备</string>
     <string name="source_needs_lossless_bt_unknown">需要无损输出 · 无法识别正在使用的蓝牙编解码器</string>
@@ -1564,4 +1336,233 @@
     <string name="update_check_failed_body">Couldn’t check for updates right now.</string>
     <string name="current_version_label">Version %1$s</string>
     <string name="downloading_percent">Downloading %1$d%%</string>
+    <string name="episodes">单集</string>
+    <string name="widget_open_bitchord">打开 BitChord</string>
+    <string name="persian">波斯语</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="lock_screen_player">锁屏播放器</string>
+    <string name="lock_screen_player_subtitle">播放音乐时，在锁屏上全屏显示歌曲。向上滑动即可解锁</string>
+    <string name="lock_screen_player_permission">允许访问</string>
+    <string name="lock_screen_player_permission_subtitle">需要“显示在其他应用的上层”权限，才能在屏幕关闭时显示</string>
+    <string name="lock_screen_flashlight">手电筒</string>
+    <string name="lock_screen_open_app">打开 Ethereal</string>
+    <string name="lock_screen">锁屏</string>
+    <string name="lock_screen_footer">播放器显示在手机自带的锁屏之上，而不是取代它，因此 PIN 码、图案和指纹仍会保护你的手机。向上滑动或按返回键即可回到锁屏。</string>
+    <string name="lock_screen_when_paused">暂停时也显示</string>
+    <string name="lock_screen_when_paused_subtitle">歌曲暂停时也会显示，而不只是在播放音乐时</string>
+    <string name="lock_screen_clock">时钟</string>
+    <string name="lock_screen_clock_subtitle">日期旁的紧凑一行，或封面上方的大时钟</string>
+    <string name="lock_screen_clock_compact">紧凑</string>
+    <string name="lock_screen_clock_large">大</string>
+    <string name="lock_screen_animated_artwork">动态封面</string>
+    <string name="lock_screen_animated_artwork_subtitle">在锁屏上播放 Canvas 和动态封面。Spotify Canvas 会铺满屏幕</string>
+    <string name="lock_screen_tall_artwork">竖版封面</string>
+    <string name="lock_screen_tall_artwork_subtitle">将静态封面裁剪为竖长的 3:4 画面，而不是正方形</string>
+    <string name="lock_screen_quick_actions">手电筒和 Ethereal 按钮</string>
+    <string name="lock_screen_quick_actions_subtitle">播放器下方的两个圆形按钮：手电筒，以及解锁后进入应用的按钮</string>
+    <string name="lock_screen_keep_awake">保持屏幕常亮</string>
+    <string name="lock_screen_keep_awake_subtitle">显示播放器时防止屏幕自动关闭。会消耗更多电量</string>
+    <string name="hide_player_handle">隐藏播放器拉手</string>
+    <string name="hide_player_handle_subtitle">移除主播放器顶部的横条</string>
+    <string name="portrait_cover_art">4:3 封面</string>
+    <string name="christmas_playlist">圣诞金曲</string>
+    <string name="saved_to_bitchord_folder">已保存到 Music/BitChord</string>
+    <string name="lastfm_waiting_for_approval">请在 Last.fm 页面上授权 BitChord，然后返回此处。其余步骤会自动完成。</string>
+    <string name="lastfm_continue_in_browser">前往 Last.fm</string>
+    <string name="lastfm_open_again">重新打开 Last.fm</string>
+    <string name="lastfm_sign_in_expired">此次登录已过期。请点按“前往 Last.fm”重试。</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">输入你的 Resonance 服务器、用户名和 API 密钥以启用 Scrobbling。没有任何预填内容 — 请先在你的服务器上创建 API 密钥，然后逐项输入。</string>
+    <string name="resonance_server">服务器</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">API 密钥</string>
+    <string name="resonance_enter_details">输入你的服务器和 API 密钥</string>
+    <string name="resonance_invalid">该服务器、用户名或 API 密钥被拒绝。请逐项检查后重试。</string>
+    <string name="resonance_https_required">请使用 https:// 地址。Android 会阻止未加密的 http:// 连接。</string>
+    <string name="resonance_threshold">Scrobble 阈值</string>
+    <string name="resonance_threshold_subtitle">播放到该进度时 Scrobble</string>
+    <string name="karaoke_setting">卡拉 OK</string>
+    <string name="karaoke_setting_subtitle">歌词界面中的麦克风可调高或调低人声、鼓、贝斯和乐器</string>
+    <string name="karaoke_setting_unsupported">这台手机速度不够，无法运行卡拉 OK</string>
+    <string name="karaoke_setting_vocals_only">歌词中的麦克风可调高或调低人声。鼓、贝斯和乐器需要更快的手机</string>
+    <string name="karaoke_reason_low_ram">Android 将这台手机标记为低内存设备</string>
+    <string name="karaoke_reason_memory">内存：%1$s GB（需要 %2$d GB）</string>
+    <string name="karaoke_reason_cores">CPU 核心：%1$d（需要 %2$d）</string>
+    <string name="karaoke_reason_32bit">仅支持 32 位（需要 64 位）</string>
+    <string name="karaoke_reason_too_slow">速度：%2$d 个线程下为播放速度的 %1$s 倍（需要 %3$s 倍）</string>
+    <string name="karaoke_reason_too_slow_untimed">太慢，跟不上播放</string>
+    <string name="karaoke_enable_title">要开启卡拉 OK 吗？</string>
+    <string name="karaoke_enable_warning">开启卡拉 OK 时 Automix 会停止。卡拉 OK 会在播放时于手机上分离每首歌，因此手机可能发热，在中端或入门手机上可能无法使用。</string>
+    <string name="karaoke_enable">开启</string>
+    <string name="counted_on_device_with_bitchord">由 BitChord 在此设备上统计</string>
+    <string name="auto_party_leave_confirm">再次点按即可退出</string>
+    <string name="auto_local_permission_title">允许访问手机上的音乐</string>
+    <string name="auto_local_permission_subtitle">在手机上打开 BitChord 以允许访问</string>
+    <string name="auto_party_ended">派对已结束</string>
+    <string name="swedish">瑞典语</string>
+    <string name="automix_same_album">混音同专辑曲目</string>
+    <string name="automix_same_album_subtitle">同一专辑的连续歌曲也进行混音，而不是无缝播放</string>
+    <string name="speed_dial">快速拨号</string>
+    <string name="speed_dial_subtitle">在首页顶部以网格显示 YouTube 的“再听一次”</string>
+    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="customize_home">自定义首页</string>
+    <string name="customize_home_subtitle">显示、隐藏并重新排列版块</string>
+    <string name="home_section_top_picks">为你精选</string>
+    <string name="bt_codec_upgrade_title">切换到 %1$s</string>
+    <string name="bt_codec_upgrade_detail">你的耳机支持 %1$s，但手机正在使用 %2$s。点按打开开发者选项，然后将蓝牙音频编解码器设为 %1$s。</string>
+    <string name="bt_codec_upgrade_detail_enable">你的耳机支持 %1$s，但手机正在使用 %2$s。点按打开“关于手机”，连续点按版本号 7 次开启开发者选项，然后将蓝牙音频编解码器设为 %1$s。</string>
+    <string name="source_needs_lossless_bt_upgrade">需要无损输出 · 蓝牙正在使用 %1$s，但你的耳机支持 %2$s</string>
+    <string name="wear_os_section">适用于 Wear OS 的 BitChord</string>
+    <string name="wear_os_page_title">Wear OS</string>
+    <string name="wear_os_your_watches">你的手表</string>
+    <string name="wear_os_value_none">没有手表</string>
+    <string name="wear_os_value_not_installed">未安装</string>
+    <string name="wear_os_value_up_to_date">已是最新</string>
+    <string name="wear_os_looking">正在查找手表…</string>
+    <string name="wear_os_no_watch">未连接手表</string>
+    <string name="wear_os_no_watch_subtitle">请先在 Wear OS 手表的配套应用中将其与这部手机配对。</string>
+    <string name="wear_os_checking">正在检查…</string>
+    <string name="wear_os_not_installed">这块手表上没有 BitChord</string>
+    <string name="wear_os_up_to_date">已是最新 · %1$s</string>
+    <string name="wear_os_update_available">有可用更新</string>
+    <string name="wear_os_unknown">已安装 · 无法检查版本</string>
+    <string name="wear_os_sending">正在发送到你的手表…</string>
+    <string name="wear_os_sent">已发送 — 如手表提示，请在手表上完成</string>
+    <string name="wear_os_send_failed">无法发送更新（%1$s）</string>
+    <string name="wear_os_install">安装</string>
+    <string name="wear_os_update">更新</string>
+    <string name="wear_os_install_title">安装到你的手表</string>
+    <string name="wear_os_step_wifi">请让手表连接到与这部手机相同的 Wi-Fi。</string>
+    <string name="wear_os_step_developer">在手表上开启开发者选项。Galaxy Watch：设置 → 关于手表 → 软件信息 → 连续点按软件版本五次。Pixel Watch：设置 → 系统 → 关于 → 连续点按版本号七次。</string>
+    <string name="wear_os_step_debugging">在开发者选项中，开启 ADB 调试和无线调试。</string>
+    <string name="wear_os_step_pair">点按“配对新设备”，然后输入手表上显示的六位数代码。</string>
+    <string name="wear_os_searching">正在 Wi-Fi 上查找你的手表…</string>
+    <string name="wear_os_found">已找到你的手表</string>
+    <string name="wear_os_pairing">正在配对…</string>
+    <string name="wear_os_installing">正在将 BitChord 安装到你的手表…</string>
+    <string name="wear_os_installed">已安装。你可以再次关闭无线调试。</string>
+    <string name="wear_os_failed">未成功（%1$s）。请检查代码后重试。</string>
+    <string name="wear_os_unsupported">安装到手表需要这部手机运行 Android 11 或更高版本。</string>
+    <string name="wear_os_code_hint">配对码</string>
+    <string name="wear_os_done">完成</string>
+    <string name="addon_blocked_watch">音乐正通过你的手表播放，手表会将音频限制在无损以下。手机重新接管播放后，来自 %1$s 的歌曲即可再次播放。</string>
+    <string name="haptic_feedback">触感反馈</string>
+    <string name="haptic_feedback_subtitle">在使用控件以及播放暂停、继续或切换曲目时，在此手机和已配对的手表上振动。</string>
+    <string name="network">网络</string>
+    <string name="proxy">代理</string>
+    <string name="proxy_auth_failed">代理拒绝了用户名或密码。</string>
+    <string name="proxy_credentials_hint">仅在代理请求时填写。密码会加密存储在此设备上。</string>
+    <string name="proxy_enable">使用代理</string>
+    <string name="proxy_enable_subtitle">通过下方代理发送 BitChord 的网络请求。</string>
+    <string name="proxy_host">主机</string>
+    <string name="proxy_host_hint">proxy.example.com 或 192.0.2.10</string>
+    <string name="proxy_host_required">请输入代理主机。</string>
+    <string name="proxy_https_note">Android 无法与代理本身建立 TLS 连接。对 HTTPS 目标请使用 HTTP；它们会通过 CONNECT 隧道传输。</string>
+    <string name="proxy_invalid_host">请输入有效的主机名或 IP 地址。</string>
+    <string name="proxy_invalid_port">请输入 1 到 65535 之间的端口。</string>
+    <string name="proxy_mode">模式</string>
+    <string name="proxy_not_configured">已启用，但未设置端点</string>
+    <string name="proxy_off">关闭 - 使用直接连接</string>
+    <string name="proxy_on">开启</string>
+    <string name="proxy_password">密码（可选）</string>
+    <string name="proxy_port">端口</string>
+    <string name="proxy_port_hint">8080</string>
+    <string name="proxy_port_required">请输入代理端口。</string>
+    <string name="proxy_protocol">协议</string>
+    <string name="proxy_protocol_http">HTTP</string>
+    <string name="proxy_protocol_https">HTTPS</string>
+    <string name="proxy_protocol_socks5">SOCKS5</string>
+    <string name="proxy_reset">重置</string>
+    <string name="proxy_save">保存</string>
+    <string name="proxy_subtitle">通过 HTTP、HTTPS 或 SOCKS5 代理路由 BitChord。</string>
+    <string name="proxy_test">测试连接</string>
+    <string name="proxy_test_failed">无法连接：%1$s</string>
+    <string name="proxy_test_ok">已连接。</string>
+    <string name="proxy_testing">正在测试...</string>
+    <string name="proxy_unavailable">无法访问代理。</string>
+    <string name="proxy_username">用户名（可选）</string>
+    <string name="source_proxy">代理</string>
+    <string name="source_proxy_custom">自定义代理</string>
+    <string name="source_proxy_custom_detail">仅为此源使用不同的代理。</string>
+    <string name="source_proxy_direct">直接连接</string>
+    <string name="source_proxy_direct_detail">即使启用了代理，也始终不使用代理连接。</string>
+    <string name="source_proxy_edit">代理设置</string>
+    <string name="source_proxy_inherit">使用应用代理</string>
+    <string name="source_proxy_inherit_detail">遵循应用范围内的网络设置。</string>
+    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
+    <string name="source_proxy_summary_direct">直接连接</string>
+    <string name="source_proxy_summary_inherit">正在使用应用代理</string>
+    <string name="source_proxy_test">测试此源的代理</string>
+    <string name="auto_play_on_bluetooth_connection">连接蓝牙时自动播放</string>
+    <string name="auto_play_on_bluetooth_connection_subtitle">蓝牙耳机或音箱连接时继续播放，除非是你自己暂停的</string>
+    <string name="disable_artist_video">关闭艺人循环视频</string>
+    <string name="disable_artist_video_subtitle">在艺人页面和首页精选推荐中显示静态照片，而不是循环视频</string>
+    <string name="keep_screen_on">保持屏幕常亮</string>
+    <string name="keep_screen_on_subtitle">打开“正在播放”时保持屏幕常亮；设备的息屏时间不变</string>
+    <string name="connect_track_not_portable">此曲目无法在%1$s上播放</string>
+    <string name="connect_now_playing_here">正在此处播放，来自%1$s</string>
+    <string name="connect_pair_title">与%1$s配对？</string>
+    <string name="connect_pair_body">请确认%1$s上也显示此代码。网络中已配对的设备可以控制播放并复制插件。</string>
+    <string name="connect_pair_accept">配对</string>
+    <string name="connect_pair_decline">暂不</string>
+    <string name="connect_playing_on">正在%1$s上播放</string>
+    <string name="connect_to_pc">连接到电脑</string>
+    <string name="connect_subtitle">通过 Wi-Fi、热点或 USB 在桌面版 BitChord 上播放</string>
+    <string name="connect_off">关闭</string>
+    <string name="connect_connected_to">已连接到%1$s</string>
+    <string name="connect_paired_count">已配对 %1$d 台</string>
+    <string name="connect_visible">对电脑可见</string>
+    <string name="connect_visible_subtitle">允许此网络中电脑上的 BitChord 发现本手机。只有已配对的电脑才能控制它。</string>
+    <string name="connect_this_phone">名称</string>
+    <string name="connect_your_pcs">你的电脑</string>
+    <string name="connect_no_pcs">尚未配对任何电脑</string>
+    <string name="connect_how_to_pair">在电脑上打开 BitChord → Devices → Pair a phone，然后在此处接受代码。</string>
+    <string name="connect_peer_connected">已连接</string>
+    <string name="connect_peer_playing">正在播放%1$s</string>
+    <string name="connect_peer_away">不在此网络中</string>
+    <string name="connect_forget">忘记</string>
+    <string name="connect_addons_on">%1$s上的插件</string>
+    <string name="connect_addon_add">添加</string>
+    <string name="connect_addon_added_short">已添加</string>
+    <string name="connect_addon_added">已添加%1$s</string>
+    <string name="connect_addon_already">%1$s已存在</string>
+    <string name="connect_addon_failed">无法添加%1$s</string>
+    <string name="connect_footer">适用于同一 Wi-Fi 或以太网、本手机的热点以及 USB 网络共享。已配对的电脑会自动重新连接，即使重启或 IP 地址变更后也一样。</string>
+    <string name="connect_download_pc">下载电脑版 BitChord</string>
+    <string name="connect_download_pc_subtitle">桌面应用，在 GitHub 上免费获取</string>
+    <string name="account">Account</string>
+    <string name="settings_categories">Categories</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode_subtitle">Show power-user controls for downloads, silent updates, audio output and tuning</string>
+    <string name="advanced_mode_footer">Keep this off for a simpler Settings layout. Your saved advanced preferences stay active either way.</string>
+    <string name="concurrent_downloads">Concurrent downloads</string>
+    <string name="concurrent_downloads_subtitle">Tracks fetched at the same time (higher values use more bandwidth and may trigger rate limits)</string>
+    <string name="update_install_method">Update install method</string>
+    <string name="update_install_method_package">Installer</string>
+    <string name="update_install_method_shizuku">Shizuku</string>
+    <string name="update_install_method_root">Root</string>
+    <string name="update_install_method_package_desc">Uses the standard Android package installer prompt</string>
+    <string name="update_install_method_shizuku_desc">Installs updates silently via Shizuku (falls back to installer if unavailable)</string>
+    <string name="update_install_method_root_desc">Installs updates silently via su (falls back to installer if unavailable)</string>
+    <string name="shizuku_status_ready">Shizuku running and authorized</string>
+    <string name="shizuku_status_needs_permission">Shizuku running. Permission will be requested on install.</string>
+    <string name="shizuku_status_unavailable">Shizuku is not running</string>
+    <string name="top_picks_style">Top Picks carousel style</string>
+    <string name="top_picks_style_default">Default</string>
+    <string name="top_picks_style_edge_blur">Edge Blur</string>
+    <string name="top_picks_style_cylinder">Cylinder</string>
+    <string name="top_picks_style_default_desc">Classic horizontal shelf of tall portrait cards</string>
+    <string name="top_picks_style_edge_blur_desc">Endless sliding row with liquid edge blur, flare and rainbow smear</string>
+    <string name="top_picks_style_cylinder_desc">Interactive 3D spinning drum with front-card spotlight and counter</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_subtitle">Change your display name and profile picture shown across Ethereal.</string>
+    <string name="change_photo">Change photo</string>
+    <string name="reset_photo">Use account photo</string>
+    <string name="display_name">Display name</string>
+    <string name="display_name_hint">Your name</string>
+    <string name="save_changes">Save changes</string>
+    <string name="reset_profile_to_default">Reset to Google profile</string>
 </resources>

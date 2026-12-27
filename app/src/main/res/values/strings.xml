@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ethereal</string>
     <string name="playback_channel_name">Now playing</string>
@@ -1043,7 +1044,6 @@
     <string name="use_this_profile">Use this profile</string>
     <string name="switch_profile_hint">Switch using the avatar, then use this profile.</string>
     <string name="profile_unavailable">No signed-in profile is available on this page yet.</string>
-
     <!-- Listen together -->
     <string name="listen_together">Listen together</string>
     <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
@@ -1145,11 +1145,8 @@
     <string name="listen_together_status_custom_fallback">Custom server unreachable · Using default fallback (%1$d ms)</string>
     <string name="listen_together_status_all_offline">Both custom server and default server are offline</string>
     <string name="listen_together_top_bar_fallback">Fallback · %1$s</string>
-
     <string name="vietnamese">Vietnamese</string>
-
     <string name="miscellaneous_footer">When enabled, closing the app from the recent apps screen will also stop music playback.</string>
-
     <string name="export_compatible_downloads">Export compatible downloads</string>
     <string name="sync_downloaded_playlists">Keep playlists updated</string>
     <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
@@ -1159,11 +1156,8 @@
     <string name="playlist_sync_ask_text">Tap to download</string>
     <string name="playlist_sync_done_title">Added to %1$s: %2$d</string>
     <string name="playlist_updates_channel">Playlist updates</string>
-
     <string name="output_precision">Output precision</string>
-
     <string name="prefer_usb_dac">Prefer USB DAC</string>
-
     <string name="bit_perfect_output">Bit-perfect output</string>
     <string name="bit_perfect_bypassed_footer">Bit-perfect output is ready, so the faded settings are bypassed and Dolby Atmos versions aren\'t requested. They work again when the DAC is disconnected or the mode is off.</string>
     <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and Ethereal\'s volume are bypassed.</string>
@@ -1191,125 +1185,64 @@
     <string name="bit_perfect_status_inexact">%1$s · not exact: this source isn\'t lossless PCM</string>
     <string name="bit_perfect_status_waiting">Waiting for a lossless track on a supported output</string>
     <string name="bit_perfect_status_unavailable">Not available for this track (%1$s)</string>
-
     <string name="loudness_normalization">Loudness normalization</string>
-
     <string name="loudness_normalization_subtitle">Levels every track to the same loudness</string>
     <string name="loudness_off_on_speaker">Disable on Phone Speaker</string>
-
     <string name="loudness_target">Target loudness</string>
-
     <string name="loudness_target_subtitle">Quieter suits headphones; louder suits a car or a phone speaker</string>
-
     <string name="loudness_target_value">%1$s LUFS</string>
-
     <string name="pipeline_loudness">Loudness</string>
-
     <string name="pipeline_loudness_gain">Gain</string>
-
     <string name="pipeline_loudness_measured">Measured</string>
-
     <string name="pipeline_bit_exact">Bit-exact</string>
-
     <string name="loudness_measuring">Measuring…</string>
-
     <string name="loudness_gain_db">%1$s dB</string>
-
     <string name="loudness_lufs">%1$s LUFS</string>
-
     <string name="blur_unfocused_lyrics">Blur unfocused lyrics</string>
-
     <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
-
-
     <string name="lyrics_debug_logs">Lyrics debug logs</string>
-
     <string name="lyrics_debug_logs_subtitle">Show live API queries and scraper activity in the lyrics panel</string>
-
     <string name="shelf_trending_community_playlists">Trending community playlists</string>
-
     <string name="shelf_featured_playlists_for_you">Featured playlists for you</string>
-
     <string name="shelf_quick_picks">Quick picks</string>
-
     <string name="shelf_listen_again">Listen again</string>
-
     <string name="shelf_mixed_for_you">Mixed for you</string>
-
     <string name="shelf_similar_to">Similar to %1$s</string>
-
     <string name="shelf_forgotten_favorites">Forgotten favorites</string>
-
     <string name="shelf_recommended_music_videos">Recommended music videos</string>
-
     <string name="shelf_from_your_library">From your library</string>
-
     <string name="shelf_charts">Charts</string>
-
     <string name="shelf_new_releases">New releases</string>
-
     <string name="shelf_top_music_videos">Top music videos</string>
-
     <string name="shelf_for_you">For you</string>
-
     <string name="shelf_energy_boosters">Energy boosters</string>
-
     <string name="shelf_feel_good">Feel good</string>
-
     <string name="shelf_commute">Commute</string>
-
     <string name="shelf_workout">Workout</string>
-
     <string name="shelf_focus">Focus</string>
-
     <string name="shelf_relax">Relax</string>
-
     <string name="shelf_sleep">Sleep</string>
-
     <string name="shelf_party">Party</string>
-
     <string name="shelf_romance">Romance</string>
-
     <string name="shelf_sad">Sad</string>
-
     <string name="shelf_100_on_repeat">100% on repeat</string>
-
     <string name="shelf_new_albums_singles">New albums &amp; singles</string>
-
     <string name="shelf_hits_today">Hits today</string>
-
     <string name="shelf_artists_on_the_rise">Artists on the rise</string>
-
-
     <string name="shelf_top_tunes_right_now">Top tunes right now</string>
-
     <string name="shelf_concerts">Concerts</string>
-
     <string name="shelf_shorts">Shorts</string>
-
     <string name="shelf_single">Single</string>
-
     <string name="shelf_chart">Chart</string>
-
     <string name="shelf_song_item">Song</string>
-
     <string name="shelf_from_the_community">From the community</string>
-
     <string name="shelf_youtube_charts">YouTube Charts</string>
-
     <string name="shelf_trending">Trending</string>
-
     <string name="shelf_recents">Recents</string>
-
     <string name="subscriptions">Subscriptions</string>
-
-
     <string name="card_views_format">%1$s views</string>
-
     <string name="card_plays_format">%1$s plays</string>
-
     <string name="card_songs_format">%1$s songs</string>
-
     <string name="source_needs_lossless_output">Needs a lossless output · use a lossless supported device</string>
     <string name="source_needs_lossless_bt_codec">Needs a lossless output · Bluetooth is on %1$s; use a lossless supported device</string>
     <string name="source_needs_lossless_bt_unknown">Needs a lossless output · can’t tell which Bluetooth codec is in use</string>
@@ -1455,7 +1388,6 @@
     <string name="drive_backup_row_subtitle">Back up and sync Replay across your devices</string>
     <string name="drive_over_cellular">Sync over mobile data</string>
     <string name="drive_over_cellular_subtitle">When off, automatic syncs wait for Wi-Fi</string>
-
     <!-- Replay year story -->
     <string name="replay_year_open">Open your Replay %1$s</string>
     <string name="replay_year_building">Building your year…</string>
@@ -1526,4 +1458,178 @@
     <string name="display_name_hint">Your name</string>
     <string name="save_changes">Save changes</string>
     <string name="reset_profile_to_default">Reset to Google profile</string>
+    <string name="addon_blocked_watch">Music is playing through your watch, which limits audio below Lossless. Songs from %1$s play again once your phone takes the music back.</string>
+    <string name="episodes">Episodes</string>
+    <string name="widget_open_bitchord">Open BitChord</string>
+    <string name="persian">Persian</string>
+    <string name="automix_same_album">Mix album tracks</string>
+    <string name="automix_same_album_subtitle">Blend songs in a row from the same album too, instead of playing them gapless</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open Ethereal</string>
+    <string name="lock_screen">Lock Screen</string>
+    <string name="lock_screen_footer">The player stands over your phone\'s own lock screen rather than replacing it, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_clock">Clock</string>
+    <string name="lock_screen_clock_subtitle">A compact line beside the date, or the large clock above the artwork</string>
+    <string name="lock_screen_clock_compact">Compact</string>
+    <string name="lock_screen_clock_large">Large</string>
+    <string name="lock_screen_animated_artwork">Animated artwork</string>
+    <string name="lock_screen_animated_artwork_subtitle">Plays Canvas and motion covers on the lock screen. Spotify Canvas fills the screen</string>
+    <string name="lock_screen_tall_artwork">Tall artwork</string>
+    <string name="lock_screen_tall_artwork_subtitle">Crops still covers to a tall 3:4 frame instead of a square</string>
+    <string name="lock_screen_quick_actions">Flashlight and Ethereal buttons</string>
+    <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
+    <string name="lock_screen_keep_awake">Keep screen awake</string>
+    <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
+    <string name="portrait_cover_art">4:3 cover art</string>
+    <string name="christmas_playlist">Christmas Hits</string>
+    <string name="saved_to_bitchord_folder">Saved to Music/BitChord</string>
+    <string name="lastfm_waiting_for_approval">Allow BitChord on the Last.fm page, then come back here. This finishes on its own.</string>
+    <string name="lastfm_continue_in_browser">Continue to Last.fm</string>
+    <string name="lastfm_open_again">Open Last.fm again</string>
+    <string name="lastfm_sign_in_expired">That sign-in expired. Tap Continue to Last.fm to try again.</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">Enter your Resonance server, username and API key to enable scrobbling. Nothing is filled in for you — create the API key on your server first, then type each one in.</string>
+    <string name="resonance_server">Server</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">API key</string>
+    <string name="resonance_enter_details">Enter your server and API key</string>
+    <string name="resonance_invalid">That server, username or API key was rejected. Check each one and try again.</string>
+    <string name="resonance_https_required">Use an https:// address. Plain http:// only works for a server on your local network.</string>
+    <string name="resonance_threshold">Scrobble threshold</string>
+    <string name="resonance_threshold_subtitle">Scrobble once this much of the track has played</string>
+    <string name="karaoke_setting_vocals_only">A mic in the lyrics turns the vocals up or down. Drums, bass and instruments need a faster phone</string>
+    <string name="karaoke_reason_low_ram">Android marks this phone as low on memory</string>
+    <string name="karaoke_reason_memory">Memory: %1$s GB (needs %2$d GB)</string>
+    <string name="karaoke_reason_cores">CPU cores: %1$d (needs %2$d)</string>
+    <string name="karaoke_reason_32bit">32-bit only (needs 64-bit)</string>
+    <string name="karaoke_reason_too_slow">Speed: %1$s× playback on %2$d threads (needs %3$s×)</string>
+    <string name="karaoke_reason_too_slow_untimed">Too slow to keep up with playback</string>
+    <string name="counted_on_device_with_bitchord">Counted on this device with BitChord</string>
+    <string name="auto_party_leave_confirm">Tap again to leave</string>
+    <string name="auto_local_permission_title">Allow access to music on your phone</string>
+    <string name="auto_local_permission_subtitle">Open BitChord on your phone to allow it</string>
+    <string name="auto_party_ended">The party has ended</string>
+    <string name="swedish">Swedish</string>
+    <string name="bt_codec_upgrade_title">Switch to %1$s</string>
+    <string name="bt_codec_upgrade_detail">Your headphones support %1$s, but the phone is using %2$s. Tap to open Developer options, then set Bluetooth audio codec to %1$s.</string>
+    <string name="bt_codec_upgrade_detail_enable">Your headphones support %1$s, but the phone is using %2$s. Tap to open About phone, tap Build number 7 times to turn on Developer options, then set Bluetooth audio codec to %1$s there.</string>
+    <string name="source_needs_lossless_bt_upgrade">Needs a lossless output · Bluetooth is on %1$s, but your headphones support %2$s</string>
+    <string name="wear_os_section">BitChord for Wear OS</string>
+    <string name="wear_os_page_title">Wear OS</string>
+    <string name="wear_os_your_watches">Your watches</string>
+    <string name="wear_os_value_none">No watch</string>
+    <string name="wear_os_value_not_installed">Not installed</string>
+    <string name="wear_os_value_up_to_date">Up to date</string>
+    <string name="wear_os_looking">Looking for watches…</string>
+    <string name="wear_os_no_watch">No watch connected</string>
+    <string name="wear_os_no_watch_subtitle">Pair a Wear OS watch with this phone in its companion app first.</string>
+    <string name="wear_os_checking">Checking…</string>
+    <string name="wear_os_not_installed">BitChord isn’t on this watch</string>
+    <string name="wear_os_up_to_date">Up to date · %1$s</string>
+    <string name="wear_os_update_available">Update available</string>
+    <string name="wear_os_unknown">Installed · couldn’t check the version</string>
+    <string name="wear_os_sending">Sending to your watch…</string>
+    <string name="wear_os_sent">Sent — finish on your watch if it asks</string>
+    <string name="wear_os_send_failed">Couldn’t send the update (%1$s)</string>
+    <string name="wear_os_install">Install</string>
+    <string name="wear_os_update">Update</string>
+    <string name="wear_os_install_title">Install on your watch</string>
+    <string name="wear_os_step_wifi">Connect your watch to the same Wi-Fi as this phone.</string>
+    <string name="wear_os_step_developer">Turn on Developer options on the watch. Galaxy Watch: Settings → About watch → Software information → tap Software version five times. Pixel Watch: Settings → System → About → tap Build number seven times.</string>
+    <string name="wear_os_step_debugging">In Developer options, turn on ADB debugging and Wireless debugging.</string>
+    <string name="wear_os_step_pair">Tap Pair new device, then enter the six-digit code the watch shows.</string>
+    <string name="wear_os_searching">Looking for your watch on Wi-Fi…</string>
+    <string name="wear_os_found">Found your watch</string>
+    <string name="wear_os_pairing">Pairing…</string>
+    <string name="wear_os_installing">Installing BitChord on your watch…</string>
+    <string name="wear_os_installed">Installed. You can turn Wireless debugging off again.</string>
+    <string name="wear_os_failed">That didn’t work (%1$s). Check the code and try again.</string>
+    <string name="wear_os_unsupported">Installing on a watch needs Android 11 or later on this phone.</string>
+    <string name="wear_os_code_hint">Pairing code</string>
+    <string name="wear_os_done">Done</string>
+    <string name="network">Network</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_subtitle">Route BitChord through an HTTP, HTTPS or SOCKS5 proxy.</string>
+    <string name="proxy_off">Off - using a direct connection</string>
+    <string name="proxy_not_configured">Enabled, but no endpoint is set</string>
+    <string name="proxy_on">On</string>
+    <string name="proxy_enable">Use a proxy</string>
+    <string name="proxy_enable_subtitle">Send BitChord\'s network requests through the proxy below.</string>
+    <string name="proxy_protocol">Protocol</string>
+    <string name="proxy_host">Host</string>
+    <string name="proxy_host_hint">proxy.example.com or 192.0.2.10</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_port_hint">8080</string>
+    <string name="proxy_username">Username (optional)</string>
+    <string name="proxy_password">Password (optional)</string>
+    <string name="proxy_credentials_hint">Only if the proxy asks for them. The password is stored encrypted on this device.</string>
+    <string name="proxy_https_note">Android cannot open a TLS connection to the proxy itself. Use HTTP for HTTPS destinations; they are tunnelled with CONNECT.</string>
+    <string name="proxy_test">Test connection</string>
+    <string name="proxy_testing">Testing...</string>
+    <string name="proxy_test_ok">Connected.</string>
+    <string name="proxy_test_failed">Could not connect: %1$s</string>
+    <string name="proxy_save">Save</string>
+    <string name="proxy_reset">Reset</string>
+    <string name="proxy_invalid_host">Enter a valid hostname or IP address.</string>
+    <string name="proxy_invalid_port">Enter a port between 1 and 65535.</string>
+    <string name="proxy_host_required">Enter the proxy host.</string>
+    <string name="proxy_port_required">Enter the proxy port.</string>
+    <string name="proxy_auth_failed">The proxy rejected the username or password.</string>
+    <string name="proxy_unavailable">The proxy could not be reached.</string>
+    <string name="proxy_mode">Mode</string>
+    <string name="proxy_protocol_http">HTTP</string>
+    <string name="proxy_protocol_https">HTTPS</string>
+    <string name="proxy_protocol_socks5">SOCKS5</string>
+    <string name="source_proxy">Proxy</string>
+    <string name="source_proxy_inherit">Use app proxy</string>
+    <string name="source_proxy_direct">Direct connection</string>
+    <string name="source_proxy_custom">Custom proxy</string>
+    <string name="source_proxy_inherit_detail">Follow the app-wide Network setting.</string>
+    <string name="source_proxy_direct_detail">Always connect without a proxy, even when one is enabled.</string>
+    <string name="source_proxy_custom_detail">Use a different proxy for this source only.</string>
+    <string name="source_proxy_summary_inherit">Using the app proxy</string>
+    <string name="source_proxy_summary_direct">Direct connection</string>
+    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
+    <string name="source_proxy_edit">Proxy settings</string>
+    <string name="source_proxy_test">Test this source\'s proxy</string>
+    <string name="connect_track_not_portable">This track can\'t play on %1$s</string>
+    <string name="connect_now_playing_here">Playing here, from %1$s</string>
+    <string name="connect_pair_title">Pair with %1$s?</string>
+    <string name="connect_pair_body">Check that %1$s shows this code too. Paired devices on your network can control playback and copy addons.</string>
+    <string name="connect_pair_accept">Pair</string>
+    <string name="connect_pair_decline">Not now</string>
+    <string name="connect_playing_on">Playing on %1$s</string>
+    <string name="connect_to_pc">Connect to PC</string>
+    <string name="connect_subtitle">Play on BitChord for desktop over Wi-Fi, hotspot or USB</string>
+    <string name="connect_off">Off</string>
+    <string name="connect_connected_to">Connected to %1$s</string>
+    <string name="connect_paired_count">%1$d paired</string>
+    <string name="connect_visible">Visible to your PC</string>
+    <string name="connect_visible_subtitle">Lets BitChord on a PC on this network find this phone. Only PCs you pair can control it.</string>
+    <string name="connect_this_phone">Name</string>
+    <string name="connect_your_pcs">Your PCs</string>
+    <string name="connect_no_pcs">No PCs paired yet</string>
+    <string name="connect_how_to_pair">On your PC, open BitChord → Devices → Pair a phone, then accept the code here.</string>
+    <string name="connect_peer_connected">Connected</string>
+    <string name="connect_peer_playing">Playing %1$s</string>
+    <string name="connect_peer_away">Not on this network</string>
+    <string name="connect_forget">Forget</string>
+    <string name="connect_addons_on">Addons on %1$s</string>
+    <string name="connect_addon_add">Add</string>
+    <string name="connect_addon_added_short">Added</string>
+    <string name="connect_addon_added">Added %1$s</string>
+    <string name="connect_addon_already">%1$s is already here</string>
+    <string name="connect_addon_failed">Couldn\'t add %1$s</string>
+    <string name="connect_footer">Works on the same Wi-Fi or Ethernet network, on this phone\'s hotspot, and over USB tethering. A paired PC reconnects by itself, even after a restart or an IP address change.</string>
+    <string name="connect_download_pc">Download BitChord for PC</string>
+    <string name="connect_download_pc_subtitle">The desktop app, free on GitHub</string>
 </resources>

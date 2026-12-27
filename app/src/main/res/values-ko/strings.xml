@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ethereal</string>
     <string name="playback_channel_name">지금 재생 중</string>
@@ -926,7 +927,6 @@
     <string name="use_this_profile">이 프로필 사용</string>
     <string name="switch_profile_hint">아바타를 골라 전환하고, 이 프로필을 사용하세요.</string>
     <string name="profile_unavailable">아직 이 페이지에서 이용할 수 있는 로그인한 프로필이 없습니다.</string>
-
     <!-- Listen together -->
     <string name="listen_together">함께 듣기</string>
     <string name="listen_together_subtitle">코드를 공유하고 같은 시간에, 같은 음악을 재생합니다</string>
@@ -1028,11 +1028,8 @@
     <string name="listen_together_status_custom_fallback">맞춤 서버 연결 불가 · 기본 폴백 사용 중 (%1$d ms)</string>
     <string name="listen_together_status_all_offline">맞춤 서버와 기본 서버 모두 오프라인입니다</string>
     <string name="listen_together_top_bar_fallback">폴백 · %1$s</string>
-
     <string name="vietnamese">베트남어</string>
-
     <string name="miscellaneous_footer">켠 경우 최근 앱 화면에서 앱을 닫으면 음악 재생도 멈춥니다.</string>
-
     <string name="export_compatible_downloads">호환되는 다운로드 내보내기</string>
     <string name="sync_downloaded_playlists">재생목록 최신 상태로 유지</string>
     <string name="sync_downloaded_playlists_subtitle">하루 두 번 확인하여 다운로드한 재생목록에 새로 추가된 노래를 다운로드합니다</string>
@@ -1042,129 +1039,66 @@
     <string name="playlist_sync_ask_text">탭하여 다운로드</string>
     <string name="playlist_sync_done_title">%1$s에 추가됨: %2$d</string>
     <string name="playlist_updates_channel">재생목록 업데이트</string>
-
     <string name="output_precision">출력 정확도</string>
-
     <string name="prefer_usb_dac">USB DAC 우선</string>
-
     <string name="loudness_normalization">체감 음량 평준화</string>
-
     <string name="loudness_normalization_subtitle">모든 음악의 체감 음량을 같게 조절합니다</string>
     <string name="loudness_off_on_speaker">폰 스피커에서 비활성화</string>
-
     <string name="loudness_target">목표 체감 음량</string>
-
     <string name="loudness_target_subtitle">조용할수록 헤드폰에 적합하고, 클수록 차량이나 폰 스피커에 적합합니다</string>
-
     <string name="loudness_target_value">%1$s LUFS</string>
-
     <string name="pipeline_loudness">체감 음량</string>
-
     <string name="pipeline_loudness_gain">이득</string>
-
     <string name="pipeline_loudness_measured">측정됨</string>
-
     <string name="pipeline_bit_exact">비트 일치</string>
-
     <string name="loudness_measuring">측정 중…</string>
-
     <string name="loudness_gain_db">%1$s dB</string>
-
     <string name="loudness_lufs">%1$s LUFS</string>
-
     <string name="blur_unfocused_lyrics">주변 가사 흐림</string>
-
     <string name="blur_unfocused_lyrics_subtitle">현재 가사 줄을 돋보이게 합니다</string>
-
-
     <string name="lyrics_debug_logs">가사 디버그 로그</string>
-
     <string name="lyrics_debug_logs_subtitle">가사 창에 실시간 API 쿼리와 스크래퍼 활동 표시</string>
-
     <string name="shelf_trending_community_playlists">인기 급상승 커뮤니티 재생목록</string>
-
     <string name="shelf_featured_playlists_for_you">나를 위한 추천 재생목록</string>
-
     <string name="shelf_quick_picks">빠른 선곡</string>
-
     <string name="shelf_listen_again">다시 듣기</string>
-
     <string name="shelf_mixed_for_you">맞춤 믹스</string>
-
     <string name="shelf_similar_to">%1$s 느낌 음악</string>
-
     <string name="shelf_forgotten_favorites">잊고 있던 좋은 음악</string>
-
     <string name="shelf_recommended_music_videos">맞춤 추천 뮤직비디오</string>
-
     <string name="shelf_from_your_library">내 라이브러리</string>
-
     <string name="shelf_charts">차트</string>
-
     <string name="shelf_new_releases">최신 음악</string>
-
     <string name="shelf_top_music_videos">인기 뮤직비디오</string>
-
     <string name="shelf_for_you">맞춤 추천</string>
-
     <string name="shelf_energy_boosters">에너지 충전</string>
-
     <string name="shelf_feel_good">행복한 기분</string>
-
     <string name="shelf_commute">출퇴근길</string>
-
     <string name="shelf_workout">운동</string>
-
     <string name="shelf_focus">집중</string>
-
     <string name="shelf_relax">휴식</string>
-
     <string name="shelf_sleep">잠자기</string>
-
     <string name="shelf_party">파티</string>
-
     <string name="shelf_romance">로맨스</string>
-
     <string name="shelf_sad">슬픔</string>
-
     <string name="shelf_100_on_repeat">무한 반복한 곡</string>
-
     <string name="shelf_new_albums_singles">새 앨범 및 싱글</string>
-
     <string name="shelf_hits_today">오늘의 히트곡</string>
-
     <string name="shelf_artists_on_the_rise">떠오르는 아티스트</string>
-
-
     <string name="shelf_top_tunes_right_now">지금 뜨는 음악</string>
-
     <string name="shelf_concerts">콘서트</string>
-
     <string name="shelf_shorts">Shorts</string>
-
     <string name="shelf_single">싱글</string>
-
     <string name="shelf_chart">차트</string>
-
     <string name="shelf_song_item">음악</string>
-
     <string name="shelf_from_the_community">커뮤니티 제공</string>
-
     <string name="shelf_youtube_charts">YouTube 차트</string>
-
     <string name="shelf_trending">인기 급상승</string>
-
     <string name="shelf_recents">최근</string>
-
     <string name="subscriptions">구독</string>
-
-
     <string name="card_views_format">조회수 %1$s회</string>
-
     <string name="card_plays_format">재생 %1$s회</string>
-
     <string name="card_songs_format">음악 %1$s곡</string>
-
     <string name="source_needs_lossless_output">무손실 출력 필요 · 무손실 지원 기기를 사용하세요</string>
     <string name="source_needs_lossless_bt_codec">무손실 출력 필요 · %1$s 코덱 블루투스가 켜졌습니다. 무손실 지원 기기를 사용하세요</string>
     <string name="source_needs_lossless_bt_unknown">무손실 출력 필요 · 어떤 블루투스 코덱을 사용 중인지 알 수 없습니다</string>
@@ -1439,4 +1373,233 @@
     <string name="update_check_failed_body">Couldn’t check for updates right now.</string>
     <string name="current_version_label">Version %1$s</string>
     <string name="downloading_percent">Downloading %1$d%%</string>
+    <string name="episodes">에피소드</string>
+    <string name="widget_open_bitchord">BitChord 열기</string>
+    <string name="persian">페르시아어</string>
+    <string name="automix_same_album">앨범 트랙 믹스</string>
+    <string name="automix_same_album_subtitle">같은 앨범의 연속된 곡도 갭리스 재생 대신 믹스합니다</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="speed_dial">스피드 다이얼</string>
+    <string name="speed_dial_subtitle">YouTube의 \'다시 듣기\'를 홈 맨 위에 그리드로 표시합니다</string>
+    <string name="hide_home_chips">카테고리 칩 숨기기</string>
+    <string name="customize_home">홈 맞춤설정</string>
+    <string name="customize_home_subtitle">섹션 표시, 숨기기 및 순서 변경</string>
+    <string name="home_section_top_picks">내 추천</string>
+    <string name="lock_screen_player">잠금 화면 플레이어</string>
+    <string name="lock_screen_player_subtitle">음악이 재생되는 동안 잠금 화면 위에 곡을 전체 화면으로 표시합니다. 위로 스와이프하면 잠금이 해제됩니다</string>
+    <string name="lock_screen_player_permission">접근 허용</string>
+    <string name="lock_screen_player_permission_subtitle">화면이 꺼질 때 표시하려면 \'다른 앱 위에 표시\' 권한이 필요합니다</string>
+    <string name="lock_screen_flashlight">손전등</string>
+    <string name="lock_screen_open_app">Ethereal 열기</string>
+    <string name="lock_screen">잠금 화면</string>
+    <string name="lock_screen_footer">플레이어는 휴대전화의 잠금 화면을 대체하지 않고 그 위에 표시되므로 PIN, 패턴, 지문이 계속 휴대전화를 보호합니다. 위로 스와이프하거나 뒤로를 누르면 잠금 화면으로 이동합니다.</string>
+    <string name="lock_screen_when_paused">일시정지 중에도 표시</string>
+    <string name="lock_screen_when_paused_subtitle">음악이 재생될 때뿐 아니라 곡이 일시정지되었을 때도 표시됩니다</string>
+    <string name="lock_screen_clock">시계</string>
+    <string name="lock_screen_clock_subtitle">날짜 옆의 간결한 한 줄 또는 아트워크 위의 큰 시계</string>
+    <string name="lock_screen_clock_compact">간결하게</string>
+    <string name="lock_screen_clock_large">크게</string>
+    <string name="lock_screen_animated_artwork">움직이는 아트워크</string>
+    <string name="lock_screen_animated_artwork_subtitle">잠금 화면에서 Canvas와 움직이는 커버를 재생합니다. Spotify Canvas는 화면을 가득 채웁니다</string>
+    <string name="lock_screen_tall_artwork">세로형 아트워크</string>
+    <string name="lock_screen_tall_artwork_subtitle">정지된 커버를 정사각형 대신 세로로 긴 3:4 비율로 자릅니다</string>
+    <string name="lock_screen_quick_actions">손전등 및 Ethereal 버튼</string>
+    <string name="lock_screen_quick_actions_subtitle">플레이어 아래의 둥근 버튼 두 개: 손전등, 그리고 잠금을 해제하고 앱을 여는 버튼</string>
+    <string name="lock_screen_keep_awake">화면 켜짐 유지</string>
+    <string name="lock_screen_keep_awake_subtitle">플레이어가 표시되는 동안 화면이 꺼지지 않게 합니다. 배터리를 더 많이 사용합니다</string>
+    <string name="hide_player_handle">플레이어 핸들 숨김</string>
+    <string name="hide_player_handle_subtitle">메인 플레이어 상단의 막대를 제거합니다</string>
+    <string name="portrait_cover_art">4:3 앨범 아트</string>
+    <string name="christmas_playlist">크리스마스 히트곡</string>
+    <string name="saved_to_bitchord_folder">Music/BitChord에 저장 완료</string>
+    <string name="lastfm_waiting_for_approval">Last.fm 페이지에서 BitChord를 허용한 뒤 여기로 돌아오세요. 나머지는 자동으로 완료됩니다.</string>
+    <string name="lastfm_continue_in_browser">Last.fm에서 계속</string>
+    <string name="lastfm_open_again">Last.fm 다시 열기</string>
+    <string name="lastfm_sign_in_expired">로그인이 만료되었습니다. Last.fm에서 계속을 눌러 다시 시도하세요.</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">스크로블을 켜려면 Resonance 서버, 사용자 이름, API 키를 입력하세요. 미리 입력된 값은 없습니다 — 먼저 서버에서 API 키를 만든 뒤 각 항목을 입력하세요.</string>
+    <string name="resonance_server">서버</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">API 키</string>
+    <string name="resonance_enter_details">서버와 API 키 입력</string>
+    <string name="resonance_invalid">해당 서버, 사용자 이름 또는 API 키가 거부되었습니다. 각 항목을 확인하고 다시 시도하세요.</string>
+    <string name="resonance_https_required">https:// 주소를 사용하세요. Android는 암호화되지 않은 http:// 연결을 차단합니다.</string>
+    <string name="resonance_threshold">스크로블 기준</string>
+    <string name="resonance_threshold_subtitle">트랙의 이만큼이 재생되면 스크로블</string>
+    <string name="karaoke_setting">노래방</string>
+    <string name="karaoke_setting_subtitle">가사 화면의 마이크로 보컬, 드럼, 베이스, 악기 볼륨을 조절합니다</string>
+    <string name="karaoke_setting_unsupported">이 휴대전화는 노래방을 실행하기에 충분히 빠르지 않습니다</string>
+    <string name="karaoke_setting_vocals_only">가사의 마이크로 보컬을 키우거나 줄입니다. 드럼, 베이스, 악기는 더 빠른 휴대전화가 필요합니다</string>
+    <string name="karaoke_reason_low_ram">Android가 이 휴대전화를 저메모리 기기로 분류합니다</string>
+    <string name="karaoke_reason_memory">메모리: %1$s GB(%2$d GB 필요)</string>
+    <string name="karaoke_reason_cores">CPU 코어: %1$d개(%2$d개 필요)</string>
+    <string name="karaoke_reason_32bit">32비트 전용(64비트 필요)</string>
+    <string name="karaoke_reason_too_slow">속도: 스레드 %2$d개로 재생 속도의 %1$s배(%3$s배 필요)</string>
+    <string name="karaoke_reason_too_slow_untimed">재생을 따라가기에는 너무 느림</string>
+    <string name="karaoke_enable_title">노래방을 켤까요?</string>
+    <string name="karaoke_enable_warning">노래방이 켜져 있는 동안 Automix가 멈춥니다. 노래방은 재생 중인 곡을 휴대전화에서 직접 분리하므로 기기가 뜨거워질 수 있으며, 중급형이나 보급형 휴대전화에서는 작동하지 않을 수 있습니다.</string>
+    <string name="karaoke_enable">켜기</string>
+    <string name="counted_on_device_with_bitchord">BitChord가 이 기기에서 집계</string>
+    <string name="auto_party_leave_confirm">나가려면 다시 탭하세요</string>
+    <string name="auto_local_permission_title">휴대전화의 음악에 대한 액세스를 허용하세요</string>
+    <string name="auto_local_permission_subtitle">휴대전화에서 BitChord를 열어 허용하세요</string>
+    <string name="auto_party_ended">파티가 끝났습니다</string>
+    <string name="swedish">스웨덴어</string>
+    <string name="bt_codec_upgrade_title">%1$s(으)로 전환</string>
+    <string name="bt_codec_upgrade_detail">헤드폰이 %1$s을(를) 지원하지만 휴대전화는 %2$s을(를) 사용 중입니다. 탭하여 개발자 옵션을 열고 블루투스 오디오 코덱을 %1$s(으)로 설정하세요.</string>
+    <string name="bt_codec_upgrade_detail_enable">헤드폰이 %1$s을(를) 지원하지만 휴대전화는 %2$s을(를) 사용 중입니다. 탭하여 휴대전화 정보를 열고 빌드 번호를 7번 탭해 개발자 옵션을 켠 다음 블루투스 오디오 코덱을 %1$s(으)로 설정하세요.</string>
+    <string name="source_needs_lossless_bt_upgrade">무손실 출력 필요 · 블루투스가 %1$s 사용 중이지만 헤드폰은 %2$s을(를) 지원합니다</string>
+    <string name="wear_os_section">Wear OS용 BitChord</string>
+    <string name="wear_os_page_title">Wear OS</string>
+    <string name="wear_os_your_watches">내 워치</string>
+    <string name="wear_os_value_none">워치 없음</string>
+    <string name="wear_os_value_not_installed">설치되지 않음</string>
+    <string name="wear_os_value_up_to_date">최신 버전</string>
+    <string name="wear_os_looking">워치 찾는 중…</string>
+    <string name="wear_os_no_watch">연결된 워치 없음</string>
+    <string name="wear_os_no_watch_subtitle">먼저 컴패니언 앱에서 이 휴대전화와 Wear OS 워치를 페어링하세요.</string>
+    <string name="wear_os_checking">확인 중…</string>
+    <string name="wear_os_not_installed">BitChord가 이 시계에 없습니다</string>
+    <string name="wear_os_up_to_date">최신 버전 · %1$s</string>
+    <string name="wear_os_update_available">업데이트 가능</string>
+    <string name="wear_os_unknown">설치됨 · 버전 확인 불가</string>
+    <string name="wear_os_sending">워치로 전송 중…</string>
+    <string name="wear_os_sent">전송됨 — 필요한 경우 워치에서 마무리하세요</string>
+    <string name="wear_os_send_failed">업데이트 전송 불가 (%1$s)</string>
+    <string name="wear_os_install">설치</string>
+    <string name="wear_os_update">업데이트</string>
+    <string name="wear_os_install_title">내 워치에 설치</string>
+    <string name="wear_os_step_wifi">워치를 휴대전화와 동일한 Wi-Fi에 연결하세요.</string>
+    <string name="wear_os_step_developer">워치에서 개발자 옵션을 켜세요. Galaxy Watch: 설정 → 워치 정보 → 소프트웨어 정보 → 소프트웨어 버전 5회 연타하기. Pixel Watch: 설정 → 시스템 → 정보 → 빌드 번호 7번 연타하기.</string>
+    <string name="wear_os_step_debugging">개발자 설정에서 ADB 디버깅과 무선 디버깅을 켜세요.</string>
+    <string name="wear_os_step_pair">새 기기 페어링을 누르고, 워치에 표시된 6자리 코드를 입력하세요.</string>
+    <string name="wear_os_searching">Wi-Fi에서 워치 찾는 중…</string>
+    <string name="wear_os_found">워치 찾음</string>
+    <string name="wear_os_pairing">페어링…</string>
+    <string name="wear_os_installing">워치에서 BitChord 설치 중…</string>
+    <string name="wear_os_installed">설치됨. 무선 디버깅을 다시 끄셔도 됩니다.</string>
+    <string name="wear_os_failed">실패 (%1$s). 코드를 확인하고 다시 시도하세요.</string>
+    <string name="wear_os_unsupported">워치에 설치하려면 휴대전화의 Android 버전이 11 이상이어야 합니다.</string>
+    <string name="wear_os_code_hint">페어링 코드</string>
+    <string name="wear_os_done">완료</string>
+    <string name="addon_blocked_watch">음악이 워치를 통해 재생 중이며, 워치는 오디오를 무손실 미만으로 제한합니다. 휴대전화에서 다시 음악을 재생하면 %1$s의 노래가 다시 재생됩니다.</string>
+    <string name="haptic_feedback">햅틱 피드백</string>
+    <string name="haptic_feedback_subtitle">이 휴대폰과 페어링된 시계에서 컨트롤을 사용할 때와 재생이 일시중지, 재개 또는 트랙이 바뀔 때 진동합니다.</string>
+    <string name="network">네트워크</string>
+    <string name="proxy">프록시</string>
+    <string name="proxy_auth_failed">프록시가 사용자 이름 또는 비밀번호를 거부했습니다.</string>
+    <string name="proxy_credentials_hint">프록시가 요청하는 경우에만 입력하세요. 비밀번호는 이 기기에 암호화되어 저장됩니다.</string>
+    <string name="proxy_enable">프록시 사용</string>
+    <string name="proxy_enable_subtitle">BitChord의 네트워크 요청을 아래 프록시를 통해 전송합니다.</string>
+    <string name="proxy_host">호스트</string>
+    <string name="proxy_host_hint">proxy.example.com 또는 192.0.2.10</string>
+    <string name="proxy_host_required">프록시 호스트를 입력하세요.</string>
+    <string name="proxy_https_note">Android는 프록시 자체에 TLS 연결을 열 수 없습니다. HTTPS 대상에는 HTTP를 사용하세요. CONNECT로 터널링됩니다.</string>
+    <string name="proxy_invalid_host">유효한 호스트 이름 또는 IP 주소를 입력하세요.</string>
+    <string name="proxy_invalid_port">1~65535 사이의 포트를 입력하세요.</string>
+    <string name="proxy_mode">모드</string>
+    <string name="proxy_not_configured">활성화되었지만 엔드포인트가 설정되지 않았습니다</string>
+    <string name="proxy_off">꺼짐 - 직접 연결 사용 중</string>
+    <string name="proxy_on">켜짐</string>
+    <string name="proxy_password">비밀번호 (선택 사항)</string>
+    <string name="proxy_port">포트</string>
+    <string name="proxy_port_hint">8080</string>
+    <string name="proxy_port_required">프록시 포트를 입력하세요.</string>
+    <string name="proxy_protocol">프로토콜</string>
+    <string name="proxy_protocol_http">HTTP</string>
+    <string name="proxy_protocol_https">HTTPS</string>
+    <string name="proxy_protocol_socks5">SOCKS5</string>
+    <string name="proxy_reset">재설정</string>
+    <string name="proxy_save">저장</string>
+    <string name="proxy_subtitle">BitChord를 HTTP, HTTPS 또는 SOCKS5 프록시를 통해 라우팅합니다.</string>
+    <string name="proxy_test">연결 테스트</string>
+    <string name="proxy_test_failed">연결할 수 없습니다: %1$s</string>
+    <string name="proxy_test_ok">연결되었습니다.</string>
+    <string name="proxy_testing">테스트 중...</string>
+    <string name="proxy_unavailable">프록시에 연결할 수 없습니다.</string>
+    <string name="proxy_username">사용자 이름 (선택 사항)</string>
+    <string name="source_proxy">프록시</string>
+    <string name="source_proxy_custom">사용자 지정 프록시</string>
+    <string name="source_proxy_custom_detail">이 소스에만 다른 프록시를 사용합니다.</string>
+    <string name="source_proxy_direct">직접 연결</string>
+    <string name="source_proxy_direct_detail">프록시가 활성화되어 있어도 항상 프록시 없이 연결합니다.</string>
+    <string name="source_proxy_edit">프록시 설정</string>
+    <string name="source_proxy_inherit">앱 프록시 사용</string>
+    <string name="source_proxy_inherit_detail">앱 전체 네트워크 설정을 따릅니다.</string>
+    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
+    <string name="source_proxy_summary_direct">직접 연결</string>
+    <string name="source_proxy_summary_inherit">앱 프록시 사용 중</string>
+    <string name="source_proxy_test">이 소스의 프록시 테스트</string>
+    <string name="auto_play_on_bluetooth_connection">블루투스 연결 시 자동 재생</string>
+    <string name="auto_play_on_bluetooth_connection_subtitle">블루투스 헤드폰이나 스피커가 연결되면 재생을 다시 시작합니다. 직접 일시정지한 경우는 제외됩니다</string>
+    <string name="disable_artist_video">아티스트 반복 동영상 끄기</string>
+    <string name="disable_artist_video_subtitle">아티스트 페이지와 홈의 추천 항목에서 반복 동영상 대신 정지 사진을 표시합니다</string>
+    <string name="keep_screen_on">화면 켜짐 유지</string>
+    <string name="keep_screen_on_subtitle">재생 화면이 열려 있는 동안 화면을 켜 둡니다. 기기의 화면 자동 꺼짐 설정은 바뀌지 않습니다</string>
+    <string name="connect_track_not_portable">이 곡은 %1$s에서 재생할 수 없습니다</string>
+    <string name="connect_now_playing_here">%1$s에서 가져와 여기에서 재생 중</string>
+    <string name="connect_pair_title">%1$s와(과) 페어링할까요?</string>
+    <string name="connect_pair_body">%1$s에도 이 코드가 표시되는지 확인하세요. 네트워크의 페어링된 기기는 재생을 제어하고 애드온을 복사할 수 있습니다.</string>
+    <string name="connect_pair_accept">페어링</string>
+    <string name="connect_pair_decline">나중에</string>
+    <string name="connect_playing_on">%1$s에서 재생 중</string>
+    <string name="connect_to_pc">PC에 연결</string>
+    <string name="connect_subtitle">Wi-Fi, 핫스팟 또는 USB로 데스크톱용 BitChord에서 재생</string>
+    <string name="connect_off">꺼짐</string>
+    <string name="connect_connected_to">%1$s에 연결됨</string>
+    <string name="connect_paired_count">%1$d대 페어링됨</string>
+    <string name="connect_visible">PC에 표시</string>
+    <string name="connect_visible_subtitle">이 네트워크의 PC에 있는 BitChord가 이 휴대전화를 찾을 수 있습니다. 페어링한 PC만 제어할 수 있습니다.</string>
+    <string name="connect_this_phone">이름</string>
+    <string name="connect_your_pcs">내 PC</string>
+    <string name="connect_no_pcs">아직 페어링된 PC가 없습니다</string>
+    <string name="connect_how_to_pair">PC에서 BitChord → Devices → Pair a phone을 연 다음 여기에서 코드를 수락하세요.</string>
+    <string name="connect_peer_connected">연결됨</string>
+    <string name="connect_peer_playing">%1$s 재생 중</string>
+    <string name="connect_peer_away">이 네트워크에 없음</string>
+    <string name="connect_forget">삭제</string>
+    <string name="connect_addons_on">%1$s의 애드온</string>
+    <string name="connect_addon_add">추가</string>
+    <string name="connect_addon_added_short">추가됨</string>
+    <string name="connect_addon_added">%1$s 추가됨</string>
+    <string name="connect_addon_already">%1$s은(는) 이미 있습니다</string>
+    <string name="connect_addon_failed">%1$s을(를) 추가할 수 없습니다</string>
+    <string name="connect_footer">같은 Wi-Fi 또는 이더넷 네트워크, 이 휴대전화의 핫스팟, USB 테더링에서 작동합니다. 페어링한 PC는 다시 시작하거나 IP 주소가 바뀌어도 자동으로 다시 연결됩니다.</string>
+    <string name="connect_download_pc">PC용 BitChord 다운로드</string>
+    <string name="connect_download_pc_subtitle">데스크톱 앱, GitHub에서 무료</string>
+    <string name="account">Account</string>
+    <string name="settings_categories">Categories</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode_subtitle">Show power-user controls for downloads, silent updates, audio output and tuning</string>
+    <string name="advanced_mode_footer">Keep this off for a simpler Settings layout. Your saved advanced preferences stay active either way.</string>
+    <string name="concurrent_downloads">Concurrent downloads</string>
+    <string name="concurrent_downloads_subtitle">Tracks fetched at the same time (higher values use more bandwidth and may trigger rate limits)</string>
+    <string name="update_install_method">Update install method</string>
+    <string name="update_install_method_package">Installer</string>
+    <string name="update_install_method_shizuku">Shizuku</string>
+    <string name="update_install_method_root">Root</string>
+    <string name="update_install_method_package_desc">Uses the standard Android package installer prompt</string>
+    <string name="update_install_method_shizuku_desc">Installs updates silently via Shizuku (falls back to installer if unavailable)</string>
+    <string name="update_install_method_root_desc">Installs updates silently via su (falls back to installer if unavailable)</string>
+    <string name="shizuku_status_ready">Shizuku running and authorized</string>
+    <string name="shizuku_status_needs_permission">Shizuku running. Permission will be requested on install.</string>
+    <string name="shizuku_status_unavailable">Shizuku is not running</string>
+    <string name="top_picks_style">Top Picks carousel style</string>
+    <string name="top_picks_style_default">Default</string>
+    <string name="top_picks_style_edge_blur">Edge Blur</string>
+    <string name="top_picks_style_cylinder">Cylinder</string>
+    <string name="top_picks_style_default_desc">Classic horizontal shelf of tall portrait cards</string>
+    <string name="top_picks_style_edge_blur_desc">Endless sliding row with liquid edge blur, flare and rainbow smear</string>
+    <string name="top_picks_style_cylinder_desc">Interactive 3D spinning drum with front-card spotlight and counter</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_subtitle">Change your display name and profile picture shown across Ethereal.</string>
+    <string name="change_photo">Change photo</string>
+    <string name="reset_photo">Use account photo</string>
+    <string name="display_name">Display name</string>
+    <string name="display_name_hint">Your name</string>
+    <string name="save_changes">Save changes</string>
+    <string name="reset_profile_to_default">Reset to Google profile</string>
 </resources>

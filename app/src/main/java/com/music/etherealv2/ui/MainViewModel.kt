@@ -16,6 +16,7 @@ import com.music.etherealv2.data.HomeCurator
 import com.music.etherealv2.data.LocalMediaRepository
 import com.music.etherealv2.data.LikeState
 import com.music.etherealv2.data.YtMusicRepository
+import com.music.etherealv2.playback.ChristmasProgress
 import com.music.etherealv2.data.TopPicks
 import com.music.etherealv2.data.AppleArtistPhotos
 import com.music.etherealv2.data.model.ArtistRef
@@ -359,6 +360,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>> =
         _lyricsProviderStates.asStateFlow()
 
+    private val _lyricsProviderSyncTypes = MutableStateFlow<Map<LyricsSource, LyricsSyncType>>(emptyMap())
+    val lyricsProviderSyncTypes: StateFlow<Map<LyricsSource, LyricsSyncType>> =
+        _lyricsProviderSyncTypes.asStateFlow()
+
     /** Completed hits are retained for the playing track so choosing one is instant. */
     private val lyricsProviderResults = ConcurrentHashMap<LyricsSource, LyricsRepository.Result>()
 
@@ -427,6 +432,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lyricsProviderResults.clear()
         _lyricsProviderStates.value =
             LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED }
+        _lyricsProviderSyncTypes.value = emptyMap()
         _lyrics.value = null
         _lyricsSource.value = null
         lyricsJob?.cancel()
@@ -554,6 +560,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         lyricsProviderResults[source] = result
+        val syncType = when {
+            result.lines.any { it.isWordSynced } -> LyricsSyncType.WORD
+            EmbeddedLyrics.isSynced(result.lines) -> LyricsSyncType.LINE
+            else -> LyricsSyncType.UNSYNCED
+        }
+        _lyricsProviderSyncTypes.update { it + (source to syncType) }
         _lyricsProviderStates.update { it + (source to LyricsProviderState.FOUND) }
         if (selectedLyricsSource == source) showLyricsResult(result)
     }
@@ -2814,6 +2826,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        private const val CHRISTMAS_MAX_TRACKS = 2_000
         /** Today's Top Picks row, kept so the next launch paints it before any request. */
         private const val TOP_PICKS_FILE = "top_picks_v4.json"
 
@@ -3520,6 +3533,85 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             onResult(result.map { it.withArtwork(artworkFallback) })
         }
     }
+
+    data class ChristmasPlaylist(
+        val browseId: String,
+        val songs: List<Song>,
+        val continuation: String?,
+        val shuffle: Boolean,
+        val start: Int,
+    )
+
+    private var christmasPlaylist: ChristmasPlaylist? = null
+    private var christmasLoad: Job? = null
+
+    fun christmasPlaylist(onResult: (Result<ChristmasPlaylist>) -> Unit) {
+        if (christmasLoad?.isActive == true) return
+        christmasLoad = viewModelScope.launch {
+            val result = runCatching {
+                val loaded = christmasPlaylist ?: loadChristmasPlaylist()
+                christmasPlaylist = loaded
+                if (loaded.shuffle) {
+                    loaded.copy(start = loaded.songs.indices.random())
+                } else {
+                    resumeChristmasPlaylist(loaded)
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    private suspend fun loadChristmasPlaylist(): ChristmasPlaylist {
+        var failure: Throwable = IllegalStateException(text(R.string.no_tracks_here))
+        for (candidate in ChristmasProgress.PLAYLISTS) {
+            YtMusicRepository.browseSongs(candidate.browseId).fold(
+                onSuccess = { page ->
+                    val songs = page.songs.playableChristmas()
+                    if (songs.isNotEmpty()) {
+                        return ChristmasPlaylist(candidate.browseId, songs, page.continuation, candidate.shuffle, 0)
+                    }
+                },
+                onFailure = { failure = it },
+            )
+        }
+        throw failure
+    }
+
+    private suspend fun resumeChristmasPlaylist(playlist: ChristmasPlaylist): ChristmasPlaylist {
+        val last = ChristmasProgress.lastPlayed(getApplication(), playlist.browseId)
+            ?: return playlist.copy(start = 0)
+        var full = playlist
+        while (full.continuation != null && full.songs.none { it.videoId == last } ||
+            full.continuation != null && full.songs.last().videoId == last
+        ) {
+            full = readOn(full) ?: break
+        }
+        christmasPlaylist = full
+        val at = full.songs.indexOfFirst { it.videoId == last }
+        if (at < 0 || at + 1 >= full.songs.size) return full.copy(start = 0)
+        while (full.continuation != null) {
+            full = readOn(full) ?: break
+        }
+        christmasPlaylist = full
+        val start = at + 1
+        return full.copy(
+            songs = full.songs.drop(start) + full.songs.take(start),
+            continuation = null,
+            start = 0,
+        )
+    }
+
+    private suspend fun readOn(playlist: ChristmasPlaylist): ChristmasPlaylist? {
+        val token = playlist.continuation ?: return null
+        if (playlist.songs.size >= CHRISTMAS_MAX_TRACKS) return null
+        val page = YtMusicRepository.moreSongs(token).getOrNull() ?: return null
+        return playlist.copy(
+            songs = (playlist.songs + page.songs.playableChristmas()).distinctBy { it.videoId },
+            continuation = page.continuation,
+        )
+    }
+
+    private fun List<Song>.playableChristmas(): List<Song> = filter { it.videoId.isNotBlank() }
 
     /** Pops one page; returns false when there was nothing to pop. */
     fun closeDetail(): Boolean {

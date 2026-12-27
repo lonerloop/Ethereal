@@ -208,6 +208,7 @@ internal fun KaraokeControl(enabled: Boolean = true, onTouch: () -> Unit = {}) {
 private fun StemColumn(stems: Boolean, note: String?, onTouch: () -> Unit) {
     val settings = PlayerSettings
     val saved by settings.karaokeMix.collectAsStateWithLifecycle()
+    val vocalsOnly by settings.karaokeVocalsOnly.collectAsStateWithLifecycle()
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -223,7 +224,7 @@ private fun StemColumn(stems: Boolean, note: String?, onTouch: () -> Unit) {
             )
         }
         if (stems) {
-            for (stem in KaraokeStem.entries) {
+            for (stem in if (vocalsOnly) listOf(KaraokeStem.Vocals) else KaraokeStem.entries) {
                 StemRow(stem, saved[stem]) {
                     onTouch()
                     settings.setKaraokeLevel(stem, it)

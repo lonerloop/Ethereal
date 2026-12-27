@@ -20,18 +20,22 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * Automix's two ONNX models, fetched once from a GitHub release instead of
- * riding in every APK.
+ * Automix's two ONNX models and Karaoke's stem separator, fetched once from a
+ * GitHub release instead of riding in every APK.
  *
- * They are 31 MB between them, and most installs never turn Automix on, so
- * shipping them made every download and every update a third larger for a
- * feature few use. They are fetched the first time Automix is switched on (or
- * at launch, if it already is) into the same `filesDir` paths the APK used to
- * unpack them to — so anyone who had Automix running before keeps their copies
- * and downloads nothing.
+ * Automix's are 31 MB between them and Karaoke's 52 MB, and most installs never
+ * turn either on, so shipping them would make every download and every update
+ * far larger for features few use. Automix's are fetched the first time Automix
+ * is switched on (or at launch, if it already is) into the same `filesDir` paths
+ * the APK used to unpack them to — so anyone who had Automix running before keeps
+ * their copies and downloads nothing. Karaoke's is fetched the first time Karaoke
+ * is switched on, and only on a phone that may be able to run it
+ * ([com.music.etherealv2.playback.karaoke.KaraokeDevice]); any other phone runs Karaoke
+ * on Automix's vocal model alone, fetched by itself if Automix hasn't already.
  *
- * Until both are on disk the trackers simply find no model, and Automix falls
- * back to plain crossfades, exactly as it does for any other analysis failure.
+ * Until its models are on disk a feature simply finds none: Automix falls back to
+ * plain crossfades, exactly as it does for any other analysis failure, and
+ * Karaoke says it is getting ready.
  */
 object AutomixModels {
 
@@ -47,7 +51,7 @@ object AutomixModels {
      * disk they keep the plain names.
      */
     private const val RELEASE_URL =
-        "https://github.com/kushagrasinghx/BitChord/releases/latest/download/model_"
+        "https://github.com/TeamBitChord/BitChord/releases/latest/download/model_"
 
     val BEAT = Model(
         BeatTracker.MODEL_ASSET,
@@ -59,20 +63,29 @@ object AutomixModels {
         9_054_206,
         "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb",
     )
+    /**
+     * SCNet, as exported by demixr/scnet-executorch v0.1.2 (`scnet_cpu.onnx`), constant-folded
+     * and with its LSTM weights in int8: half its time was the LSTMs, and in int8 a segment
+     * runs ~30% faster on a phone with stems within ~25 dB of the float model's.
+     */
     val STEMS = Model(
         "stems_scnet_q8.onnx",
         26_844_182,
         "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
     )
     private val AUTOMIX = listOf(BEAT, VOCALS)
-    private val KARAOKE = listOf(STEMS)
-    private val EVERY = AUTOMIX + KARAOKE
+    private val EVERY = AUTOMIX + STEMS
 
-    /** The models this phone has a use for: Karaoke's only once it is on in Settings, and only where it may run. */
+    private val stemsEngine: Boolean
+        get() = com.music.etherealv2.playback.karaoke.KaraokeDevice.engine.value ==
+            com.music.etherealv2.playback.karaoke.KaraokeDevice.Engine.Stems
+
+    /** What Karaoke runs on here: the stem model, or (vocals only) Automix's vocal model. */
+    private fun karaoke(): List<Model> = listOf(if (stemsEngine) STEMS else VOCALS)
+
+    /** The models this phone has a use for: the stems only once Karaoke is on in Settings, and only where they run. */
     private fun wanted(): List<Model> =
-        if (AppSettings.karaokeFeature.value &&
-            com.music.etherealv2.playback.karaoke.KaraokeDevice.mayRun
-        ) EVERY else AUTOMIX
+        if (com.music.etherealv2.data.settings.AppSettings.karaokeFeature.value && stemsEngine) EVERY else AUTOMIX
 
     /** The wanted models together, for the settings line that says what is being fetched. */
     val totalBytes: Long get() = wanted().sumOf { it.bytes }
@@ -134,24 +147,28 @@ object AutomixModels {
     fun path(model: Model): String {
         val file = fileFor(model) ?: throw FileNotFoundException("AutomixModels.install was never called")
         if (isPresent(model)) return file.absolutePath
-        request(if (model in KARAOKE) KARAOKE else AUTOMIX, force = false)
+        request(if (model == STEMS) listOf(STEMS) else AUTOMIX, force = false)
         throw FileNotFoundException("${model.fileName} has not been downloaded yet")
     }
 
     /** Settings' Download / Retry: fetch whatever is missing now, whether or not Automix is on. */
     fun download() = request(wanted(), force = true)
 
-    /** Karaoke switched on: its model now, whatever a recent failure says. */
-    fun downloadKaraoke() = request(KARAOKE, force = true)
+    /** Whether [model] is on disk, without asking for it as [path] does. */
+    fun isReady(model: Model): Boolean = isPresent(model)
+
+    /** Karaoke switched on: the model it runs on here, now, whatever a recent failure says. */
+    fun downloadKaraoke() = request(karaoke(), force = true)
 
     /**
-     * Karaoke's model only, once this phone has turned out too slow for it: the space
-     * goes back and nothing fetches it again. Left alone while a download is running.
+     * The stem model only, once this phone has turned out too slow for it: the space goes
+     * back and nothing fetches it again (Karaoke goes on with the vocals alone). Left alone
+     * while a download is running.
      */
-    fun deleteKaraoke() {
+    fun deleteStems() {
         synchronized(lock) {
             if (job?.isActive == true) return
-            deleteFiles(KARAOKE)
+            deleteFiles(listOf(STEMS))
             settle()
         }
     }

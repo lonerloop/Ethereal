@@ -158,6 +158,7 @@ import com.music.etherealv2.ui.theme.stableStatusBarInsets
 import com.music.etherealv2.ui.theme.rememberArtworkTopBandLuminance
 import com.music.etherealv2.ui.theme.topBandScrimAlpha
 import com.music.etherealv2.ui.LyricsProviderState
+import com.music.etherealv2.ui.LyricsSyncType
 import com.music.etherealv2.ui.haptics.Haptic
 import com.music.etherealv2.ui.haptics.rememberHaptics
 import com.music.etherealv2.ui.icons.EtherealIcons
@@ -659,7 +660,7 @@ fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean =
  * Whether a player given the whole of a window this wide is still narrow enough
  * to run its artwork edge to edge.
  */
-private fun playerFillsWindow(windowWidth: Dp): Boolean =
+internal fun playerFillsWindow(windowWidth: Dp): Boolean =
     windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
 
 /**
@@ -950,6 +951,7 @@ fun NowPlayingScreen(
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
+    lyricsProviderSyncTypes: Map<LyricsSource, LyricsSyncType> = emptyMap(),
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
@@ -1957,6 +1959,7 @@ fun NowPlayingScreen(
                 hazeState = playerHaze,
                 currentSource = lyricsSource,
                 states = lyricsProviderStates,
+                syncTypes = lyricsProviderSyncTypes,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )

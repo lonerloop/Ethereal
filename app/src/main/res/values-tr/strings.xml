@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ethereal</string>
     <string name="playback_channel_name">Şu an çalıyor</string>
@@ -735,7 +736,6 @@
     <string name="use_this_profile">Bu profili kullan</string>
     <string name="switch_profile_hint">Avatarı kullanarak değiştir, sonra bu profili kullan.</string>
     <string name="profile_unavailable">Bu sayfada henüz giriş yapılmış bir profil yok.</string>
-
     <!-- Listen together -->
     <string name="listen_together">Birlikte dinle</string>
     <string name="listen_together_subtitle">Bir kod paylaş, aynı müziği aynı anda dinleyin</string>
@@ -837,35 +837,19 @@
     <string name="listen_together_status_custom_fallback">Özel sunucuya ulaşılamıyor · Varsayılan yedek kullanılıyor (%1$d ms)</string>
     <string name="listen_together_status_all_offline">Hem özel sunucu hem varsayılan sunucu çevrimdışı</string>
     <string name="listen_together_top_bar_fallback">Yedek · %1$s</string>
-
     <string name="vietnamese">Vietnamca</string>
-
     <string name="miscellaneous_footer">Etkinleştirildiğinde, uygulamayı son kullanılanlar ekranından kapatmak müzik çalmayı da durdurur.</string>
-
-
     <string name="add_addon">Eklenti ekle</string>
-
     <string name="add_addon_detail">Ethereal\'u barındırdığınız veya bağlantısını aldığınız bir eklenti sunucusuna yönlendirin</string>
-
     <string name="addon_url_description">Eklentinin URL\'sini yapıştırın — kök dizin veya manifest.json. Ethereal arama ve oynatma yeteneklerini okur.</string>
-
-
     <string name="blur_unfocused_lyrics">Odaklanmamış şarkı sözlerini bulanıklaştır</string>
-
     <string name="blur_unfocused_lyrics_subtitle">Geçerli satırı vurgular</string>
-
     <string name="card_plays_format">%1$s oynatma</string>
-
     <string name="card_songs_format">%1$s şarkı</string>
-
     <string name="card_views_format">%1$s görüntüleme</string>
-
     <string name="dolby_atmos">Dolby Atmos</string>
-
     <string name="dolby_atmos_subtitle">Varsa parçanın daha etkileyici surround versiyonunu oynatır.</string>
-
     <string name="dolby_atmos_unavailable">Bu cihaz Atmos\'u desteklemiyor, parçalar normal versiyonda çalınacak</string>
-
     <string name="export_compatible_downloads">Uyumlu indirmeleri dışa aktar</string>
     <string name="sync_downloaded_playlists">Çalma listelerini güncel tut</string>
     <string name="sync_downloaded_playlists_subtitle">Günde iki kez kontrol eder ve indirilen çalma listelerine eklenen yeni şarkıları indirir</string>
@@ -875,22 +859,16 @@
     <string name="playlist_sync_ask_text">İndirmek için dokunun</string>
     <string name="playlist_sync_done_title">%1$s listesine eklendi: %2$d</string>
     <string name="playlist_updates_channel">Çalma listesi güncellemeleri</string>
-
     <string name="player_theme">Oynatıcı teması</string>
     <string name="player_theme_default">Varsayılan</string>
     <string name="player_theme_legacy">Eski</string>
     <string name="player_theme_simple">Sade</string>
     <string name="player_theme_default_subtitle">Kapağın renkleri altında devam eder</string>
     <string name="player_theme_simple_subtitle">Tüm oynatıcının arkasında bulanık kapak</string>
-
     <string name="player_theme_legacy_subtitle">v1.5\'teki oynatıcı arkasındaki akıcı renk geçişlerini geri getirir</string>
-
     <string name="lyrics_debug_logs">Şarkı sözü hata ayıklama günlükleri</string>
-
     <string name="lyrics_debug_logs_subtitle">Şarkı sözü panelinde canlı API sorgularını ve kazıyıcı etkinliğini gösterir</string>
-
     <string name="output_precision">Çıkış hassasiyeti</string>
-
     <string name="prefer_usb_dac">USB DAC tercih et</string>
     <string name="loudness_normalization">Ses yüksekliği normalleştirme</string>
     <string name="loudness_normalization_subtitle">Her parçayı aynı ses yüksekliğine getirir</string>
@@ -905,152 +883,76 @@
     <string name="loudness_measuring">Ölçülüyor…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
-
     <string name="shelf_100_on_repeat">Sürekli tekrarda</string>
-
     <string name="shelf_artists_on_the_rise">Yükselen sanatçılar</string>
-
     <string name="shelf_chart">Liste</string>
-
     <string name="shelf_charts">Listeler</string>
-
     <string name="shelf_commute">Yolculuk</string>
-
     <string name="shelf_concerts">Konserler</string>
-
     <string name="shelf_energy_boosters">Enerji verici</string>
-
     <string name="shelf_featured_playlists_for_you">Sizin için öne çıkan çalma listeleri</string>
-
     <string name="shelf_feel_good">Keyifli</string>
-
     <string name="shelf_focus">Odaklanma</string>
-
     <string name="shelf_for_you">Sizin için</string>
-
     <string name="shelf_forgotten_favorites">Unutulmuş favoriler</string>
-
     <string name="shelf_from_the_community">Topluluktan</string>
-
     <string name="shelf_from_your_library">Kitaplığınızdan</string>
-
     <string name="shelf_hits_today">Günün hitleri</string>
-
     <string name="shelf_listen_again">Tekrar dinle</string>
-
     <string name="shelf_mixed_for_you">Sizin için karışık</string>
-
     <string name="shelf_new_albums_singles">Yeni albümler ve tekliler</string>
-
     <string name="shelf_new_releases">Yeni çıkanlar</string>
-
     <string name="shelf_party">Parti</string>
-
     <string name="shelf_quick_picks">Hızlı seçimler</string>
-
     <string name="shelf_recents">Son dinlenenler</string>
-
     <string name="shelf_recommended_music_videos">Önerilen müzik videoları</string>
-
     <string name="shelf_relax">Rahatlama</string>
-
     <string name="shelf_romance">Romantik</string>
-
     <string name="shelf_sad">Hüzünlü</string>
-
     <string name="shelf_shorts">Shorts</string>
-
     <string name="shelf_similar_to">%1$s benzeri</string>
-
     <string name="shelf_single">Tekli</string>
-
     <string name="shelf_sleep">Uyku</string>
-
     <string name="shelf_song_item">Şarkı</string>
-
     <string name="shelf_top_music_videos">En popüler müzik videoları</string>
-
     <string name="shelf_top_tunes_right_now">Şu anın popüler parçaları</string>
-
     <string name="shelf_trending">Trendler</string>
-
     <string name="shelf_trending_community_playlists">Popüler topluluk çalma listeleri</string>
-
     <string name="shelf_workout">Antrenman</string>
-
     <string name="shelf_youtube_charts">YouTube Listeleri</string>
-
     <string name="subscriptions">Abonelikler</string>
-
     <string name="sort_date_added_toggle">Eklenme tarihi</string>
-
     <string name="sort_library">Sırala</string>
-
     <string name="source_unrecognised">Ethereal bu bağlantıyı tanıyamadı</string>
-
     <string name="source_skipped_by_quality">%1$s üzerinde kullanılmıyor · kalite %2$s olarak ayarlandı</string>
-
     <string name="subscribe">Abone ol</string>
-
     <string name="sort_date_added_oldest">Eklenme tarihi (en eski önce)</string>
-
     <string name="source_already_added">Zaten %1$s olarak eklendi</string>
-
     <string name="sort_songs">Şarkıları sırala</string>
-
     <string name="sort_default">Varsayılan sıra</string>
     <string name="sort_track_number">Parça numarası</string>
-
     <string name="unsubscribe">Abonelikten çık</string>
-
     <string name="upgrade_quality">Kaliteyi yükselt</string>
-
-
     <string name="lyrics_offset">Söz zamanlama ayarı</string>
-
-
-
-
-
     <string name="auto_quick_picks">Hızlı seçimler</string>
-
     <string name="auto_recents">Son dinlenenler</string>
-
     <string name="auto_liked">Beğenilen şarkılar</string>
-
     <string name="auto_login_title">Telefonunuzda YouTube\'a giriş yapın</string>
-
     <string name="auto_login_subtitle">Giriş yapmak için telefonunuzda Ethereal\'u açın</string>
-
     <string name="auto_empty_recents_title">Son çalınan şarkı yok</string>
-
     <string name="auto_empty_recents_subtitle">Çaldığınız şarkılar burada görünür</string>
-
     <string name="auto_empty_quick_picks_title">Öneri yok</string>
-
     <string name="auto_empty_quick_picks_subtitle">Bağlantınızı kontrol edip tekrar deneyin</string>
-
     <string name="auto_empty_playlists_title">Kullanılabilir çalma listesi yok</string>
-
     <string name="auto_empty_playlists_subtitle">Bağlantınızı kontrol edip tekrar deneyin</string>
-
     <string name="auto_empty_liked_title">Beğenilen şarkı yok</string>
-
     <string name="auto_empty_liked_subtitle">Bir şarkıyı buraya kaydetmek için kalbe dokunun</string>
-
     <string name="auto_empty_offline_title">Çevrimdışı şarkı yok</string>
-
     <string name="auto_empty_offline_subtitle">Burada dinlemek için telefonunuzdan şarkı indirin</string>
-
     <string name="auto_unavailable_title">İçerik kullanılamıyor</string>
-
     <string name="auto_unavailable_subtitle">Klasörü yeniden açıp tekrar deneyin</string>
-
     <string name="settings_search_hint">Ayarlarda ara</string>
-
     <string name="settings_search_empty">“%1$s” ile eşleşen ayar yok</string>
-
-
     <string name="content_preferences">Content Preferences</string>
     <string name="hide_recents">Hide Recents</string>
     <string name="hide_home_videos">Hide videos from Home</string>
@@ -1063,102 +965,53 @@
     <string name="prefer_music_only_subtitle">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
     <string name="smart_version_alignment">Akıllı ses hizalama</string>
     <string name="smart_version_alignment_subtitle">Tam karşılık gelen çalma anını bulmak için ses dalga biçimlerini analiz eder</string>
-
     <string name="equalizer_footer">Ethereal içindeki sesi, sisteme ulaşmadan önce şekillendirir.</string>
-
     <string name="equalizer_dynamic">Dinamik</string>
-
     <string name="equalizer_manual">Manuel</string>
-
     <string name="equalizer_tone">Ton</string>
-
     <string name="equalizer_tilt">Eğim</string>
-
     <string name="equalizer_contour">Kontur</string>
-
     <string name="equalizer_broad">Geniş</string>
-
     <string name="equalizer_focused">Odaklı</string>
-
     <string name="equalizer_broad_footer">Daha sıcak bir ses için sola, daha parlak bir ses için sağa sürükleyin; aşağı orta frekansları kısar, yukarı öne çıkarır. Geniş mod, spektrumun geniş aralıklarını aynı anda kaydırır.</string>
-
     <string name="equalizer_focused_footer">Daha sıcak bir ses için sola, daha parlak bir ses için sağa sürükleyin; aşağı orta frekansları kısar, yukarı öne çıkarır. Odaklı mod daha dar aralıklarda çalışır, bu yüzden dokunduğu bölgenin çevresini daha az etkiler.</string>
-
     <string name="equalizer_preset">Ön ayar</string>
-
     <string name="equalizer_bands">Bantlar</string>
-
     <string name="equalizer_bands_footer">Bir bandı oynattığınızda ön ayar devre dışı kalır ve eğri size özel olur.</string>
-
     <string name="equalizer_reset">Tüm bantları sıfırla</string>
-
     <string name="equalizer_balance">Denge</string>
-
     <string name="equalizer_balance_left">L</string>
-
     <string name="equalizer_balance_right">R</string>
-
     <string name="equalizer_balance_footer">Diğer kulağı kısarak sesi bir kulağa doğru kaydırır.</string>
     <string name="equalizer_bitstream_title">Şu anda çalışmıyor</string>
     <string name="equalizer_bitstream_subtitle">Bu parça çıkışa çözülmeden gönderiliyor</string>
     <string name="equalizer_bitstream_footer">Ekolayzır çözülmüş ses üzerinde çalışır. Bu parça, cihazının çözmesi için bitstream olarak aktarılıyor; bu yüzden burada filtrelenecek örnek yok.</string>
-
     <string name="system_equalizer">Sistem ekolayzırı</string>
-
     <string name="system_equalizer_subtitle">Cihazınızın kendi paneli</string>
-
     <string name="system_equalizer_footer">Ethereal\'unkinden sonra, tüm ses oturumunda çalışır. İkisini birden kullanmak ikisini de uygular.</string>
-
     <string name="eq_preset_flat">Düz</string>
-
     <string name="eq_preset_acoustic">Akustik</string>
-
     <string name="eq_preset_bass_boost">Bas artırma</string>
-
     <string name="eq_preset_bass_cut">Bas kısma</string>
-
     <string name="eq_preset_vocal">Vokal</string>
-
     <string name="eq_preset_treble_boost">Tiz artırma</string>
-
     <string name="eq_preset_treble_cut">Tiz kısma</string>
-
     <string name="eq_preset_loudness">Loudness</string>
-
     <string name="eq_preset_spoken_word">Konuşma</string>
-
     <string name="eq_preset_electronic">Elektronik</string>
-
     <string name="eq_preset_rock">Rock</string>
-
     <string name="eq_preset_hip_hop">Hip-hop</string>
-
     <string name="eq_preset_jazz">Caz</string>
-
     <string name="eq_preset_classical">Klasik</string>
-
     <string name="eq_preset_small_speakers">Küçük hoparlörler</string>
-
     <string name="eq_preset_late_night">Gece dinlemesi</string>
-
     <string name="eq_preset_custom">Özel</string>
-
     <string name="translation_language">Çeviri dili</string>
-
     <string name="translation_language_description">Çeviri düğmesinin sözleri çevirdiği dil.</string>
-
     <string name="translation_language_app_default">Uygulama dili</string>
-
     <string name="translation_language_subtitle">Uygulama dilini izler</string>
-
     <string name="search_languages">Dil ara</string>
-
     <string name="no_languages_match">Eşleşen dil yok</string>
-
-
-
-
-
     <string name="audio_pipeline">Ses Hattı</string>
     <string name="cast_dialog_title">Cast</string>
     <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
@@ -1170,57 +1023,30 @@
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Kod çözücüden çıkışa canlı sinyal yolu</string>
-
     <string name="pipeline_track_info">Parça Bilgisi</string>
-
     <string name="pipeline_decoder">Kod Çözücü</string>
-
     <string name="pipeline_resampler">Yeniden Örnekleyici</string>
-
     <string name="pipeline_dsp">DSP</string>
-
     <string name="pipeline_output_device">Çıkış Cihazı</string>
-
     <string name="pipeline_source">Kaynak</string>
-
     <string name="pipeline_format">Biçim</string>
-
     <string name="pipeline_bit_depth">Bit Derinliği</string>
-
     <string name="pipeline_sample_rate">Örnekleme Oranı</string>
-
     <string name="pipeline_bitrate">Bit Hızı</string>
-
     <string name="pipeline_channels">Kanallar</string>
-
     <string name="pipeline_decoder_name">Kod Çözücü Adı</string>
-
     <string name="pipeline_io_rate">G/Ç Hızı</string>
-
     <string name="pipeline_type">Tür</string>
-
     <string name="pipeline_cutoff">Kesme Frekansı</string>
-
     <string name="pipeline_quality">Kalite</string>
-
     <string name="pipeline_pcm_format">PCM Biçimi</string>
-
     <string name="pipeline_eq_preset">EQ Ön Ayarı</string>
-
     <string name="pipeline_stereo_expand">Stereo Genişletme</string>
-
     <string name="pipeline_buffers">Tamponlar</string>
-
     <string name="pipeline_output_api">Çıkış API\'si</string>
-
     <string name="pipeline_device_name">Cihaz Adı</string>
-
-
-
     <string name="shared_link">Paylaşılan bağlantı</string>
-
     <string name="song_will_play_next">Şarkı sonra çalacak</string>
-
     <string name="song_added_to_queue">Şarkı sıraya eklendi</string>
     <string name="song_added_to_playlist">Çalma listesine eklendi</string>
     <string name="song_already_in_playlist">Zaten çalma listesinde</string>
@@ -1233,17 +1059,6 @@
         <item quantity="other">%1$d çalma listesine eklendi</item>
     </plurals>
     <string name="party_queue_full">Sıra dolu (partide en fazla %d şarkı)</string>
-
-
-
-
-
-
-
-
-
-
-
     <string name="source_needs_lossless_output">Kayıpsız çıkış gerekir · kayıpsız sesi destekleyen bir cihaz kullanın</string>
     <string name="source_needs_lossless_bt_codec">Kayıpsız çıkış gerekir · Bluetooth %1$s kullanıyor; kayıpsız sesi destekleyen bir cihaz kullanın</string>
     <string name="source_needs_lossless_bt_unknown">Kayıpsız çıkış gerekir · hangi Bluetooth kodeğinin kullanıldığı anlaşılamıyor</string>
@@ -1550,4 +1365,233 @@
     <string name="update_check_failed_body">Couldn’t check for updates right now.</string>
     <string name="current_version_label">Version %1$s</string>
     <string name="downloading_percent">Downloading %1$d%%</string>
+    <string name="episodes">Bölümler</string>
+    <string name="widget_open_bitchord">BitChord\'u Aç</string>
+    <string name="persian">Farsça</string>
+    <string name="automix_same_album">Albüm parçalarını miksle</string>
+    <string name="automix_same_album_subtitle">Aynı albümden art arda gelen şarkıları da boşluksuz çalmak yerine miksle</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="lock_screen_player">Kilit ekranı oynatıcısı</string>
+    <string name="lock_screen_player_subtitle">Müzik çalarken şarkıyı kilit ekranının üzerinde tam ekran gösterir. Kilidi açmak için yukarı kaydırın</string>
+    <string name="lock_screen_player_permission">Erişime izin ver</string>
+    <string name="lock_screen_player_permission_subtitle">Ekran kapandığında görünmesi için \"Diğer uygulamaların üzerinde göster\" izni gerekir</string>
+    <string name="lock_screen_flashlight">El feneri</string>
+    <string name="lock_screen_open_app">Ethereal\'u aç</string>
+    <string name="lock_screen">Kilit Ekranı</string>
+    <string name="lock_screen_footer">Oynatıcı telefonunuzun kendi kilit ekranının yerini almaz, onun üzerinde durur; bu yüzden PIN, desen ve parmak iziniz telefonu korumaya devam eder. Ona ulaşmak için yukarı kaydırın veya Geri\'ye basın.</string>
+    <string name="lock_screen_when_paused">Duraklatıldığında da göster</string>
+    <string name="lock_screen_when_paused_subtitle">Yalnızca müzik çalarken değil, şarkı duraklatıldığında da görünür</string>
+    <string name="lock_screen_clock">Saat</string>
+    <string name="lock_screen_clock_subtitle">Tarihin yanında kompakt bir satır veya kapağın üstünde büyük saat</string>
+    <string name="lock_screen_clock_compact">Kompakt</string>
+    <string name="lock_screen_clock_large">Büyük</string>
+    <string name="lock_screen_animated_artwork">Hareketli kapak</string>
+    <string name="lock_screen_animated_artwork_subtitle">Kilit ekranında Canvas ve hareketli kapakları oynatır. Spotify Canvas ekranı kaplar</string>
+    <string name="lock_screen_tall_artwork">Uzun kapak</string>
+    <string name="lock_screen_tall_artwork_subtitle">Sabit kapakları kare yerine uzun 3:4 çerçeveye kırpar</string>
+    <string name="lock_screen_quick_actions">El feneri ve Ethereal düğmeleri</string>
+    <string name="lock_screen_quick_actions_subtitle">Oynatıcının altındaki iki yuvarlak düğme: el feneri ve kilidi açıp uygulamayı açan düğme</string>
+    <string name="lock_screen_keep_awake">Ekranı açık tut</string>
+    <string name="lock_screen_keep_awake_subtitle">Oynatıcı gösterilirken ekranın kapanmasını engeller. Daha fazla pil kullanır</string>
+    <string name="hide_player_handle">Oynatıcı tutamacını gizle</string>
+    <string name="hide_player_handle_subtitle">Ana oynatıcının üstündeki çizgiyi kaldırır</string>
+    <string name="portrait_cover_art">4:3 kapak resmi</string>
+    <string name="christmas_playlist">Noel Hitleri</string>
+    <string name="saved_to_bitchord_folder">Müzik/BitChord klasörüne kaydedildi</string>
+    <string name="lastfm_waiting_for_approval">Last.fm sayfasında BitChord\'a izin verin, ardından buraya dönün. Gerisi kendiliğinden tamamlanır.</string>
+    <string name="lastfm_continue_in_browser">Last.fm\'e devam et</string>
+    <string name="lastfm_open_again">Last.fm\'i yeniden aç</string>
+    <string name="lastfm_sign_in_expired">Bu oturum açma işleminin süresi doldu. Yeniden denemek için Last.fm\'e devam et\'e dokunun.</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">Scrobbling\'i etkinleştirmek için Resonance sunucunu, kullanıcı adını ve API anahtarını gir. Hiçbiri önceden doldurulmaz — önce sunucunda API anahtarını oluştur, sonra her birini yaz.</string>
+    <string name="resonance_server">Sunucu</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">API anahtarı</string>
+    <string name="resonance_enter_details">Sunucunu ve API anahtarını gir</string>
+    <string name="resonance_invalid">Bu sunucu, kullanıcı adı veya API anahtarı reddedildi. Her birini kontrol edip tekrar dene.</string>
+    <string name="resonance_https_required">https:// adresi kullanın. Android şifrelenmemiş http:// bağlantılarını engeller.</string>
+    <string name="resonance_threshold">Scrobble eşiği</string>
+    <string name="resonance_threshold_subtitle">Parçanın bu kadarı çalınınca scrobble et</string>
+    <string name="karaoke_setting">Karaoke</string>
+    <string name="karaoke_setting_subtitle">Şarkı sözlerindeki mikrofon vokali, davulu, bası ve enstrümanları açar veya kısar</string>
+    <string name="karaoke_setting_unsupported">Bu telefon Karaoke için yeterince hızlı değil</string>
+    <string name="karaoke_setting_vocals_only">Şarkı sözlerindeki mikrofon vokali açar veya kısar. Davul, bas ve enstrümanlar için daha hızlı bir telefon gerekir</string>
+    <string name="karaoke_reason_low_ram">Android bu telefonu düşük bellekli olarak işaretliyor</string>
+    <string name="karaoke_reason_memory">Bellek: %1$s GB (%2$d GB gerekir)</string>
+    <string name="karaoke_reason_cores">CPU çekirdeği: %1$d (%2$d gerekir)</string>
+    <string name="karaoke_reason_32bit">Yalnızca 32 bit (64 bit gerekir)</string>
+    <string name="karaoke_reason_too_slow">Hız: %2$d iş parçacığıyla oynatmanın %1$s katı (%3$s kat gerekir)</string>
+    <string name="karaoke_reason_too_slow_untimed">Oynatmaya yetişemeyecek kadar yavaş</string>
+    <string name="karaoke_enable_title">Karaoke açılsın mı?</string>
+    <string name="karaoke_enable_warning">Karaoke açıkken Automix durur. Karaoke her şarkıyı çalarken telefonunuzda ayırır; bu yüzden telefon ısınabilir ve orta seviye ya da giriş seviyesi telefonlarda çalışmayabilir.</string>
+    <string name="karaoke_enable">Aç</string>
+    <string name="counted_on_device_with_bitchord">Bu cihazda BitChord ile sayıldı</string>
+    <string name="auto_party_leave_confirm">Ayrılmak için tekrar dokunun</string>
+    <string name="auto_local_permission_title">Telefonundaki müziklere erişime izin ver</string>
+    <string name="auto_local_permission_subtitle">İzin vermek için telefonunda BitChord’u aç</string>
+    <string name="auto_party_ended">Parti sona erdi</string>
+    <string name="swedish">İsveççe</string>
+    <string name="speed_dial">Hızlı arama</string>
+    <string name="speed_dial_subtitle">YouTube\'un Tekrar dinle bölümünü Ana sayfanın en üstünde ızgara olarak göster</string>
+    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="customize_home">Ana sayfayı özelleştir</string>
+    <string name="customize_home_subtitle">Bölümleri göster, gizle ve yeniden sırala</string>
+    <string name="home_section_top_picks">Sizin için öne çıkanlar</string>
+    <string name="bt_codec_upgrade_title">%1$s kodeğine geç</string>
+    <string name="bt_codec_upgrade_detail">Kulaklığınız %1$s destekliyor ama telefon %2$s kullanıyor. Geliştirici seçeneklerini açmak için dokunun, ardından Bluetooth ses kodeğini %1$s yapın.</string>
+    <string name="bt_codec_upgrade_detail_enable">Kulaklığınız %1$s destekliyor ama telefon %2$s kullanıyor. Telefon hakkında sayfasını açmak için dokunun, Geliştirici seçeneklerini açmak için Yapım numarasına 7 kez dokunun, ardından Bluetooth ses kodeğini %1$s yapın.</string>
+    <string name="source_needs_lossless_bt_upgrade">Kayıpsız çıkış gerekli · Bluetooth %1$s kullanıyor ama kulaklığınız %2$s destekliyor</string>
+    <string name="wear_os_section">Wear OS için BitChord</string>
+    <string name="wear_os_page_title">Wear OS</string>
+    <string name="wear_os_your_watches">Saatleriniz</string>
+    <string name="wear_os_value_none">Saat yok</string>
+    <string name="wear_os_value_not_installed">Yüklü değil</string>
+    <string name="wear_os_value_up_to_date">Güncel</string>
+    <string name="wear_os_looking">Saatler aranıyor…</string>
+    <string name="wear_os_no_watch">Bağlı saat yok</string>
+    <string name="wear_os_no_watch_subtitle">Önce bir Wear OS saati, eşlik eden uygulamasından bu telefonla eşleştirin.</string>
+    <string name="wear_os_checking">Denetleniyor…</string>
+    <string name="wear_os_not_installed">BitChord bu saatte yüklü değil</string>
+    <string name="wear_os_up_to_date">Güncel · %1$s</string>
+    <string name="wear_os_update_available">Güncelleme var</string>
+    <string name="wear_os_unknown">Yüklü · sürüm denetlenemedi</string>
+    <string name="wear_os_sending">Saatinize gönderiliyor…</string>
+    <string name="wear_os_sent">Gönderildi — istenirse saatinizde tamamlayın</string>
+    <string name="wear_os_send_failed">Güncelleme gönderilemedi (%1$s)</string>
+    <string name="wear_os_install">Yükle</string>
+    <string name="wear_os_update">Güncelle</string>
+    <string name="wear_os_install_title">Saatinize yükleyin</string>
+    <string name="wear_os_step_wifi">Saatinizi bu telefonla aynı Wi-Fi ağına bağlayın.</string>
+    <string name="wear_os_step_developer">Saatte Geliştirici seçeneklerini açın. Galaxy Watch: Ayarlar → Saat hakkında → Yazılım bilgileri → Yazılım sürümüne beş kez dokunun. Pixel Watch: Ayarlar → Sistem → Hakkında → Derleme numarasına yedi kez dokunun.</string>
+    <string name="wear_os_step_debugging">Geliştirici seçeneklerinde ADB hata ayıklamayı ve Kablosuz hata ayıklamayı açın.</string>
+    <string name="wear_os_step_pair">Yeni cihaz eşle’ye dokunun, ardından saatin gösterdiği altı haneli kodu girin.</string>
+    <string name="wear_os_searching">Saatiniz Wi-Fi üzerinde aranıyor…</string>
+    <string name="wear_os_found">Saatiniz bulundu</string>
+    <string name="wear_os_pairing">Eşleniyor…</string>
+    <string name="wear_os_installing">BitChord saatinize yükleniyor…</string>
+    <string name="wear_os_installed">Yüklendi. Kablosuz hata ayıklamayı tekrar kapatabilirsiniz.</string>
+    <string name="wear_os_failed">Olmadı (%1$s). Kodu denetleyip tekrar deneyin.</string>
+    <string name="wear_os_unsupported">Bir saate yüklemek için bu telefonda Android 11 veya üzeri gerekir.</string>
+    <string name="wear_os_code_hint">Eşleme kodu</string>
+    <string name="wear_os_done">Bitti</string>
+    <string name="addon_blocked_watch">Müzik saatiniz üzerinden çalıyor ve saat sesi Kayıpsız kalitenin altında sınırlıyor. Telefonunuz müziği geri aldığında %1$s şarkıları yeniden çalar.</string>
+    <string name="haptic_feedback">Dokunsal geri bildirim</string>
+    <string name="haptic_feedback_subtitle">Bu telefonda ve eşleştirilmiş bir saatte, kontrollerde ve oynatma duraklatıldığında, devam ettiğinde veya parça değiştiğinde titretir.</string>
+    <string name="network">Ağ</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_auth_failed">Proxy kullanıcı adını veya parolayı reddetti.</string>
+    <string name="proxy_credentials_hint">Yalnızca proxy isterse girin. Parola bu cihazda şifrelenmiş olarak saklanır.</string>
+    <string name="proxy_enable">Proxy kullan</string>
+    <string name="proxy_enable_subtitle">BitChord\'un ağ isteklerini aşağıdaki proxy üzerinden gönder.</string>
+    <string name="proxy_host">Sunucu</string>
+    <string name="proxy_host_hint">proxy.example.com veya 192.0.2.10</string>
+    <string name="proxy_host_required">Proxy sunucusunu girin.</string>
+    <string name="proxy_https_note">Android, proxy\'nin kendisine TLS bağlantısı açamaz. HTTPS hedefleri için HTTP kullanın; CONNECT ile tünellenirler.</string>
+    <string name="proxy_invalid_host">Geçerli bir sunucu adı veya IP adresi girin.</string>
+    <string name="proxy_invalid_port">1 ile 65535 arasında bir bağlantı noktası girin.</string>
+    <string name="proxy_mode">Mod</string>
+    <string name="proxy_not_configured">Etkin, ancak uç nokta ayarlanmamış</string>
+    <string name="proxy_off">Kapalı - doğrudan bağlantı kullanılıyor</string>
+    <string name="proxy_on">Açık</string>
+    <string name="proxy_password">Parola (isteğe bağlı)</string>
+    <string name="proxy_port">Bağlantı noktası</string>
+    <string name="proxy_port_hint">8080</string>
+    <string name="proxy_port_required">Proxy bağlantı noktasını girin.</string>
+    <string name="proxy_protocol">Protokol</string>
+    <string name="proxy_protocol_http">HTTP</string>
+    <string name="proxy_protocol_https">HTTPS</string>
+    <string name="proxy_protocol_socks5">SOCKS5</string>
+    <string name="proxy_reset">Sıfırla</string>
+    <string name="proxy_save">Kaydet</string>
+    <string name="proxy_subtitle">BitChord\'u bir HTTP, HTTPS veya SOCKS5 proxy üzerinden yönlendir.</string>
+    <string name="proxy_test">Bağlantıyı test et</string>
+    <string name="proxy_test_failed">Bağlanılamadı: %1$s</string>
+    <string name="proxy_test_ok">Bağlandı.</string>
+    <string name="proxy_testing">Test ediliyor...</string>
+    <string name="proxy_unavailable">Proxy\'ye ulaşılamadı.</string>
+    <string name="proxy_username">Kullanıcı adı (isteğe bağlı)</string>
+    <string name="source_proxy">Proxy</string>
+    <string name="source_proxy_custom">Özel proxy</string>
+    <string name="source_proxy_custom_detail">Yalnızca bu kaynak için farklı bir proxy kullan.</string>
+    <string name="source_proxy_direct">Doğrudan bağlantı</string>
+    <string name="source_proxy_direct_detail">Proxy etkin olsa bile her zaman proxysiz bağlan.</string>
+    <string name="source_proxy_edit">Proxy ayarları</string>
+    <string name="source_proxy_inherit">Uygulama proxy\'sini kullan</string>
+    <string name="source_proxy_inherit_detail">Uygulama genelindeki Ağ ayarını izle.</string>
+    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
+    <string name="source_proxy_summary_direct">Doğrudan bağlantı</string>
+    <string name="source_proxy_summary_inherit">Uygulama proxy\'si kullanılıyor</string>
+    <string name="source_proxy_test">Bu kaynağın proxy\'sini test et</string>
+    <string name="auto_play_on_bluetooth_connection">Bluetooth bağlanınca otomatik oynat</string>
+    <string name="auto_play_on_bluetooth_connection_subtitle">Bluetooth kulaklık veya hoparlör bağlandığında çalmayı sürdürür; kendin duraklattıysan sürdürmez</string>
+    <string name="disable_artist_video">Sanatçının döngü videosunu kapat</string>
+    <string name="disable_artist_video_subtitle">Sanatçı sayfalarında ve Ana sayfadaki en iyi seçimlerde döngü videosu yerine sabit fotoğraf gösterir</string>
+    <string name="keep_screen_on">Ekranı açık tut</string>
+    <string name="keep_screen_on_subtitle">Şimdi Çalıyor açıkken ekranı açık tutar; cihazınızın ekran zaman aşımı değişmez</string>
+    <string name="connect_track_not_portable">Bu parça %1$s cihazında çalınamıyor</string>
+    <string name="connect_now_playing_here">%1$s cihazından burada çalınıyor</string>
+    <string name="connect_pair_title">%1$s ile eşleştirilsin mi?</string>
+    <string name="connect_pair_body">%1$s cihazının da bu kodu gösterdiğini kontrol edin. Ağınızdaki eşleştirilmiş cihazlar oynatmayı denetleyebilir ve eklentileri kopyalayabilir.</string>
+    <string name="connect_pair_accept">Eşleştir</string>
+    <string name="connect_pair_decline">Şimdi değil</string>
+    <string name="connect_playing_on">%1$s cihazında çalınıyor</string>
+    <string name="connect_to_pc">Bilgisayara bağlan</string>
+    <string name="connect_subtitle">Wi-Fi, erişim noktası veya USB üzerinden masaüstü BitChord’da çalın</string>
+    <string name="connect_off">Kapalı</string>
+    <string name="connect_connected_to">%1$s cihazına bağlı</string>
+    <string name="connect_paired_count">%1$d eşleştirildi</string>
+    <string name="connect_visible">Bilgisayarınıza görünür</string>
+    <string name="connect_visible_subtitle">Bu ağdaki bir bilgisayarda çalışan BitChord’un bu telefonu bulmasını sağlar. Yalnızca eşleştirdiğiniz bilgisayarlar telefonu denetleyebilir.</string>
+    <string name="connect_this_phone">Ad</string>
+    <string name="connect_your_pcs">Bilgisayarlarınız</string>
+    <string name="connect_no_pcs">Henüz eşleştirilmiş bilgisayar yok</string>
+    <string name="connect_how_to_pair">Bilgisayarınızda BitChord → Devices → Pair a phone bölümünü açın, ardından kodu burada onaylayın.</string>
+    <string name="connect_peer_connected">Bağlı</string>
+    <string name="connect_peer_playing">%1$s çalıyor</string>
+    <string name="connect_peer_away">Bu ağda değil</string>
+    <string name="connect_forget">Unut</string>
+    <string name="connect_addons_on">%1$s cihazındaki eklentiler</string>
+    <string name="connect_addon_add">Ekle</string>
+    <string name="connect_addon_added_short">Eklendi</string>
+    <string name="connect_addon_added">%1$s eklendi</string>
+    <string name="connect_addon_already">%1$s zaten burada</string>
+    <string name="connect_addon_failed">%1$s eklenemedi</string>
+    <string name="connect_footer">Aynı Wi-Fi veya Ethernet ağında, bu telefonun erişim noktasında ve USB üzerinden internet paylaşımında çalışır. Eşleştirilen bilgisayar, yeniden başlatma veya IP adresi değişikliğinden sonra bile kendiliğinden yeniden bağlanır.</string>
+    <string name="connect_download_pc">Bilgisayar için BitChord\'u indir</string>
+    <string name="connect_download_pc_subtitle">Masaüstü uygulaması, GitHub\'da ücretsiz</string>
+    <string name="account">Account</string>
+    <string name="settings_categories">Categories</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode_subtitle">Show power-user controls for downloads, silent updates, audio output and tuning</string>
+    <string name="advanced_mode_footer">Keep this off for a simpler Settings layout. Your saved advanced preferences stay active either way.</string>
+    <string name="concurrent_downloads">Concurrent downloads</string>
+    <string name="concurrent_downloads_subtitle">Tracks fetched at the same time (higher values use more bandwidth and may trigger rate limits)</string>
+    <string name="update_install_method">Update install method</string>
+    <string name="update_install_method_package">Installer</string>
+    <string name="update_install_method_shizuku">Shizuku</string>
+    <string name="update_install_method_root">Root</string>
+    <string name="update_install_method_package_desc">Uses the standard Android package installer prompt</string>
+    <string name="update_install_method_shizuku_desc">Installs updates silently via Shizuku (falls back to installer if unavailable)</string>
+    <string name="update_install_method_root_desc">Installs updates silently via su (falls back to installer if unavailable)</string>
+    <string name="shizuku_status_ready">Shizuku running and authorized</string>
+    <string name="shizuku_status_needs_permission">Shizuku running. Permission will be requested on install.</string>
+    <string name="shizuku_status_unavailable">Shizuku is not running</string>
+    <string name="top_picks_style">Top Picks carousel style</string>
+    <string name="top_picks_style_default">Default</string>
+    <string name="top_picks_style_edge_blur">Edge Blur</string>
+    <string name="top_picks_style_cylinder">Cylinder</string>
+    <string name="top_picks_style_default_desc">Classic horizontal shelf of tall portrait cards</string>
+    <string name="top_picks_style_edge_blur_desc">Endless sliding row with liquid edge blur, flare and rainbow smear</string>
+    <string name="top_picks_style_cylinder_desc">Interactive 3D spinning drum with front-card spotlight and counter</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_subtitle">Change your display name and profile picture shown across Ethereal.</string>
+    <string name="change_photo">Change photo</string>
+    <string name="reset_photo">Use account photo</string>
+    <string name="display_name">Display name</string>
+    <string name="display_name_hint">Your name</string>
+    <string name="save_changes">Save changes</string>
+    <string name="reset_profile_to_default">Reset to Google profile</string>
 </resources>

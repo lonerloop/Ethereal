@@ -296,7 +296,7 @@ object AppSettings {
      * still being analysed. Off by default: analysis costs a background
      * decode per track.
      *
-     * See [com.music.etherealv2.playback.smart.TransitionPlanner].
+     * See [com.music.etherealv2.playback.smart.MixPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
 
@@ -311,7 +311,22 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Automix blends two songs in a row from the same album too. Off by
+     * default: an album runs gapless, the way it was mastered.
+     */
+    val automixSameAlbum = MutableStateFlow(false)
     val skipSilence = MutableStateFlow(false)
+
+    /**
+     * Copies the playing track into temporary storage while it streams, then
+     * plays the rest of it from there.
+     *
+     * Off by default: it spends storage and bandwidth beyond what streaming
+     * needs, so it is a choice rather than a change of behaviour.
+     */
+    val smartTrackBuffering = MutableStateFlow(SmartBufferingPreference.DEFAULT)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -525,6 +540,31 @@ object AppSettings {
 
     /** Keeps the screen awake while the main player is open. */
     val keepScreenOn = MutableStateFlow(false)
+
+    /**
+     * Stand the full-screen lock screen player over the keyguard when the
+     * screen goes off while music plays. Off until asked for: it needs the
+     * "display over other apps" access to start from the background.
+     */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too, not only one that is playing. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /** The lock screen player's clock: one compact line, or the large stacked clock. */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /** Play a track's Canvas or motion cover on the lock screen when it has one. */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop a still cover to a tall 3:4 on the lock screen rather than showing it square. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /** The flashlight and camera buttons under the lock screen player's card. */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /** Keep the screen on for as long as the lock screen player shows. */
+    val lockScreenKeepAwake = MutableStateFlow(false)
 
     /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
     val hideSongStatus = MutableStateFlow(false)
@@ -1116,12 +1156,14 @@ object AppSettings {
             miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
         )
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
+        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        smartTrackBuffering.value = SmartBufferingPreference.read(prefs)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
@@ -1182,6 +1224,13 @@ object AppSettings {
         hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
@@ -1302,6 +1351,7 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        dropDiscordLoginFromAndroidIdentity()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
@@ -1520,6 +1570,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SLEEP_TIMER_FADE_OUT, value).apply()
     }
 
+    fun setAutomixSameAlbum(value: Boolean) {
+        automixSameAlbum.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_SAME_ALBUM, value).apply()
+    }
+
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
@@ -1528,6 +1583,17 @@ object AppSettings {
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, value).apply()
+    }
+
+    /**
+     * The change applies to the next track, not to the one playing: a buffer
+     * already being filled is cancelled in place, and a completed copy the
+     * player has moved onto is left alone until the queue advances. Neither is
+     * a reason to interrupt a track someone is listening to.
+     */
+    fun setSmartTrackBuffering(value: Boolean) {
+        smartTrackBuffering.value = value
+        SmartBufferingPreference.write(prefs, value)
     }
 
     fun setDolbyAtmos(value: Boolean) {
@@ -1700,6 +1766,41 @@ object AppSettings {
     fun setKeepScreenOn(value: Boolean) {
         keepScreenOn.value = value
         prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
     }
 
     fun setHideSongStatus(value: Boolean) {
@@ -2473,6 +2574,19 @@ object AppSettings {
         return stored.split(",").filter { it.isNotBlank() }
     }
 
+    private fun dropDiscordLoginFromAndroidIdentity() {
+        if (authStore.discordToken.isNullOrEmpty() || authStore.discordTokenHasWebIdentity) return
+        authStore.discordToken = null
+        prefs.edit()
+            .remove(KEY_DISCORD_USERNAME)
+            .remove(KEY_DISCORD_NAME)
+            .remove(KEY_DISCORD_AVATAR)
+            .apply()
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching { com.music.etherealv2.auth.clearDiscordWebSession() }
+        }
+    }
+
     /** Forgets the account: token and cached profile. */
     fun clearDiscordAccount() {
         setDiscordToken("")
@@ -2601,6 +2715,7 @@ object AppSettings {
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
+    private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
@@ -2646,6 +2761,13 @@ object AppSettings {
     private const val KEY_HIDE_PLAYER_HANDLE = "hide_player_handle"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"
     private const val KEY_HIDE_LYRICS_PREVIEW = "hide_lyrics_preview"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"

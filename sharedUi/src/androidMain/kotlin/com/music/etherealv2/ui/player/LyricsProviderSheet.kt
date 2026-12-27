@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.etherealv2.sharedui.resources.*
 import com.music.etherealv2.data.lyrics.LyricsSource
 import com.music.etherealv2.ui.LyricsProviderState
+import com.music.etherealv2.ui.LyricsSyncType
 import com.music.etherealv2.ui.haptics.Haptic
 import com.music.etherealv2.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -56,12 +57,20 @@ internal fun LyricsProviderSheet(
     hazeState: HazeState,
     currentSource: LyricsSource?,
     states: Map<LyricsSource, LyricsProviderState>,
+    syncTypes: Map<LyricsSource, LyricsSyncType> = emptyMap(),
     onSelect: (LyricsSource) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val savedOrder by PlayerSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
-    val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
+    val sources = remember(savedOrder, states, currentSource) {
+        LyricsSource.ordered(savedOrder).filter { source ->
+            val st = states[source]
+            source == currentSource ||
+                st == LyricsProviderState.FOUND ||
+                st == LyricsProviderState.FETCHING
+        }
+    }
     var requestedSource by remember { mutableStateOf<LyricsSource?>(null) }
     LaunchedEffect(currentSource, requestedSource) {
         if (requestedSource != null && currentSource == requestedSource) onDismiss()
@@ -77,18 +86,28 @@ internal fun LyricsProviderSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            sources.forEach { source ->
-                LyricsProviderRow(
-                    source = source,
-                    state = states[source] ?: LyricsProviderState.NOT_FETCHED,
-                    current = source == currentSource,
-                    onClick = {
-                        val wasFound = states[source] == LyricsProviderState.FOUND
-                        requestedSource = source
-                        onSelect(source)
-                        if (wasFound) onDismiss()
-                    },
+            if (sources.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.lyrics_not_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
                 )
+            } else {
+                sources.forEach { source ->
+                    LyricsProviderRow(
+                        source = source,
+                        state = states[source] ?: LyricsProviderState.NOT_FETCHED,
+                        syncType = syncTypes[source],
+                        current = source == currentSource,
+                        onClick = {
+                            val wasFound = states[source] == LyricsProviderState.FOUND
+                            requestedSource = source
+                            onSelect(source)
+                            if (wasFound) onDismiss()
+                        },
+                    )
+                }
             }
         }
     }
@@ -98,6 +117,7 @@ internal fun LyricsProviderSheet(
 private fun LyricsProviderRow(
     source: LyricsSource,
     state: LyricsProviderState,
+    syncType: LyricsSyncType?,
     current: Boolean,
     onClick: () -> Unit,
 ) {
@@ -173,8 +193,14 @@ private fun LyricsProviderRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val syncLabel = when (syncType) {
+                LyricsSyncType.WORD -> "Word-by-word synced"
+                LyricsSyncType.LINE -> "Line-by-line synced"
+                LyricsSyncType.UNSYNCED -> "Unsynced"
+                null -> null
+            }
             Text(
-                text = "${source.syncLabel} · $status",
+                text = if (syncLabel != null) "$syncLabel · $status" else status,
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
                 maxLines = 1,

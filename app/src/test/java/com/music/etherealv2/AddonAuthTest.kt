@@ -41,7 +41,7 @@ class AddonAuthTest {
 
     private fun challenge(code: String) = MockResponse().setResponseCode(401)
         .setHeader("WWW-Authenticate", """Ethereal realm="ethereal-addons", error="$code", error_description="x"""")
-        .setBody("""{"error":"bitchord_auth","code":"$code"}""")
+        .setBody("""{"error":"ethereal_auth","code":"$code"}""")
 
     @Before
     fun setUp() {

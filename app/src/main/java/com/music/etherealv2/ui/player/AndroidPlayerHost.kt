@@ -127,6 +127,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val karaokeMix get() = AppSettings.karaokeMix
         override val karaokeStatus get() = AppSettings.karaokeStatus
         override val karaokeUnsupported get() = com.music.etherealv2.playback.karaoke.KaraokeDevice.unsupported
+        override val karaokeVocalsOnly get() = com.music.etherealv2.playback.karaoke.KaraokeDevice.vocalsOnly
         override fun setKaraokeEnabled(on: Boolean) {
             AppSettings.karaokeEnabled.value = on && AppSettings.karaokeFeature.value &&
                 !com.music.etherealv2.playback.karaoke.KaraokeDevice.unsupported.value

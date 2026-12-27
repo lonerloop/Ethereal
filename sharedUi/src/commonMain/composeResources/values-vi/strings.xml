@@ -209,4 +209,31 @@
     <string name="queue_add_all_to_playlist">Thêm tất cả vào danh sách phát</string>
     <string name="mixes_yours">Mix của bạn</string>
     <string name="mixes_none">Chưa có mix nào. Hãy tiếp tục nghe và YouTube Music sẽ tạo mix cho bạn.</string>
+    <string name="automix_stopped_karaoke">Automix: tạm dừng khi Karaoke đang bật</string>
+    <string name="automix_waiting_cool">Automix: đang chờ điện thoại nguội bớt</string>
+    <string name="karaoke_start">Hát theo: giảm giọng hát</string>
+    <string name="karaoke_stop">Dừng hát theo</string>
+    <string name="karaoke_preparing">Đang chuẩn bị giọng hát</string>
+    <string name="karaoke_not_on_output">Karaoke không thể thay đổi âm thanh trên đầu ra này</string>
+    <string name="karaoke_failed">Karaoke không thể đọc bài hát này</string>
+    <string name="karaoke_stem_vocals">Giọng hát</string>
+    <string name="karaoke_stem_drums">Trống</string>
+    <string name="karaoke_stem_bass">Bass</string>
+    <string name="karaoke_stem_other">Nhạc cụ</string>
+    <string name="karaoke_device_too_slow">Karaoke cần một điện thoại hiệu năng cao. Điện thoại này không đủ nhanh để chạy mượt mà.</string>
+    <string name="speed_dial">Quay số nhanh</string>
+    <string name="home_chip_empty">Hiện chưa có gì ở đây.</string>
+    <string name="library_search_in">Tìm trong %1$s</string>
+    <string name="library_search_no_matches">Không có kết quả cho \"%1$s\"</string>
+    <string name="library_search_no_matches_hint">Hãy thử tìm lại bằng cách viết khác hoặc từ khóa khác.</string>
+    <string name="library_view_list">Dạng danh sách</string>
+    <string name="library_view_grid">Dạng lưới</string>
+    <string name="library_sort_recents">Gần đây</string>
+    <string name="library_sort_alphabetical">Theo bảng chữ cái</string>
+    <string name="library_sort_alphabetical_desc">Theo bảng chữ cái (Z–A)</string>
+    <string name="library_kind_playlist">Danh sách phát</string>
+    <string name="library_kind_album">Album</string>
+    <plurals name="library_item_count">
+        <item quantity="other">%1$d mục</item>
+    </plurals>
 </resources>

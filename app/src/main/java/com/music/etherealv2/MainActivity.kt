@@ -214,6 +214,7 @@ import com.music.etherealv2.playback.QueueBuilder
 import com.music.etherealv2.playback.QueueCoordinator
 import com.music.etherealv2.playback.QueueCoordinator.asQueueEntry
 import com.music.etherealv2.playback.QueueShuffle
+import com.music.etherealv2.playback.ChristmasProgress
 import com.music.etherealv2.ui.screens.isSpeedDialSource
 import com.music.etherealv2.playback.QueueSource
 import com.music.etherealv2.playback.cast.CastController
@@ -366,6 +367,7 @@ import com.music.etherealv2.data.settings.LibraryViewType
 import com.music.etherealv2.data.settings.LocalMusicSort
 import com.music.etherealv2.ui.screens.HomeScreen
 import com.music.etherealv2.ui.screens.LibraryGridPage
+import com.music.etherealv2.ui.screens.usesSpotifyStylePage
 import com.music.etherealv2.ui.screens.LibraryScreen
 import com.music.etherealv2.ui.screens.MoodGenrePlaylistsScreen
 import com.music.etherealv2.ui.screens.SearchScreen
@@ -1030,6 +1032,7 @@ private fun EtherealApp(
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
     val lyricsChecked by viewModel.lyricsChecked.collectAsStateWithLifecycle()
     val lyricsProviderStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
+    val lyricsProviderSyncTypes by viewModel.lyricsProviderSyncTypes.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
@@ -1627,6 +1630,7 @@ private fun EtherealApp(
         source: QueueSource,
         boundedContext: Boolean = false,
         continuationToken: String? = null,
+        fullQueue: Boolean = false,
     ) {
         // A Spotify page lists songs it has not found on YouTube Music yet (or
         // never will); those can't be queued, so play the rest in their order.
@@ -1667,7 +1671,8 @@ private fun EtherealApp(
                 // Any list too long to fit the window goes this way too, whatever
                 // page it came from: a whole library in the player is a whole
                 // library re-sent to every media controller on each queue edit.
-                val bounded = boundedContext || songs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT
+                val bounded = boundedContext ||
+                    (!fullQueue && songs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT)
                 if (bounded && !CastController.state.value.casting) {
                     c.playBoundedContext(songs, index, source, continuationToken)
                 } else {
@@ -1883,6 +1888,44 @@ private fun EtherealApp(
             if (hints != null) TopPicks.moodStation(mood, hints) else TopPicks.moodStation(mood),
             title,
         )
+    }
+    val playChristmas: () -> Unit = {
+        if (!refusedByHost()) {
+            viewModel.christmasPlaylist { result ->
+                result.fold(
+                    onSuccess = { playlist ->
+                        val label = context.getString(R.string.christmas_playlist)
+                        val queue = playlist.songs.map {
+                            it.copy(
+                                playbackSource = label,
+                                playbackSourceType = PlaybackSourceType.BROWSE,
+                                playbackSourceId = playlist.browseId,
+                            )
+                        }
+                        val source = QueueSource(label, PlaybackSourceType.BROWSE, playlist.browseId)
+                        if (playlist.shuffle) {
+                            QueueShuffle.enableForNextQueue()
+                            playFrom(queue, playlist.start, source)
+                        } else {
+                            QueueShuffle.disableForNextQueue()
+                            val whole = playlist.continuation == null &&
+                                queue.size <= ChristmasProgress.FULL_QUEUE_MAX
+                            playFrom(
+                                queue,
+                                playlist.start,
+                                source,
+                                boundedContext = playlist.continuation != null,
+                                continuationToken = playlist.continuation,
+                                fullQueue = whole,
+                            )
+                        }
+                    },
+                    onFailure = {
+                        Toast.makeText(context, context.getString(R.string.couldnt_load_tracks), Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
     }
     val addToQueue: (Song) -> Unit = { song ->
         scope.launch {
@@ -2957,6 +3000,7 @@ private fun EtherealApp(
             lyrics = lyrics,
             lyricsSource = lyricsSource,
             lyricsProviderStates = lyricsProviderStates,
+            lyricsProviderSyncTypes = lyricsProviderSyncTypes,
             onSelectLyricsProvider = viewModel::selectLyricsProvider,
             lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
             lyricsOffsetOpen = showLyricsOffset,
@@ -3146,6 +3190,7 @@ private fun EtherealApp(
                                 artworkMotion = artworkMotion && homeMotionSettled,
                                 replayYear = replayYearBadge,
                                 homeLayout = homeLayout,
+                                onSantaCapTap = playChristmas,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
                                         onShelfLongPress(
@@ -3437,6 +3482,7 @@ private fun EtherealApp(
                                         null
                                     },
                                     contentPadding = listPadding,
+                                    onSortChange = AppSettings::setLibrarySort,
                                 )
                             }
                         } else if (pageRoute == AppRoute.Moods) {
@@ -4177,7 +4223,7 @@ private fun EtherealApp(
                             // folder offers (see `LocalSearchField`), adapted to
                             // the one thing a playlist or album card carries: a
                             // title.
-                            if (route is AppRoute.LibraryShowAll) {
+                            if (route is AppRoute.LibraryShowAll && !usesSpotifyStylePage(route.shelf)) {
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(

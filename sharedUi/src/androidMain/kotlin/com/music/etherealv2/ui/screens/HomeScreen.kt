@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -106,7 +108,23 @@ import com.music.etherealv2.ui.components.thumbnailBorder
 import com.music.etherealv2.ui.components.trackColumnWidth
 import com.music.etherealv2.ui.player.MeshGradientBackground
 import com.music.etherealv2.ui.player.MeshPalette
+import com.music.etherealv2.ui.components.CAP_BRIM_X
+import com.music.etherealv2.ui.components.CAP_BRIM_Y
+import com.music.etherealv2.ui.components.CAP_BRIM_WIDTH
+import com.music.etherealv2.ui.components.CAP_UNITS_H
+import com.music.etherealv2.ui.components.CAP_UNITS_W
+import com.music.etherealv2.ui.components.SantaCap
+import com.music.etherealv2.ui.components.Snowfall
+import com.music.etherealv2.ui.components.isHolidaySeason
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 
+private val CHIP_HEIGHT = 34.dp
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
 
@@ -179,7 +197,22 @@ fun HomeScreen(
     selectedChip: HomeChip? = null,
     /** A chip, or null for the full feed. Passing null hides the chip row. */
     onChipSelect: ((HomeChip?) -> Unit)? = null,
+    /**
+     * Over the holidays the wordmark wears a Santa cap, and tapping it calls
+     * this (the caller plays something festive) while snow falls over Home.
+     * Null for no cap, whatever the date.
+     */
+    onSantaCapTap: (() -> Unit)? = null,
 ) {
+    // Read once: the season does not turn over while Home is on screen.
+    val holiday = remember { isHolidaySeason() }
+    var snowBurst by remember { mutableIntStateOf(0) }
+    val capTap: (() -> Unit)? = onSantaCapTap?.takeIf { holiday }?.let { tap ->
+        {
+            snowBurst++
+            tap()
+        }
+    }
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
     val chipFeed = selectedChip != null
     // Find Your Mood's order: shuffled anew on each launch and each pull to
@@ -198,11 +231,12 @@ fun HomeScreen(
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
+    Box(modifier) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             state = listState,
@@ -212,7 +246,7 @@ fun HomeScreen(
             contentPadding = contentPadding.liftIntoTopBar(enabled = title != null),
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
+                item { HomeTitle(title, replayYear, onSantaCapTap = capTap) }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -291,6 +325,9 @@ fun HomeScreen(
                 }
             }
         }
+    }
+    // Over the feed; draws only, so taps and scrolls pass through it.
+    Snowfall(snowBurst)
     }
 
     }
@@ -459,10 +496,11 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .height(CHIP_HEIGHT)
+            .clip(CircleShape)
             .background(fill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -633,9 +671,14 @@ private fun HomeTitle(
     title: String,
     replayYear: ReplayYearBadge? = null,
     modifier: Modifier = Modifier,
+    onSantaCapTap: (() -> Unit)? = null,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
+    val capWidth = logoHeight * LOGO_ASPECT * (CAP_BRIM_TO_LOGO / CAP_BRIM_WIDTH)
+    val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
+    val capX = logoHeight * LOGO_ASPECT * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
+    val capY = logoHeight * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
     Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = TOP_BAR_HEADER_GAP)) {
         // The wordmark, and the year story's button right after it when there
         // is a year to tell. Centred in the same 52dp band as the floating top
@@ -644,14 +687,61 @@ private fun HomeTitle(
             modifier = Modifier.heightIn(min = TOP_BAR_HEADER_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+            val scope = rememberCoroutineScope()
+            val haptics = LocalHapticFeedback.current
+            val wobble = remember { Animatable(0f) }
+            val capTap: (() -> Unit)? = onSantaCapTap?.let { tap ->
+                {
+                    if (HapticsSettings.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    tap()
+                    scope.launch {
+                        wobble.snapTo(0f)
+                        wobble.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f), initialVelocity = 420f)
+                    }
+                }
+            }
+            Box(
                 modifier = Modifier
                     .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
-            )
+                    .aspectRatio(LOGO_ASPECT)
+                    .then(
+                        if (capTap != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = capTap,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (capTap != null) {
+                    val label = stringResource(Res.string.santa_cap_play)
+                    SantaCap(
+                        Modifier
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(capX, capY)
+                            .size(capWidth, capHeight)
+                            .graphicsLayer {
+                                rotationZ = CAP_TILT + wobble.value
+                                transformOrigin = TransformOrigin(CAP_BRIM_X, CAP_BRIM_Y)
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = label,
+                                onClick = capTap,
+                            ),
+                    )
+                }
+            }
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
@@ -671,6 +761,11 @@ private const val LOGO_TO_FONT = 0.9f
 
 /** ic_logo's viewport, 340 x 390. */
 private const val LOGO_ASPECT = 340f / 390f
+
+private const val CAP_BRIM_TO_LOGO = 0.66f
+private const val CAP_ANCHOR_X = 0.52f
+private const val CAP_ANCHOR_Y = 0.21f
+private const val CAP_TILT = -18f
 
 /**
  * Shared by the home feed, Explore and Library so headings line up across tabs.

@@ -63,7 +63,7 @@ object AppUpdateChecker {
         "https://api.github.com/repos/lonerloop/Ethereal/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val installScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val installScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()

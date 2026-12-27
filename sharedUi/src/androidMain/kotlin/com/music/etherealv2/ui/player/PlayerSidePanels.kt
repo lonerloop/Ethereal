@@ -15,6 +15,7 @@ import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.playback.PlaybackPosition
 import com.music.etherealv2.sharedui.resources.*
 import com.music.etherealv2.ui.LyricsProviderState
+import com.music.etherealv2.ui.LyricsSyncType
 import com.music.etherealv2.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -42,6 +43,7 @@ fun LyricsSidePanel(
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
+    lyricsProviderSyncTypes: Map<LyricsSource, LyricsSyncType> = emptyMap(),
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     onSeek: (Long) -> Unit,
@@ -119,6 +121,7 @@ fun LyricsSidePanel(
                 hazeState = haze,
                 currentSource = lyricsSource,
                 states = lyricsProviderStates,
+                syncTypes = lyricsProviderSyncTypes,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )

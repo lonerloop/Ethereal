@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ethereal</string>
     <string name="playback_channel_name">In riproduzione</string>
@@ -753,7 +754,6 @@
     <string name="use_this_profile">Usa questo profilo</string>
     <string name="switch_profile_hint">Cambia usando l\'avatar, poi usa questo profilo.</string>
     <string name="profile_unavailable">Nessun profilo con accesso effettuato è ancora disponibile su questa pagina.</string>
-
     <!-- Listen together -->
     <string name="listen_together">Ascoltare insieme</string>
     <string name="listen_together_subtitle">Condividi un codice e ascoltate la stessa musica, in sincrono</string>
@@ -855,35 +855,19 @@
     <string name="listen_together_status_custom_fallback">Server personalizzato non raggiungibile · Riserva predefinita in uso (%1$d ms)</string>
     <string name="listen_together_status_all_offline">Sia il server personalizzato sia quello predefinito sono offline</string>
     <string name="listen_together_top_bar_fallback">Riserva · %1$s</string>
-
     <string name="vietnamese">Vietnamita</string>
-
     <string name="miscellaneous_footer">Quando attivo, chiudere l\'app dalla schermata delle app recenti interrompe anche la riproduzione musicale.</string>
-
-
     <string name="add_addon">Aggiungi un componente aggiuntivo</string>
-
     <string name="add_addon_detail">Collega Ethereal a un server di componenti aggiuntivi che gestisci o di cui hai un link</string>
-
     <string name="addon_url_description">Incolla l\'URL del componente aggiuntivo — radice o manifest.json. Ethereal leggerà i contenuti disponibili.</string>
-
-
     <string name="blur_unfocused_lyrics">Sfoca testi non a fuoco</string>
-
     <string name="blur_unfocused_lyrics_subtitle">Mantiene l\'attenzione sulla riga corrente</string>
-
     <string name="card_plays_format">%1$s riproduzioni</string>
-
     <string name="card_songs_format">%1$s brani</string>
-
     <string name="card_views_format">%1$s visualizzazioni</string>
-
     <string name="dolby_atmos">Dolby Atmos</string>
-
     <string name="dolby_atmos_subtitle">Riproduce la versione audio surround più immersiva quando disponibile.</string>
-
     <string name="dolby_atmos_unavailable">Questo dispositivo non supporta Atmos, i brani saranno riprodotti nella versione standard</string>
-
     <string name="export_compatible_downloads">Esporta download compatibili</string>
     <string name="sync_downloaded_playlists">Mantieni aggiornate le playlist</string>
     <string name="sync_downloaded_playlists_subtitle">Controlla due volte al giorno e scarica i brani aggiunti alle playlist scaricate</string>
@@ -893,22 +877,16 @@
     <string name="playlist_sync_ask_text">Tocca per scaricare</string>
     <string name="playlist_sync_done_title">Aggiunti a %1$s: %2$d</string>
     <string name="playlist_updates_channel">Aggiornamenti playlist</string>
-
     <string name="player_theme">Tema del lettore</string>
     <string name="player_theme_default">Predefinito</string>
     <string name="player_theme_legacy">Classico</string>
     <string name="player_theme_simple">Semplice</string>
     <string name="player_theme_default_subtitle">I colori della copertina proseguono sotto di essa</string>
     <string name="player_theme_simple_subtitle">La copertina sfocata dietro tutto il lettore</string>
-
     <string name="player_theme_legacy_subtitle">Ripristina le sfumature di colore animate dietro il lettore della v1.5</string>
-
     <string name="lyrics_debug_logs">Log di debug dei testi</string>
-
     <string name="lyrics_debug_logs_subtitle">Mostra query API in tempo reale e attività dello scraper nel pannello dei testi</string>
-
     <string name="output_precision">Precisione di uscita</string>
-
     <string name="prefer_usb_dac">Preferisci DAC USB</string>
     <string name="loudness_normalization">Normalizzazione del volume</string>
     <string name="loudness_normalization_subtitle">Porta ogni brano alla stessa intensità sonora</string>
@@ -923,118 +901,59 @@
     <string name="loudness_measuring">Misurazione…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
-
     <string name="shelf_100_on_repeat">In ripetizione continua</string>
-
     <string name="shelf_artists_on_the_rise">Artisti emergenti</string>
-
     <string name="shelf_chart">Classifica</string>
-
     <string name="shelf_charts">Classifiche</string>
-
     <string name="shelf_commute">In viaggio</string>
-
     <string name="shelf_concerts">Concerti</string>
-
     <string name="shelf_energy_boosters">Carica di energia</string>
-
     <string name="shelf_featured_playlists_for_you">Playlist in primo piano per te</string>
-
     <string name="shelf_feel_good">Buonumore</string>
-
     <string name="shelf_focus">Concentrazione</string>
-
     <string name="shelf_for_you">Per te</string>
-
     <string name="shelf_forgotten_favorites">Preferiti dimenticati</string>
-
     <string name="shelf_from_the_community">Dalla community</string>
-
     <string name="shelf_from_your_library">Dalla tua raccolta</string>
-
     <string name="shelf_hits_today">Hit di oggi</string>
-
     <string name="shelf_listen_again">Ascolta di nuovo</string>
-
     <string name="shelf_mixed_for_you">Mix per te</string>
-
     <string name="shelf_new_albums_singles">Nuovi album e singoli</string>
-
     <string name="shelf_new_releases">Nuove uscite</string>
-
     <string name="shelf_party">Festa</string>
-
     <string name="shelf_quick_picks">Scelte rapide</string>
-
     <string name="shelf_recents">Recenti</string>
-
     <string name="shelf_recommended_music_videos">Video musicali consigliati</string>
-
     <string name="shelf_relax">Relax</string>
-
     <string name="shelf_romance">Romantico</string>
-
     <string name="shelf_sad">Malinconia</string>
-
     <string name="shelf_shorts">Shorts</string>
-
     <string name="shelf_similar_to">Simile a %1$s</string>
-
     <string name="shelf_single">Singolo</string>
-
     <string name="shelf_sleep">Sonno</string>
-
     <string name="shelf_song_item">Brano</string>
-
     <string name="shelf_top_music_videos">Migliori video musicali</string>
-
     <string name="shelf_top_tunes_right_now">Brani del momento</string>
-
     <string name="shelf_trending">Tendenze</string>
-
     <string name="shelf_trending_community_playlists">Playlist popolari della community</string>
-
     <string name="shelf_workout">Allenamento</string>
-
     <string name="shelf_youtube_charts">Classifiche di YouTube</string>
-
     <string name="subscriptions">Iscrizioni</string>
-
     <string name="sort_date_added_toggle">Data di aggiunta</string>
-
     <string name="sort_library">Ordina</string>
-
     <string name="source_unrecognised">Ethereal non riconosce questo link</string>
-
     <string name="source_skipped_by_quality">Non usato su %1$s · qualità impostata su %2$s</string>
-
     <string name="subscribe">Iscriviti</string>
-
     <string name="sort_date_added_oldest">Data di aggiunta (meno recenti prima)</string>
-
     <string name="source_already_added">Già aggiunto come %1$s</string>
-
     <string name="sort_songs">Ordina brani</string>
-
     <string name="sort_default">Ordine predefinito</string>
     <string name="sort_track_number">Numero traccia</string>
-
     <string name="unsubscribe">Annulla iscrizione</string>
-
     <string name="upgrade_quality">Migliora qualità</string>
-
-
     <string name="lyrics_offset">Lyrics offset</string>
-
-
-
-
-
     <string name="settings_search_hint">Search settings</string>
-
     <string name="settings_search_empty">No settings match “%1$s”</string>
-
-
     <string name="content_preferences">Content Preferences</string>
     <string name="hide_recents">Hide Recents</string>
     <string name="hide_home_videos">Hide videos from Home</string>
@@ -1047,100 +966,53 @@
     <string name="prefer_music_only_subtitle">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
     <string name="smart_version_alignment">Allineamento audio intelligente</string>
     <string name="smart_version_alignment_subtitle">Analizza le forme d\'onda per trovare l\'esatto punto di riproduzione corrispondente</string>
-
     <string name="equalizer_footer">Shapes the sound inside Ethereal, before it reaches the system.</string>
-
     <string name="equalizer_dynamic">Dynamic</string>
-
     <string name="equalizer_manual">Manual</string>
-
     <string name="equalizer_tone">Tone</string>
-
     <string name="equalizer_tilt">Tilt</string>
-
     <string name="equalizer_contour">Contour</string>
-
     <string name="equalizer_broad">Broad</string>
-
     <string name="equalizer_focused">Focused</string>
-
     <string name="equalizer_broad_footer">Drag left for a warmer sound and right for a brighter one; down scoops the middle, up brings it forward. Broad moves wide stretches of the spectrum at once.</string>
-
     <string name="equalizer_focused_footer">Drag left for a warmer sound and right for a brighter one; down scoops the middle, up brings it forward. Focused works on narrower stretches, so it changes less around what it moves.</string>
-
     <string name="equalizer_preset">Preset</string>
-
     <string name="equalizer_bands">Bands</string>
-
     <string name="equalizer_bands_footer">Moving a band leaves the preset behind and the curve becomes your own.</string>
-
     <string name="equalizer_reset">Reset all bands</string>
-
     <string name="equalizer_balance">Balance</string>
-
     <string name="equalizer_balance_left">L</string>
-
     <string name="equalizer_balance_right">R</string>
-
     <string name="equalizer_balance_footer">Shifts the sound towards one ear by quietening the other.</string>
     <string name="equalizer_bitstream_title">Non attivo al momento</string>
     <string name="equalizer_bitstream_subtitle">Questo brano viene inviato all\'uscita senza decodifica</string>
     <string name="equalizer_bitstream_footer">L\'equalizzatore lavora sull\'audio decodificato. Questo brano passa come bitstream che il tuo dispositivo decodifica da solo, quindi qui non ci sono campioni da filtrare.</string>
-
     <string name="system_equalizer">System equalizer</string>
-
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
-
     <string name="system_equalizer_footer">Runs after Ethereal\'s, on the whole audio session. Using both applies both.</string>
-
     <string name="eq_preset_flat">Flat</string>
-
     <string name="eq_preset_acoustic">Acoustic</string>
-
     <string name="eq_preset_bass_boost">Bass boost</string>
-
     <string name="eq_preset_bass_cut">Bass cut</string>
-
     <string name="eq_preset_vocal">Vocal</string>
-
     <string name="eq_preset_treble_boost">Treble boost</string>
-
     <string name="eq_preset_treble_cut">Treble cut</string>
-
     <string name="eq_preset_loudness">Loudness</string>
-
     <string name="eq_preset_spoken_word">Spoken word</string>
-
     <string name="eq_preset_electronic">Electronic</string>
-
     <string name="eq_preset_rock">Rock</string>
-
     <string name="eq_preset_hip_hop">Hip-hop</string>
-
     <string name="eq_preset_jazz">Jazz</string>
-
     <string name="eq_preset_classical">Classical</string>
-
     <string name="eq_preset_small_speakers">Small speakers</string>
-
     <string name="eq_preset_late_night">Late night</string>
-
     <string name="eq_preset_custom">Custom</string>
-
     <string name="translation_language">Translation language</string>
-
     <string name="translation_language_description">The language the translate button turns lyrics into.</string>
-
     <string name="translation_language_app_default">App language</string>
-
     <string name="translation_language_subtitle">Follows the app language</string>
-
     <string name="search_languages">Search languages</string>
-
     <string name="no_languages_match">No languages match</string>
-
-
-
     <string name="audio_pipeline">Audio Pipeline</string>
     <string name="cast_dialog_title">Cast</string>
     <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
@@ -1152,57 +1024,30 @@
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Percorso del segnale in tempo reale, dal decoder all\'uscita</string>
-
     <string name="pipeline_track_info">Track Info</string>
-
     <string name="pipeline_decoder">Decoder</string>
-
     <string name="pipeline_resampler">Resampler</string>
-
     <string name="pipeline_dsp">DSP</string>
-
     <string name="pipeline_output_device">Output Device</string>
-
     <string name="pipeline_source">Source</string>
-
     <string name="pipeline_format">Format</string>
-
     <string name="pipeline_bit_depth">Bit Depth</string>
-
     <string name="pipeline_sample_rate">Sample Rate</string>
-
     <string name="pipeline_bitrate">Bitrate</string>
-
     <string name="pipeline_channels">Channels</string>
-
     <string name="pipeline_decoder_name">Decoder Name</string>
-
     <string name="pipeline_io_rate">I/O Rate</string>
-
     <string name="pipeline_type">Type</string>
-
     <string name="pipeline_cutoff">Cutoff</string>
-
     <string name="pipeline_quality">Quality</string>
-
     <string name="pipeline_pcm_format">PCM Format</string>
-
     <string name="pipeline_eq_preset">EQ Preset</string>
-
     <string name="pipeline_stereo_expand">Stereo Expand</string>
-
     <string name="pipeline_buffers">Buffers</string>
-
     <string name="pipeline_output_api">Output API</string>
-
     <string name="pipeline_device_name">Device Name</string>
-
-
-
     <string name="shared_link">Shared link</string>
-
     <string name="song_will_play_next">Song will play next</string>
-
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">Aggiunto alla playlist</string>
     <string name="song_already_in_playlist">Già nella playlist</string>
@@ -1215,17 +1060,6 @@
         <item quantity="other">Aggiunto a %1$d playlist</item>
     </plurals>
     <string name="party_queue_full">La coda è piena (massimo %d brani nel party)</string>
-
-
-
-
-
-
-
-
-
-
-
     <string name="source_needs_lossless_output">Richiede un’uscita lossless · usa un dispositivo compatibile con il lossless</string>
     <string name="source_needs_lossless_bt_codec">Richiede un’uscita lossless · il Bluetooth usa %1$s; usa un dispositivo compatibile con il lossless</string>
     <string name="source_needs_lossless_bt_unknown">Richiede un’uscita lossless · impossibile sapere quale codec Bluetooth è in uso</string>
@@ -1537,4 +1371,233 @@
     <string name="update_check_failed_body">Couldn’t check for updates right now.</string>
     <string name="current_version_label">Version %1$s</string>
     <string name="downloading_percent">Downloading %1$d%%</string>
+    <string name="episodes">Episodi</string>
+    <string name="widget_open_bitchord">Apri BitChord</string>
+    <string name="persian">Persiano</string>
+    <string name="automix_same_album">Mixa brani dell\'album</string>
+    <string name="automix_same_album_subtitle">Mixa anche brani consecutivi dello stesso album invece di riprodurli senza pause</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <string name="lock_screen_player">Player sulla schermata di blocco</string>
+    <string name="lock_screen_player_subtitle">Mostra il brano a schermo intero sopra la schermata di blocco durante la riproduzione. Scorri verso l\'alto per sbloccare</string>
+    <string name="lock_screen_player_permission">Consenti accesso</string>
+    <string name="lock_screen_player_permission_subtitle">Serve \"Mostra sopra altre app\" per comparire quando lo schermo si spegne</string>
+    <string name="lock_screen_flashlight">Torcia</string>
+    <string name="lock_screen_open_app">Apri Ethereal</string>
+    <string name="lock_screen">Schermata di blocco</string>
+    <string name="lock_screen_footer">Il player si mostra sopra la schermata di blocco del telefono invece di sostituirla, quindi PIN, sequenza e impronta continuano a proteggere il telefono. Scorri verso l\'alto o premi Indietro per raggiungerla.</string>
+    <string name="lock_screen_when_paused">Mostra anche in pausa</string>
+    <string name="lock_screen_when_paused_subtitle">Compare anche quando un brano è in pausa, non solo durante la riproduzione</string>
+    <string name="lock_screen_clock">Orologio</string>
+    <string name="lock_screen_clock_subtitle">Una riga compatta accanto alla data, o l\'orologio grande sopra la copertina</string>
+    <string name="lock_screen_clock_compact">Compatto</string>
+    <string name="lock_screen_clock_large">Grande</string>
+    <string name="lock_screen_animated_artwork">Copertina animata</string>
+    <string name="lock_screen_animated_artwork_subtitle">Riproduce Canvas e copertine animate sulla schermata di blocco. Spotify Canvas riempie lo schermo</string>
+    <string name="lock_screen_tall_artwork">Copertina verticale</string>
+    <string name="lock_screen_tall_artwork_subtitle">Ritaglia le copertine statiche in un formato verticale 3:4 invece che quadrato</string>
+    <string name="lock_screen_quick_actions">Pulsanti torcia e Ethereal</string>
+    <string name="lock_screen_quick_actions_subtitle">I due pulsanti rotondi sotto il player: la torcia e uno che sblocca ed entra nell\'app</string>
+    <string name="lock_screen_keep_awake">Mantieni lo schermo acceso</string>
+    <string name="lock_screen_keep_awake_subtitle">Impedisce allo schermo di spegnersi mentre il player è visibile. Consuma più batteria</string>
+    <string name="hide_player_handle">Nascondi maniglia del player</string>
+    <string name="hide_player_handle_subtitle">Rimuove il trattino in alto nel player principale</string>
+    <string name="portrait_cover_art">Copertina 4:3</string>
+    <string name="christmas_playlist">Successi di Natale</string>
+    <string name="saved_to_bitchord_folder">Salvato in Musica/BitChord</string>
+    <string name="lastfm_waiting_for_approval">Autorizza BitChord nella pagina di Last.fm, poi torna qui. Il resto avviene da sé.</string>
+    <string name="lastfm_continue_in_browser">Continua su Last.fm</string>
+    <string name="lastfm_open_again">Riapri Last.fm</string>
+    <string name="lastfm_sign_in_expired">L\'accesso è scaduto. Tocca Continua su Last.fm per riprovare.</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">Inserisci il tuo server Resonance, il nome utente e la chiave API per attivare lo scrobbling. Niente è precompilato — crea prima la chiave API sul tuo server, poi digita ogni voce.</string>
+    <string name="resonance_server">Server</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">Chiave API</string>
+    <string name="resonance_enter_details">Inserisci il server e la chiave API</string>
+    <string name="resonance_invalid">Server, nome utente o chiave API rifiutati. Controlla ogni voce e riprova.</string>
+    <string name="resonance_https_required">Usa un indirizzo https://. Android blocca le connessioni http:// non cifrate.</string>
+    <string name="resonance_threshold">Soglia di scrobbling</string>
+    <string name="resonance_threshold_subtitle">Fai lo scrobble quando questa parte del brano è stata riprodotta</string>
+    <string name="karaoke_setting">Karaoke</string>
+    <string name="karaoke_setting_subtitle">Un microfono nel testo alza o abbassa voce, batteria, basso e strumenti</string>
+    <string name="karaoke_setting_unsupported">Questo telefono non è abbastanza veloce per il karaoke</string>
+    <string name="karaoke_setting_vocals_only">Un microfono nel testo alza o abbassa la voce. Batteria, basso e strumenti richiedono un telefono più veloce</string>
+    <string name="karaoke_reason_low_ram">Android considera questo telefono a memoria ridotta</string>
+    <string name="karaoke_reason_memory">Memoria: %1$s GB (servono %2$d GB)</string>
+    <string name="karaoke_reason_cores">Core CPU: %1$d (ne servono %2$d)</string>
+    <string name="karaoke_reason_32bit">Solo 32 bit (servono 64 bit)</string>
+    <string name="karaoke_reason_too_slow">Velocità: %1$s× la riproduzione con %2$d thread (serve %3$s×)</string>
+    <string name="karaoke_reason_too_slow_untimed">Troppo lento per stare al passo con la riproduzione</string>
+    <string name="karaoke_enable_title">Attivare il karaoke?</string>
+    <string name="karaoke_enable_warning">Automix si ferma finché il karaoke è attivo. Il karaoke separa ogni brano sul telefono mentre suona, quindi il telefono può scaldarsi e potrebbe non funzionare su telefoni di fascia media o economica.</string>
+    <string name="karaoke_enable">Attiva</string>
+    <string name="counted_on_device_with_bitchord">Conteggiato su questo dispositivo con BitChord</string>
+    <string name="auto_party_leave_confirm">Tocca di nuovo per uscire</string>
+    <string name="auto_local_permission_title">Consenti l’accesso alla musica del telefono</string>
+    <string name="auto_local_permission_subtitle">Apri BitChord sul telefono per consentirlo</string>
+    <string name="auto_party_ended">Il party è finito</string>
+    <string name="swedish">Svedese</string>
+    <string name="speed_dial">Selezione rapida</string>
+    <string name="speed_dial_subtitle">Mostra «Ascolta di nuovo» di YouTube come griglia in cima alla Home</string>
+    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="customize_home">Personalizza Home</string>
+    <string name="customize_home_subtitle">Mostra, nascondi e riordina le sezioni</string>
+    <string name="home_section_top_picks">I migliori per te</string>
+    <string name="bt_codec_upgrade_title">Passa a %1$s</string>
+    <string name="bt_codec_upgrade_detail">Le tue cuffie supportano %1$s, ma il telefono usa %2$s. Tocca per aprire Opzioni sviluppatore, poi imposta Codec audio Bluetooth su %1$s.</string>
+    <string name="bt_codec_upgrade_detail_enable">Le tue cuffie supportano %1$s, ma il telefono usa %2$s. Tocca per aprire Info telefono, tocca 7 volte Numero build per attivare Opzioni sviluppatore, poi imposta Codec audio Bluetooth su %1$s.</string>
+    <string name="source_needs_lossless_bt_upgrade">Serve un\'uscita lossless · Il Bluetooth usa %1$s, ma le tue cuffie supportano %2$s</string>
+    <string name="wear_os_section">BitChord per Wear OS</string>
+    <string name="wear_os_page_title">Wear OS</string>
+    <string name="wear_os_your_watches">I tuoi orologi</string>
+    <string name="wear_os_value_none">Nessun orologio</string>
+    <string name="wear_os_value_not_installed">Non installato</string>
+    <string name="wear_os_value_up_to_date">Aggiornato</string>
+    <string name="wear_os_looking">Ricerca di orologi in corso…</string>
+    <string name="wear_os_no_watch">Nessun orologio connesso</string>
+    <string name="wear_os_no_watch_subtitle">Prima associa un orologio Wear OS a questo telefono nella sua app companion.</string>
+    <string name="wear_os_checking">Controllo in corso…</string>
+    <string name="wear_os_not_installed">BitChord non è su questo orologio</string>
+    <string name="wear_os_up_to_date">Aggiornato · %1$s</string>
+    <string name="wear_os_update_available">Aggiornamento disponibile</string>
+    <string name="wear_os_unknown">Installato · impossibile controllare la versione</string>
+    <string name="wear_os_sending">Invio al tuo orologio…</string>
+    <string name="wear_os_sent">Inviato: completa sull’orologio se richiesto</string>
+    <string name="wear_os_send_failed">Impossibile inviare l’aggiornamento (%1$s)</string>
+    <string name="wear_os_install">Installa</string>
+    <string name="wear_os_update">Aggiorna</string>
+    <string name="wear_os_install_title">Installa sul tuo orologio</string>
+    <string name="wear_os_step_wifi">Collega l’orologio alla stessa rete Wi-Fi di questo telefono.</string>
+    <string name="wear_os_step_developer">Attiva le Opzioni sviluppatore sull’orologio. Galaxy Watch: Impostazioni → Informazioni sull’orologio → Informazioni software → tocca cinque volte Versione software. Pixel Watch: Impostazioni → Sistema → Informazioni → tocca sette volte Numero build.</string>
+    <string name="wear_os_step_debugging">In Opzioni sviluppatore attiva Debug ADB e Debug wireless.</string>
+    <string name="wear_os_step_pair">Tocca Associa nuovo dispositivo, poi inserisci il codice a sei cifre mostrato dall’orologio.</string>
+    <string name="wear_os_searching">Ricerca del tuo orologio sul Wi-Fi…</string>
+    <string name="wear_os_found">Orologio trovato</string>
+    <string name="wear_os_pairing">Associazione in corso…</string>
+    <string name="wear_os_installing">Installazione di BitChord sul tuo orologio…</string>
+    <string name="wear_os_installed">Installato. Puoi disattivare di nuovo il Debug wireless.</string>
+    <string name="wear_os_failed">Non ha funzionato (%1$s). Controlla il codice e riprova.</string>
+    <string name="wear_os_unsupported">L’installazione su un orologio richiede Android 11 o successivo su questo telefono.</string>
+    <string name="wear_os_code_hint">Codice di associazione</string>
+    <string name="wear_os_done">Fine</string>
+    <string name="addon_blocked_watch">La musica viene riprodotta dall\'orologio, che limita l\'audio sotto Lossless. I brani di %1$s torneranno a suonare quando il telefono riprenderà la musica.</string>
+    <string name="haptic_feedback">Feedback aptico</string>
+    <string name="haptic_feedback_subtitle">Vibra sui controlli e quando la riproduzione viene messa in pausa, ripresa o cambia brano, su questo telefono e su un orologio associato.</string>
+    <string name="network">Rete</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_auth_failed">Il proxy ha rifiutato il nome utente o la password.</string>
+    <string name="proxy_credentials_hint">Solo se il proxy li richiede. La password è memorizzata cifrata su questo dispositivo.</string>
+    <string name="proxy_enable">Usa un proxy</string>
+    <string name="proxy_enable_subtitle">Invia le richieste di rete di BitChord tramite il proxy sottostante.</string>
+    <string name="proxy_host">Host</string>
+    <string name="proxy_host_hint">proxy.example.com o 192.0.2.10</string>
+    <string name="proxy_host_required">Inserisci l\'host del proxy.</string>
+    <string name="proxy_https_note">Android non può aprire una connessione TLS al proxy stesso. Usa HTTP per le destinazioni HTTPS; vengono incapsulate con CONNECT.</string>
+    <string name="proxy_invalid_host">Inserisci un nome host o un indirizzo IP valido.</string>
+    <string name="proxy_invalid_port">Inserisci una porta tra 1 e 65535.</string>
+    <string name="proxy_mode">Modalità</string>
+    <string name="proxy_not_configured">Attivato, ma nessun endpoint impostato</string>
+    <string name="proxy_off">Disattivato - connessione diretta</string>
+    <string name="proxy_on">Attivo</string>
+    <string name="proxy_password">Password (facoltativa)</string>
+    <string name="proxy_port">Porta</string>
+    <string name="proxy_port_hint">8080</string>
+    <string name="proxy_port_required">Inserisci la porta del proxy.</string>
+    <string name="proxy_protocol">Protocollo</string>
+    <string name="proxy_protocol_http">HTTP</string>
+    <string name="proxy_protocol_https">HTTPS</string>
+    <string name="proxy_protocol_socks5">SOCKS5</string>
+    <string name="proxy_reset">Ripristina</string>
+    <string name="proxy_save">Salva</string>
+    <string name="proxy_subtitle">Instrada BitChord tramite un proxy HTTP, HTTPS o SOCKS5.</string>
+    <string name="proxy_test">Verifica connessione</string>
+    <string name="proxy_test_failed">Impossibile connettersi: %1$s</string>
+    <string name="proxy_test_ok">Connesso.</string>
+    <string name="proxy_testing">Verifica in corso...</string>
+    <string name="proxy_unavailable">Impossibile raggiungere il proxy.</string>
+    <string name="proxy_username">Nome utente (facoltativo)</string>
+    <string name="source_proxy">Proxy</string>
+    <string name="source_proxy_custom">Proxy personalizzato</string>
+    <string name="source_proxy_custom_detail">Usa un proxy diverso solo per questa fonte.</string>
+    <string name="source_proxy_direct">Connessione diretta</string>
+    <string name="source_proxy_direct_detail">Connettiti sempre senza proxy, anche quando ne è attivo uno.</string>
+    <string name="source_proxy_edit">Impostazioni proxy</string>
+    <string name="source_proxy_inherit">Usa il proxy dell\'app</string>
+    <string name="source_proxy_inherit_detail">Segui l\'impostazione Rete dell\'intera app.</string>
+    <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
+    <string name="source_proxy_summary_direct">Connessione diretta</string>
+    <string name="source_proxy_summary_inherit">Uso del proxy dell\'app</string>
+    <string name="source_proxy_test">Verifica il proxy di questa fonte</string>
+    <string name="auto_play_on_bluetooth_connection">Riproduzione automatica alla connessione Bluetooth</string>
+    <string name="auto_play_on_bluetooth_connection_subtitle">Riprende la riproduzione quando si collegano cuffie o un altoparlante Bluetooth, a meno che tu non l\'abbia messa in pausa</string>
+    <string name="disable_artist_video">Disattiva il video in loop dell\'artista</string>
+    <string name="disable_artist_video_subtitle">Mostra una foto fissa al posto del video in loop nelle pagine degli artisti e nelle scelte top della Home</string>
+    <string name="keep_screen_on">Mantieni lo schermo acceso</string>
+    <string name="keep_screen_on_subtitle">Mantiene lo schermo acceso mentre In riproduzione è aperto; il timeout del dispositivo resta invariato</string>
+    <string name="connect_track_not_portable">Questo brano non può essere riprodotto su %1$s</string>
+    <string name="connect_now_playing_here">In riproduzione qui, da %1$s</string>
+    <string name="connect_pair_title">Associare con %1$s?</string>
+    <string name="connect_pair_body">Controlla che anche %1$s mostri questo codice. I dispositivi associati sulla tua rete possono controllare la riproduzione e copiare i componenti aggiuntivi.</string>
+    <string name="connect_pair_accept">Associa</string>
+    <string name="connect_pair_decline">Non ora</string>
+    <string name="connect_playing_on">In riproduzione su %1$s</string>
+    <string name="connect_to_pc">Connetti al PC</string>
+    <string name="connect_subtitle">Riproduci su BitChord per desktop tramite Wi-Fi, hotspot o USB</string>
+    <string name="connect_off">Disattivato</string>
+    <string name="connect_connected_to">Connesso a %1$s</string>
+    <string name="connect_paired_count">%1$d associati</string>
+    <string name="connect_visible">Visibile al tuo PC</string>
+    <string name="connect_visible_subtitle">Consente a BitChord su un PC di questa rete di trovare questo telefono. Solo i PC associati possono controllarlo.</string>
+    <string name="connect_this_phone">Nome</string>
+    <string name="connect_your_pcs">I tuoi PC</string>
+    <string name="connect_no_pcs">Nessun PC associato</string>
+    <string name="connect_how_to_pair">Sul PC apri BitChord → Devices → Pair a phone, poi accetta il codice qui.</string>
+    <string name="connect_peer_connected">Connesso</string>
+    <string name="connect_peer_playing">In riproduzione: %1$s</string>
+    <string name="connect_peer_away">Non su questa rete</string>
+    <string name="connect_forget">Dimentica</string>
+    <string name="connect_addons_on">Componenti aggiuntivi su %1$s</string>
+    <string name="connect_addon_add">Aggiungi</string>
+    <string name="connect_addon_added_short">Aggiunto</string>
+    <string name="connect_addon_added">%1$s aggiunto</string>
+    <string name="connect_addon_already">%1$s è già presente</string>
+    <string name="connect_addon_failed">Impossibile aggiungere %1$s</string>
+    <string name="connect_footer">Funziona sulla stessa rete Wi-Fi o Ethernet, sull’hotspot di questo telefono e tramite tethering USB. Un PC associato si riconnette da solo, anche dopo un riavvio o un cambio di indirizzo IP.</string>
+    <string name="connect_download_pc">Scarica BitChord per PC</string>
+    <string name="connect_download_pc_subtitle">L’app desktop, gratis su GitHub</string>
+    <string name="account">Account</string>
+    <string name="settings_categories">Categories</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode_subtitle">Show power-user controls for downloads, silent updates, audio output and tuning</string>
+    <string name="advanced_mode_footer">Keep this off for a simpler Settings layout. Your saved advanced preferences stay active either way.</string>
+    <string name="concurrent_downloads">Concurrent downloads</string>
+    <string name="concurrent_downloads_subtitle">Tracks fetched at the same time (higher values use more bandwidth and may trigger rate limits)</string>
+    <string name="update_install_method">Update install method</string>
+    <string name="update_install_method_package">Installer</string>
+    <string name="update_install_method_shizuku">Shizuku</string>
+    <string name="update_install_method_root">Root</string>
+    <string name="update_install_method_package_desc">Uses the standard Android package installer prompt</string>
+    <string name="update_install_method_shizuku_desc">Installs updates silently via Shizuku (falls back to installer if unavailable)</string>
+    <string name="update_install_method_root_desc">Installs updates silently via su (falls back to installer if unavailable)</string>
+    <string name="shizuku_status_ready">Shizuku running and authorized</string>
+    <string name="shizuku_status_needs_permission">Shizuku running. Permission will be requested on install.</string>
+    <string name="shizuku_status_unavailable">Shizuku is not running</string>
+    <string name="top_picks_style">Top Picks carousel style</string>
+    <string name="top_picks_style_default">Default</string>
+    <string name="top_picks_style_edge_blur">Edge Blur</string>
+    <string name="top_picks_style_cylinder">Cylinder</string>
+    <string name="top_picks_style_default_desc">Classic horizontal shelf of tall portrait cards</string>
+    <string name="top_picks_style_edge_blur_desc">Endless sliding row with liquid edge blur, flare and rainbow smear</string>
+    <string name="top_picks_style_cylinder_desc">Interactive 3D spinning drum with front-card spotlight and counter</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_subtitle">Change your display name and profile picture shown across Ethereal.</string>
+    <string name="change_photo">Change photo</string>
+    <string name="reset_photo">Use account photo</string>
+    <string name="display_name">Display name</string>
+    <string name="display_name_hint">Your name</string>
+    <string name="save_changes">Save changes</string>
+    <string name="reset_profile_to_default">Reset to Google profile</string>
 </resources>

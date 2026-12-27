@@ -287,4 +287,36 @@
     <string name="queue_download">다운로드</string>
     <string name="queue_selection_remove">제거</string>
     <string name="queue_add_all_to_playlist">모두 재생목록에 추가</string>
+    <string name="automix_stopped_karaoke">Automix: 노래방이 켜져 있는 동안 일시중지됨</string>
+    <string name="automix_waiting_cool">Automix: 휴대전화가 식기를 기다리는 중</string>
+    <string name="watch_output">워치</string>
+    <string name="watch_output_subtitle">워치의 스피커 또는 헤드폰에서 재생</string>
+    <string name="karaoke_start">따라 부르기: 보컬 줄이기</string>
+    <string name="karaoke_stop">따라 부르기 중지</string>
+    <string name="karaoke_preparing">보컬 준비 중</string>
+    <string name="karaoke_not_on_output">이 출력에서는 노래방 기능이 오디오를 바꿀 수 없습니다</string>
+    <string name="karaoke_failed">노래방 기능이 이 곡을 읽지 못했습니다</string>
+    <string name="karaoke_stem_vocals">보컬</string>
+    <string name="karaoke_stem_drums">드럼</string>
+    <string name="karaoke_stem_bass">베이스</string>
+    <string name="karaoke_stem_other">악기</string>
+    <string name="karaoke_device_too_slow">노래방 기능은 고성능 휴대전화가 필요합니다. 이 기기는 원활하게 실행할 만큼 빠르지 않습니다.</string>
+    <string name="speed_dial">스피드 다이얼</string>
+    <string name="best_part">베스트 파트</string>
+    <string name="best_part_description">베스트 파트로 건너뛰기</string>
+    <string name="automix_overview_unavailable">예정된 Automix 전환 없음</string>
+    <string name="home_chip_empty">지금은 여기에 아무것도 없어요.</string>
+    <string name="library_search_in">%1$s에서 검색</string>
+    <string name="library_search_no_matches">\'%1$s\'에 대한 결과 없음</string>
+    <string name="library_search_no_matches_hint">다른 철자나 키워드로 다시 검색해 보세요.</string>
+    <string name="library_view_list">목록 보기</string>
+    <string name="library_view_grid">격자 보기</string>
+    <string name="library_sort_recents">최근 항목</string>
+    <string name="library_sort_alphabetical">가나다순</string>
+    <string name="library_sort_alphabetical_desc">가나다 역순</string>
+    <string name="library_kind_playlist">플레이리스트</string>
+    <string name="library_kind_album">앨범</string>
+    <plurals name="library_item_count">
+        <item quantity="other">%1$d개 항목</item>
+    </plurals>
 </resources>

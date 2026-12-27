@@ -32,8 +32,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import com.music.etherealv2.ui.components.RoundedHorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -59,10 +59,8 @@ import com.music.etherealv2.ui.components.MessageState
 import com.music.etherealv2.ui.components.PAGE_GUTTER
 import com.music.etherealv2.ui.components.PullToRefresh
 import com.music.etherealv2.ui.components.SHELF_CARD_WIDTH
-import com.music.etherealv2.ui.components.TopBarPageTitle
 import com.music.etherealv2.ui.components.libraryGrid
 import com.music.etherealv2.ui.components.librarySkeleton
-import com.music.etherealv2.ui.components.liftIntoTopBar
 
 /**
  * The signed-in library: the saved collections, as shelves of cards.
@@ -132,13 +130,25 @@ fun LibraryScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding.liftIntoTopBar(enabled = showTitle),
+            contentPadding = contentPadding,
         ) {
             if (showTitle) {
                 item {
-                    TopBarPageTitle(
+                    Text(
                         text = stringResource(Res.string.library),
-                        trailingReserve = 128.dp,
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                    )
+                }
+            }
+            if (signedIn && state is UiState.Success) {
+                item(key = "chips") {
+                    LibraryFilterChips(
+                        shelves = state.data.shelves,
+                        onOpen = { shelf ->
+                            onShowAll(if (shelf.title == PLAYLISTS) shelf.pinnedFirst(pinnedPlaylists) else shelf)
+                        },
                     )
                 }
             }
@@ -286,9 +296,10 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 )
             }
             if (index < links.lastIndex) {
-                RoundedHorizontalDivider(
-                    startIndent = PAGE_GUTTER,
-                    endIndent = PAGE_GUTTER,
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outline,
                 )
             }
         }
@@ -427,6 +438,8 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    /** Changes the sort from the page's own sort control, on the Playlists and Albums pages. */
+    onSortChange: ((LibrarySort) -> Unit)? = null,
 ) {
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
@@ -438,6 +451,21 @@ fun LibraryGridPage(
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
+    if (usesSpotifyStylePage(shelf)) {
+        SpotifyStyleLibraryPage(
+            shelf = sortedShelf,
+            gridState = gridState,
+            pinnedPlaylists = pinnedPlaylists,
+            sort = librarySort,
+            onSortChange = onSortChange,
+            onItemClick = onItemClick,
+            onItemLongPress = onItemLongPress,
+            contentPadding = contentPadding,
+            modifier = modifier,
+            onNewPlaylist = onNewPlaylist,
+        )
+        return
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
