@@ -97,7 +97,6 @@ fun LockScreenNowPlaying(
     song: Song,
     isPlaying: Boolean,
     isLoading: Boolean,
-    position: PlaybackPosition,
     positionMs: () -> Long,
     durationMs: Long,
     liked: Boolean,
@@ -111,51 +110,30 @@ fun LockScreenNowPlaying(
     /** The lyrics are up over the blurred screen above the controls. */
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
-    lyricsLines: List<LyricLine>? = null,
-    lyricsChecked: Boolean = true,
     /** The sideways skip, whose slide the credits follow; see [lockScreenTrackSwipe]. */
     swipe: LockScreenTrackSwipe,
     modifier: Modifier = Modifier,
 ) {
-    val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
-    val hideLyricsPreview by PlayerSettings.hideLyricsPreview.collectAsStateWithLifecycle()
-    val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
-    val offsetState = rememberUpdatedState(lyricsOffsetMs)
-    val lyricsPlayhead = remember(position) { LyricPlayhead(position, offsetState) }
-    val loadingLines = stringArrayResource(Res.array.lyrics_loading_lines)
-    val loadingText = remember(song.videoId) { loadingLines.random() }
-
     CompositionLocalProvider(LocalPlayerChrome provides true) {
         Column(modifier.fillMaxWidth()) {
-            SlidingSongInfo(
-                song = song,
-                transition = swipe.transition,
-                modifier = Modifier.fillMaxWidth().additiveChrome(true),
-            ) { infoSong -> LockCredits(infoSong) }
-            if (!lyricsOpen && syncedLyricsEnabled && !hideLyricsPreview) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 24.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    CurrentLyricStrip(
-                        lines = lyricsLines.orEmpty(),
-                        trackKey = song.videoId,
-                        playhead = lyricsPlayhead,
-                        isPlaying = isPlaying && position.advancing,
-                        durationMs = durationMs,
-                        lyricsUnavailable = lyricsChecked && lyricsLines.isNullOrEmpty(),
-                        loadingText = loadingText,
-                        onClick = onToggleLyrics,
-                    )
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !lyricsOpen,
+                enter = androidx.compose.animation.fadeIn(tween(240, delayMillis = 100)) +
+                    androidx.compose.animation.expandVertically(tween(300, easing = FastOutSlowInEasing)),
+                exit = androidx.compose.animation.fadeOut(tween(160)) +
+                    androidx.compose.animation.shrinkVertically(tween(260, easing = FastOutSlowInEasing)),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    SlidingSongInfo(
+                        song = song,
+                        transition = swipe.transition,
+                        modifier = Modifier.fillMaxWidth().additiveChrome(true),
+                    ) { infoSong -> LockCredits(infoSong) }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(6.dp))
-            } else {
-                Spacer(Modifier.height(10.dp))
             }
             LockScrubber(positionMs = positionMs, durationMs = durationMs, onSeek = onSeek)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             LockTransport(
                 trackKey = song.videoId,
                 isPlaying = isPlaying,
@@ -171,6 +149,50 @@ fun LockScreenNowPlaying(
                 onToggleLyrics = onToggleLyrics,
             )
         }
+    }
+}
+
+/** Compact left-aligned title and artist beside the lifted cover when lyrics are open. */
+@Composable
+fun LockScreenCompactCredits(
+    song: Song,
+    swipe: LockScreenTrackSwipe,
+    modifier: Modifier = Modifier,
+) {
+    CompositionLocalProvider(LocalPlayerChrome provides true) {
+        SlidingSongInfo(
+            song = song,
+            transition = swipe.transition,
+            modifier = modifier.fillMaxWidth().additiveChrome(true),
+        ) { infoSong -> LockCompactCreditsContent(infoSong) }
+    }
+}
+
+@Composable
+private fun LockCompactCreditsContent(song: Song) {
+    var titleOverflowing by remember(song.videoId) { mutableStateOf(false) }
+    val artistColor = chromeWhite(0.55f)
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        MarqueeText(
+            text = song.title,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = LOCK_CREDIT_SIZE),
+            color = Color.White,
+            leading = if (song.isExplicit == true) {
+                { ExplicitBadge(color = artistColor) }
+            } else {
+                null
+            },
+            onOverflowChange = { titleOverflowing = it },
+        )
+        MarqueeText(
+            text = song.artist,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W500, fontSize = LOCK_CREDIT_SIZE),
+            color = artistColor,
+            startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
+        )
     }
 }
 
@@ -236,8 +258,8 @@ private fun LockScrubber(positionMs: () -> Long, durationMs: Long, onSeek: (Long
                 scrub?.takeIf { duration > 0 }?.let { onSeek((it * duration).toLong()) }
                 scrub = null
             },
-            idleHeight = 6.dp,
-            activeHeight = 11.dp,
+            idleHeight = 7.dp,
+            activeHeight = 12.dp,
             vibrant = ink != null,
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
@@ -344,6 +366,7 @@ private fun LockTransport(
             contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
             onClick = onToggleLyrics,
             highlighted = lyricsOpen,
+            iconSize = 26.dp,
             vibrant = true,
         )
     }
@@ -555,7 +578,7 @@ private fun LockLikeGlyph(
     val ink = brightRowInk()
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .pressScale(interaction)
             .clip(CircleShape)
             .clickable(
@@ -572,7 +595,7 @@ private fun LockLikeGlyph(
             contentDescription = contentDescription,
             tint = ink,
             modifier = Modifier
-                .size(25.dp)
+                .size(28.dp)
                 .brightRowChrome(true)
                 .graphicsLayer {
                     val s = heartScale.value
@@ -584,6 +607,6 @@ private fun LockLikeGlyph(
     }
 }
 
-private val LOCK_SKIP_SIZE = 37.dp
-private val LOCK_PLAY_SIZE = 52.dp
-private val LOCK_TOUCH_SIZE = 56.dp
+private val LOCK_SKIP_SIZE = 44.dp
+private val LOCK_PLAY_SIZE = 62.dp
+private val LOCK_TOUCH_SIZE = 66.dp

@@ -432,13 +432,14 @@ private fun LockScreenSleeve(
         animationSpec = tween(420, easing = FastOutSlowInEasing),
         label = "lockLyricsCollapse",
     )
-    val compactCoverSize = 64.dp
+    val compactCoverSize = 56.dp
     val compactCoverTop = statusTop + 12.dp
+    val compactCoverStart = 24.dp
     val animatedArtWidth = androidx.compose.ui.unit.lerp(width, compactCoverSize, lyricsCollapse)
     val animatedArtHeight = androidx.compose.ui.unit.lerp(stillHeight, compactCoverSize, lyricsCollapse)
     val animatedArtTop = androidx.compose.ui.unit.lerp(stillTop, compactCoverTop, lyricsCollapse)
-    val animatedArtStart = androidx.compose.ui.unit.lerp(0.dp, (width - compactCoverSize) / 2f, lyricsCollapse)
-    val animatedArtCorner = androidx.compose.ui.unit.lerp(0.dp, 12.dp, lyricsCollapse)
+    val animatedArtStart = androidx.compose.ui.unit.lerp(0.dp, compactCoverStart, lyricsCollapse)
+    val animatedArtCorner = androidx.compose.ui.unit.lerp(0.dp, 10.dp, lyricsCollapse)
     val effectiveStillAlpha = maxOf(stillAlpha, lyricsCollapse)
     val clipLyricsFade = (1f - 2f * lyricsCollapse).coerceIn(0f, 1f)
 
@@ -737,6 +738,19 @@ private fun LockScreenChrome(
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
+                    enter = fadeIn(tween(260, delayMillis = 120)),
+                    exit = fadeOut(tween(160)),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 94.dp, end = 24.dp, top = statusTop + 14.dp),
+                ) {
+                    com.music.etherealv2.ui.player.LockScreenCompactCredits(
+                        song = song,
+                        swipe = swipe,
+                    )
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = lyricsOpen,
                     enter = fadeIn(tween(300, delayMillis = 140)) +
                         androidx.compose.animation.slideInVertically(tween(360, delayMillis = 80, easing = FastOutSlowInEasing)) { it / 14 },
                     exit = fadeOut(tween(180)) +
@@ -754,7 +768,7 @@ private fun LockScreenChrome(
                         focusTop = 56.dp,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = statusTop + 84.dp)
+                            .padding(top = statusTop + 76.dp)
                             // Lines dissolve under the compact cover and into the controls.
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
@@ -790,14 +804,11 @@ private fun LockScreenChrome(
                 controller = controller,
                 isPlaying = isPlaying,
                 isLoading = isLoading,
-                position = position,
                 positionMs = { position.positionMs },
                 durationMs = durationMs,
                 hasNext = hasNext,
                 lyricsOpen = lyricsOpen,
                 onToggleLyrics = onToggleLyrics,
-                lyricsLines = lyrics.lines,
-                lyricsChecked = lyrics.checked,
                 swipe = swipe,
                 modifier = Modifier
                     .padding(horizontal = 13.dp)
@@ -1029,14 +1040,11 @@ private fun MediaCard(
     controller: MediaController?,
     isPlaying: Boolean,
     isLoading: Boolean,
-    position: PlaybackPosition,
     positionMs: () -> Long,
     durationMs: Long,
     hasNext: Boolean,
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
-    lyricsLines: List<LyricLine>?,
-    lyricsChecked: Boolean,
     swipe: LockScreenTrackSwipe,
     modifier: Modifier = Modifier,
 ) {
@@ -1052,7 +1060,6 @@ private fun MediaCard(
         song = song,
         isPlaying = isPlaying,
         isLoading = isLoading,
-        position = position,
         positionMs = positionMs,
         durationMs = durationMs,
         liked = liked,
@@ -1078,8 +1085,6 @@ private fun MediaCard(
         onSeek = { controller?.seekTo(it) },
         lyricsOpen = lyricsOpen,
         onToggleLyrics = onToggleLyrics,
-        lyricsLines = lyricsLines,
-        lyricsChecked = lyricsChecked,
         swipe = swipe,
         modifier = modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 6.dp),
     )
