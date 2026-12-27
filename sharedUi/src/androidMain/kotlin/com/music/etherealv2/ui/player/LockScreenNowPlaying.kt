@@ -4,6 +4,13 @@ import com.music.etherealv2.data.canvas.CanvasArtwork
 import com.music.etherealv2.data.model.artworkAt
 import coil3.request.ImageRequest
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +18,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import com.music.etherealv2.ui.haptics.rememberHaptics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,6 +60,7 @@ import com.music.etherealv2.data.lyrics.LyricLine
 import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.playback.PlaybackPosition
 import com.music.etherealv2.sharedui.resources.close_lyrics
+import com.music.etherealv2.sharedui.resources.lyrics_loading_lines
 import com.music.etherealv2.sharedui.resources.open_lyrics
 import com.music.etherealv2.sharedui.resources.Res
 import com.music.etherealv2.sharedui.resources.ic_player_next
@@ -58,9 +74,11 @@ import com.music.etherealv2.sharedui.resources.remove_from_liked
 import com.music.etherealv2.sharedui.resources.widget_next
 import com.music.etherealv2.sharedui.resources.widget_previous
 import com.music.etherealv2.ui.components.ExplicitBadge
+import com.music.etherealv2.ui.components.pressScale
 import com.music.etherealv2.ui.icons.EtherealIcons
 import com.music.etherealv2.ui.haptics.Haptic
 import java.util.Locale
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -79,6 +97,7 @@ fun LockScreenNowPlaying(
     song: Song,
     isPlaying: Boolean,
     isLoading: Boolean,
+    position: PlaybackPosition,
     positionMs: () -> Long,
     durationMs: Long,
     liked: Boolean,
@@ -89,13 +108,23 @@ fun LockScreenNowPlaying(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
-    /** The lyrics are up over the blurred screen above the card. */
+    /** The lyrics are up over the blurred screen above the controls. */
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
+    lyricsLines: List<LyricLine>? = null,
+    lyricsChecked: Boolean = true,
     /** The sideways skip, whose slide the credits follow; see [lockScreenTrackSwipe]. */
     swipe: LockScreenTrackSwipe,
     modifier: Modifier = Modifier,
 ) {
+    val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
+    val hideLyricsPreview by PlayerSettings.hideLyricsPreview.collectAsStateWithLifecycle()
+    val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val offsetState = rememberUpdatedState(lyricsOffsetMs)
+    val lyricsPlayhead = remember(position) { LyricPlayhead(position, offsetState) }
+    val loadingLines = stringArrayResource(Res.array.lyrics_loading_lines)
+    val loadingText = remember(song.videoId) { loadingLines.random() }
+
     CompositionLocalProvider(LocalPlayerChrome provides true) {
         Column(modifier.fillMaxWidth()) {
             SlidingSongInfo(
@@ -103,10 +132,32 @@ fun LockScreenNowPlaying(
                 transition = swipe.transition,
                 modifier = Modifier.fillMaxWidth().additiveChrome(true),
             ) { infoSong -> LockCredits(infoSong) }
-            Spacer(Modifier.height(10.dp))
+            if (!lyricsOpen && syncedLyricsEnabled && !hideLyricsPreview) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 24.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    CurrentLyricStrip(
+                        lines = lyricsLines.orEmpty(),
+                        trackKey = song.videoId,
+                        playhead = lyricsPlayhead,
+                        isPlaying = isPlaying && position.advancing,
+                        durationMs = durationMs,
+                        lyricsUnavailable = lyricsChecked && lyricsLines.isNullOrEmpty(),
+                        loadingText = loadingText,
+                        onClick = onToggleLyrics,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+            } else {
+                Spacer(Modifier.height(10.dp))
+            }
             LockScrubber(positionMs = positionMs, durationMs = durationMs, onSeek = onSeek)
             Spacer(Modifier.height(4.dp))
             LockTransport(
+                trackKey = song.videoId,
                 isPlaying = isPlaying,
                 isLoading = isLoading,
                 liked = liked,
@@ -210,6 +261,7 @@ private fun lockTime(ms: Long): String {
 /** Star, previous, play/pause, next and output — the main player's glyphs, card-sized. */
 @Composable
 private fun LockTransport(
+    trackKey: String,
     isPlaying: Boolean,
     isLoading: Boolean,
     liked: Boolean,
@@ -238,14 +290,12 @@ private fun LockTransport(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canLike) {
-            // Dodged into the cover as the lyrics glyph is, outlined or filled.
-            BottomGlyph(
-                icon = if (liked) EtherealIcons.StarFilled else EtherealIcons.Star,
+            LockLikeGlyph(
+                liked = liked,
+                trackKey = trackKey,
+                reduceAnimation = reduceAnimation,
                 contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
                 onClick = onToggleLike,
-                haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
-                iconSize = 25.dp,
-                vibrant = true,
             )
         } else {
             Spacer(Modifier.size(34.dp))
@@ -434,6 +484,106 @@ fun LockScreenLyrics(
  * are also drawn a little flatter than wide, which a play glyph at their size
  * would never make up for.
  */
+private val LockLikeBloomEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+@Composable
+private fun LockLikeGlyph(
+    liked: Boolean,
+    trackKey: String,
+    reduceAnimation: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    var lastTrackKey by remember { mutableStateOf(trackKey) }
+    var lastLiked by remember { mutableStateOf(liked) }
+    val heartScale = remember { Animatable(1f) }
+    val heartRotation = remember { Animatable(0f) }
+
+    LaunchedEffect(liked, trackKey) {
+        if (lastTrackKey != trackKey) {
+            lastTrackKey = trackKey
+            lastLiked = liked
+            heartScale.snapTo(1f)
+            heartRotation.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (lastLiked == liked) return@LaunchedEffect
+        lastLiked = liked
+        if (reduceAnimation) {
+            heartScale.snapTo(1f)
+            heartRotation.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (liked) {
+            launch {
+                heartRotation.animateTo(-8f, tween(75, easing = LockLikeBloomEasing))
+                heartRotation.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.52f,
+                        stiffness = 420f,
+                        visibilityThreshold = 0.1f,
+                    ),
+                )
+            }
+            heartScale.animateTo(0.80f, tween(50, easing = FastOutSlowInEasing))
+            heartScale.animateTo(1.24f, tween(120, easing = LockLikeBloomEasing))
+            heartScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.50f,
+                    stiffness = 460f,
+                    visibilityThreshold = 0.002f,
+                ),
+            )
+        } else {
+            heartRotation.snapTo(0f)
+            heartScale.animateTo(0.82f, tween(55, easing = FastOutSlowInEasing))
+            heartScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = 520f,
+                    visibilityThreshold = 0.002f,
+                ),
+            )
+        }
+    }
+
+    val ink = brightRowInk()
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .pressScale(interaction)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (liked) EtherealIcons.HeartFilled else EtherealIcons.Heart,
+            contentDescription = contentDescription,
+            tint = ink,
+            modifier = Modifier
+                .size(25.dp)
+                .brightRowChrome(true)
+                .graphicsLayer {
+                    val s = heartScale.value
+                    scaleX = s
+                    scaleY = s
+                    rotationZ = heartRotation.value
+                },
+        )
+    }
+}
+
 private val LOCK_SKIP_SIZE = 37.dp
 private val LOCK_PLAY_SIZE = 52.dp
 private val LOCK_TOUCH_SIZE = 56.dp
