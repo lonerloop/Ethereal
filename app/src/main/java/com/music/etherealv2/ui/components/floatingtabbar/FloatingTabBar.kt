@@ -42,6 +42,8 @@
 
 package com.music.etherealv2.ui.components.floatingtabbar
 
+import com.music.etherealv2.ui.components.GlassMotion
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -291,6 +293,7 @@ class FloatingTabBarScrollConnection(
     }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (available.y != 0f) GlassMotion.scroll.moved()
         // If behavior is Never, don't change state
         if (inlineBehavior == FloatingTabBarInlineBehavior.Never) {
             return Offset.Zero

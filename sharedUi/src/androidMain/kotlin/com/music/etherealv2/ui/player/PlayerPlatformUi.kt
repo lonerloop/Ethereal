@@ -25,6 +25,8 @@ internal val renderEffectBlurSupported: Boolean
 /** Playback-synced marquee for the Android player lyrics strip. */
 internal val supportsLyricStripMarquee: Boolean = true
 
+internal fun posterPlatformTextStyle(): androidx.compose.ui.text.PlatformTextStyle? = null
+
 @Composable
 internal fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current

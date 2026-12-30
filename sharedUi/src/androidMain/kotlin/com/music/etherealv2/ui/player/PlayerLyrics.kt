@@ -38,7 +38,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -454,7 +458,7 @@ private const val SCROLL_LEAD_MAX_MS = 500L
  * line handing over reads as a single movement rather than four that happen to
  * start together.
  */
-private val LYRIC_EASING = CubicBezierEasing(0.41f, 0f, 0.12f, 0.99f)
+internal val LYRIC_EASING = CubicBezierEasing(0.41f, 0f, 0.12f, 0.99f)
 private const val LYRIC_SETTLE_MS = 400
 
 /**
@@ -590,6 +594,258 @@ internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
 
 internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
     (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
+
+@Immutable
+data class LyricsSubTrack(
+    val lines: List<LyricLine>,
+    val alpha: Float,
+    val isRomanization: Boolean,
+)
+
+@Composable
+internal fun PosterPlainLyricsPreview(
+    lines: List<LyricLine>,
+    trackKey: String,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+    durationMs: Long,
+    lyricsUnavailable: Boolean,
+    loadingText: String,
+    onClick: () -> Unit,
+    landscape: Boolean = false,
+) {
+    val nonGap = remember(lines) { lines.filterNot { it.isGap || it.text.isBlank() } }
+    val isSynced = remember(nonGap) { nonGap.any { it.timeMs > 0L } }
+    if (nonGap.isEmpty() || !isSynced) {
+        if (nonGap.isEmpty()) {
+            CurrentLyricStrip(
+                lines = lines,
+                trackKey = trackKey,
+                playhead = playhead,
+                isPlaying = isPlaying,
+                durationMs = durationMs,
+                lyricsUnavailable = lyricsUnavailable,
+                loadingText = loadingText,
+                onClick = onClick,
+            )
+            return
+        }
+        val previewLines = remember(nonGap, landscape) { nonGap.take(if (landscape) 5 else 4) }
+        val accent = LocalPlayerAccent.current
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 10.dp else 8.dp),
+        ) {
+            previewLines.forEachIndexed { idx, line ->
+                Text(
+                    text = line.text,
+                    color = accent.copy(alpha = if (idx == 0) 0.90f else (0.58f - idx * 0.08f).coerceAtLeast(0.28f)),
+                    style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                    fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        return
+    }
+    val activeIdx by remember(nonGap, playhead) {
+        derivedStateOf { nonGap.indexOfLast { it.timeMs <= playhead.positionMs } }
+    }
+    val anchor = activeIdx.coerceAtLeast(0)
+    val accent = LocalPlayerAccent.current
+    val rtl = isRtl(nonGap[anchor].text)
+    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 2.dp),
+        ) {
+            val boundedHeight = maxHeight != androidx.compose.ui.unit.Dp.Infinity
+            val compact = boundedHeight && maxHeight < 110.dp
+            val maxCount = when {
+                !boundedHeight -> if (landscape) 4 else 4
+                maxHeight < 92.dp -> 2
+                maxHeight < 148.dp -> 3
+                maxHeight < 210.dp -> 4
+                else -> 5
+            }
+            val startIdx = if (activeIdx > 0 && maxCount >= 3) anchor - 1 else anchor
+            val endIdx = (startIdx + maxCount).coerceAtMost(nonGap.size)
+            val lineStyle = if (landscape && !compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
+            val spacing = if (compact) 4.dp else if (landscape) 10.dp else 8.dp
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                for (i in startIdx until endIdx) {
+                    val isCurrent = i == activeIdx
+                    val alpha = when {
+                        isCurrent -> 0.96f
+                        activeIdx < 0 -> when (i - startIdx) {
+                            0 -> 0.56f
+                            1 -> 0.40f
+                            else -> 0.28f
+                        }
+                        i < activeIdx -> 0.34f
+                        else -> when (i - activeIdx) {
+                            1 -> 0.56f
+                            2 -> 0.40f
+                            else -> 0.28f
+                        }
+                    }
+                    Text(
+                        text = nonGap[i].text,
+                        color = accent.copy(alpha = alpha),
+                        style = lineStyle,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = if (isCurrent && !compact) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun posterMaxBaseSp(widthDp: Float, heightDp: Float, @Suppress("UNUSED_PARAMETER") landscape: Boolean): Float {
+    val minBaseSp = if (heightDp < 100f) 14f else 22f
+    val widthCeiling = widthDp * 0.34f
+    val heightCeiling = heightDp * 0.68f
+    return minOf(widthCeiling, heightCeiling).coerceIn(minBaseSp, 116f)
+}
+
+@Composable
+internal fun PosterLyricSpotlight(
+    lines: List<LyricLine>,
+    title: String,
+    trackKey: String,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+    onOpenLyrics: () -> Unit,
+    subTracks: List<LyricsSubTrack> = emptyList(),
+    titleTargetCoords: (() -> androidx.compose.ui.layout.LayoutCoordinates?)? = null,
+    landscape: Boolean = false,
+    clickable: Boolean = true,
+) {
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
+    val entries = remember(lines, subTracks) {
+        posterPrepareLines(lines, subTracks)
+    }
+    val timed = remember(entries) {
+        entries.any { it.line.timeMs > 0L || it.line.isWordSynced || it.line.sungUntilMs != null }
+    }
+    val hasLyrics = entries.isNotEmpty()
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+
+    val found = remember(trackKey) { Animatable(if (hasLyrics) 1f else 0f) }
+    LaunchedEffect(hasLyrics, reduceMotion) {
+        if (reduceMotion) {
+            found.snapTo(if (hasLyrics) 1f else 0f)
+        } else {
+            found.animateTo(
+                if (hasLyrics) 1f else 0f,
+                tween(820, easing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)),
+            )
+        }
+    }
+    val titleShown by remember { derivedStateOf { found.value < 0.999f } }
+    val fontFamily = MaterialTheme.typography.headlineLarge.fontFamily
+    val ink = lerp(LocalPlayerAccent.current, Color.White, 0.66f)
+    var boxCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .onGloballyPositioned { boxCoords = it }
+            .then(
+                if (clickable) {
+                    Modifier.clickable(onClickLabel = stringResource(Res.string.open_lyrics), onClick = onOpenLyrics)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(top = 4.dp, bottom = 8.dp),
+        contentAlignment = Alignment.TopStart,
+    ) {
+        val stageHeight = maxHeight
+        if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) return@BoxWithConstraints
+        val baseSize = posterMaxBaseSp(maxWidth.value, maxHeight.value, landscape).sp
+
+        if (hasLyrics) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val f = found.value
+                        if (f < 0.999f) alpha = ((f - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                    },
+            ) {
+                if (timed) {
+                    PosterExpressiveLyrics(
+                        entries = entries,
+                        clock = clock,
+                        color = ink,
+                        fontFamily = fontFamily,
+                        baseSize = baseSize,
+                        reduceMotion = reduceMotion,
+                        reduceBlur = reduceBlur,
+                        verticalCenter = true,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    PosterExpressiveTitle(
+                        text = entries.first().line.text,
+                        baseSize = baseSize,
+                        color = ink,
+                        fontFamily = fontFamily,
+                        reduceMotion = reduceMotion,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+
+        if (titleShown) {
+            val targetTitleSizeSp = MaterialTheme.typography.headlineSmall.fontSize.value
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val f = found.value
+                        val from = boxCoords?.takeIf { it.isAttached }
+                        val to = titleTargetCoords?.invoke()?.takeIf { it.isAttached }
+                        if (from != null && to != null) {
+                            val delta = from.localPositionOf(to, Offset.Zero)
+                            translationX = delta.x * f
+                            translationY = delta.y * f
+                        } else {
+                            translationY = f * (stageHeight.toPx() - 24.dp.toPx()).coerceAtLeast(0f)
+                        }
+                        val targetScale = (targetTitleSizeSp / baseSize.value).coerceIn(0.22f, 1.35f)
+                        val s = 1f + (targetScale - 1f) * f
+                        scaleX = s
+                        scaleY = s
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        alpha = 1f - ((f - 0.6f) / 0.35f).coerceIn(0f, 1f)
+                    },
+            ) {
+                PosterExpressiveTitle(
+                    text = title,
+                    baseSize = baseSize,
+                    color = ink,
+                    fontFamily = fontFamily,
+                    reduceMotion = reduceMotion,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
 
 /**
  * The current lyric, one line, directly above the scrubber — or the line

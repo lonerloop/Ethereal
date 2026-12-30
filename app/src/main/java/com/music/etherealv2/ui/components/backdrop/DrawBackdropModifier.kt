@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -33,6 +34,8 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ObserverModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import kotlinx.coroutines.launch
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -51,6 +54,7 @@ import com.music.etherealv2.ui.components.backdrop.shadow.ShadowElement
 
 private val DefaultHighlight = { Highlight.Default }
 private val DefaultShadow = { Shadow.Default }
+private val NeverFrozen: () -> Boolean = { false }
 private val DefaultOnDrawBackdrop: DrawScope.(DrawScope.() -> Unit) -> Unit = { it() }
 
 fun Modifier.drawPlainBackdrop(
@@ -84,7 +88,8 @@ fun Modifier.drawPlainBackdrop(
                 onDrawBackdrop = onDrawBackdrop,
                 onDrawSurface = onDrawSurface,
                 onDrawFront = onDrawFront,
-                backdropScale = 1f
+                backdropScale = 1f,
+                frozen = NeverFrozen
             )
         )
 }
@@ -107,7 +112,8 @@ fun Modifier.drawBackdrop(
     // processes far fewer pixels. Pixel-sized effect parameters (blur radius, lens
     // refraction) must be pre-multiplied by the same factor by the caller; the blur
     // hides the upscaling. 1f keeps the original full resolution behavior.
-    backdropScale: Float = 1f
+    backdropScale: Float = 1f,
+    frozen: () -> Boolean = NeverFrozen
 ): Modifier {
     val shapeProvider = ShapeProvider(shape)
     return this
@@ -159,7 +165,8 @@ fun Modifier.drawBackdrop(
                 onDrawBackdrop = onDrawBackdrop,
                 onDrawSurface = onDrawSurface,
                 onDrawFront = onDrawFront,
-                backdropScale = backdropScale.coerceIn(0.05f, 1f)
+                backdropScale = backdropScale.coerceIn(0.05f, 1f),
+                frozen = frozen
             )
         )
 }
@@ -174,7 +181,8 @@ private class DrawBackdropElement(
     val onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
     val onDrawSurface: (DrawScope.() -> Unit)?,
     val onDrawFront: (DrawScope.() -> Unit)?,
-    val backdropScale: Float
+    val backdropScale: Float,
+    val frozen: () -> Boolean
 ) : ModifierNodeElement<DrawBackdropNode>() {
 
     override fun create(): DrawBackdropNode {
@@ -188,13 +196,19 @@ private class DrawBackdropElement(
             onDrawBackdrop = onDrawBackdrop,
             onDrawSurface = onDrawSurface,
             onDrawFront = onDrawFront,
-            backdropScale = backdropScale
+            backdropScale = backdropScale,
+            frozen = frozen
         )
     }
 
     override fun update(node: DrawBackdropNode) {
+        val shapeChanged = node.shapeProvider != shapeProvider
+        val effectsChanged = node.effects !== effects
+        val scaleChanged = node.backdropScale != backdropScale
+        val captureChanged = node.backdrop !== backdrop || shapeChanged || effectsChanged ||
+            scaleChanged || node.layerBlock !== layerBlock || node.onDrawBackdrop !== onDrawBackdrop
         node.backdrop = backdrop
-        node.shapeProvider = shapeProvider
+        if (shapeChanged) node.shapeProvider = shapeProvider
         node.effects = effects
         node.layerBlock = layerBlock
         if (node.exportedBackdrop != exportedBackdrop) {
@@ -206,7 +220,10 @@ private class DrawBackdropElement(
         node.onDrawSurface = onDrawSurface
         node.onDrawFront = onDrawFront
         node.backdropScale = backdropScale
-        node.invalidateDrawCache()
+        node.frozen = frozen
+        if (captureChanged) node.invalidateCapture()
+        if (effectsChanged || shapeChanged || scaleChanged) node.invalidateDrawCache()
+        else node.invalidateDraw()
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -236,6 +253,7 @@ private class DrawBackdropElement(
         if (onDrawSurface != other.onDrawSurface) return false
         if (onDrawFront != other.onDrawFront) return false
         if (backdropScale != other.backdropScale) return false
+        if (frozen != other.frozen) return false
 
         return true
     }
@@ -251,6 +269,7 @@ private class DrawBackdropElement(
         result = 31 * result + (onDrawSurface?.hashCode() ?: 0)
         result = 31 * result + (onDrawFront?.hashCode() ?: 0)
         result = 31 * result + backdropScale.hashCode()
+        result = 31 * result + frozen.hashCode()
         return result
     }
 }
@@ -265,7 +284,8 @@ private class DrawBackdropNode(
     var onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
     var onDrawSurface: (DrawScope.() -> Unit)?,
     var onDrawFront: (DrawScope.() -> Unit)?,
-    var backdropScale: Float
+    var backdropScale: Float,
+    var frozen: () -> Boolean
 ) : LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode, ObserverModifierNode, Modifier.Node() {
 
     private val effectScope =
@@ -275,6 +295,18 @@ private class DrawBackdropNode(
         }
 
     private var graphicsLayer: GraphicsLayer? = null
+    private var recordedSize: IntSize = IntSize.Zero
+    private var recordedWindowPosition: Offset? = null
+    private var thawJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleThawRedraw() {
+        if (thawJob?.isActive == true) return
+        thawJob = coroutineScope.launch {
+            while (frozen()) kotlinx.coroutines.delay(48L)
+            if (isAttached) invalidateDraw()
+        }
+    }
+
 
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
@@ -322,15 +354,23 @@ private class DrawBackdropNode(
             val padding = padding
             val scale = backdropScale
 
-            recordLayer(
-                this@DrawBackdropNode,
-                layer,
-                size = IntSize(
-                    ((size.width * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1),
-                    ((size.height * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1)
-                ),
-                block = recordBackdropBlock
+            val recordSize = IntSize(
+                ((size.width * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1),
+                ((size.height * scale).toInt() + padding.toInt() * 2).coerceAtLeast(1)
             )
+            // Keep the last capture during navigation. A first frame or a
+            // size change always records; the UI behind the glass stays live.
+            val hold = frozen()
+            val currentPosition = layoutCoordinates?.takeIf { it.isAttached }?.positionInWindow()
+            val geometryChanged = recordedSize != recordSize || recordedWindowPosition != currentPosition
+            if (!hold || geometryChanged) {
+                recordLayer(this@DrawBackdropNode, layer, size = recordSize, block = recordBackdropBlock)
+                recordedSize = recordSize
+                recordedWindowPosition = currentPosition
+            } else {
+                // No observable state reads: poll once and redraw after thaw.
+                scheduleThawRedraw()
+            }
 
             layer.topLeft =
                 if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt())
@@ -407,6 +447,11 @@ private class DrawBackdropNode(
         invalidateDrawCache()
     }
 
+    fun invalidateCapture() {
+        recordedSize = IntSize.Zero
+        invalidateDraw()
+    }
+
     fun invalidateDrawCache() {
         observeEffects()
     }
@@ -437,6 +482,10 @@ private class DrawBackdropNode(
             graphicsLayer = null
         }
 
+        thawJob?.cancel()
+        thawJob = null
+        recordedSize = IntSize.Zero
+        recordedWindowPosition = null
         effectScope.reset()
         layoutCoordinates = null
         exportedBackdrop?.layerCoordinates = null

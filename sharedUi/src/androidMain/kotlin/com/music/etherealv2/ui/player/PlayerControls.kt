@@ -315,7 +315,7 @@ internal fun PlayerScrubber(
  * no glow: over artwork, a white haze reads as grey fog rather than light.
  */
 @Composable
-private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
+internal fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.mixing),
         modifier = modifier
@@ -2241,7 +2241,7 @@ internal fun Modifier.bleedHorizontally(gutter: Dp): Modifier = layout { measura
     }
 }
 
-private fun formatTime(ms: Long): String {
+internal fun formatTime(ms: Long): String {
     if (ms <= 0) return "0:00"
     val minutes = TimeUnit.MILLISECONDS.toMinutes(ms)
     val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % 60

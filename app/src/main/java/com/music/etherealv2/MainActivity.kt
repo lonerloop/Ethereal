@@ -19,8 +19,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -283,6 +287,7 @@ import com.music.etherealv2.ui.components.GlassNavBar
 import com.music.etherealv2.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.etherealv2.ui.components.FrostedTopBar
 import com.music.etherealv2.ui.components.LastfmLoginAlert
+import com.music.etherealv2.ui.components.GlassMotion
 import com.music.etherealv2.ui.components.LocalAppBackdrop
 import com.music.etherealv2.ui.components.LocalLiquidGlassEnabled
 import com.music.etherealv2.ui.components.backdrop.backdrops.LayerBackdrop
@@ -321,6 +326,8 @@ import com.music.etherealv2.data.model.TopPick
 import com.music.etherealv2.data.model.TopPickKind
 import com.music.etherealv2.data.model.TopPickMood
 import com.music.etherealv2.ui.screens.MoodGridPage
+import com.music.etherealv2.data.settings.NowPlayingLayout
+import com.music.etherealv2.ui.player.NowPlayingLayoutPicker
 import com.music.etherealv2.ui.player.NowPlayingScreen
 import com.music.etherealv2.ui.player.rememberMiniAutoMixArtwork
 import com.music.etherealv2.ui.player.QueueBulkAction
@@ -744,6 +751,8 @@ private fun EtherealApp(
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
+    var showLayoutPicker by remember { mutableStateOf(false) }
+    val nowPlayingLayout by AppSettings.nowPlayingLayout.collectAsStateWithLifecycle()
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -2722,6 +2731,8 @@ private fun EtherealApp(
             }
         NowPlayingScreen(
             song = displayedSong,
+            layout = nowPlayingLayout,
+            onOpenLayoutPicker = { showLayoutPicker = true },
             playedBy = playedBy,
             accountName = account?.name,
             windowWidth = windowWidth,
@@ -3090,25 +3101,16 @@ private fun EtherealApp(
                 val libraryVisible = visibleEntry == null && detail == null && selectedTab == TAB_LIBRARY
                 val searchVisible = visibleEntry == null && detail == null && selectedTab == TAB_SEARCH
                 val moodGenreOpen = selectedMoodGenre != null
-                // Drive retained tabs and AnimatedContent from one transition so
-                // opening or closing Settings (or any route) crossfades cleanly
-                // instead of dropping the tab to a blank screen on frame 0.
+                LaunchedEffect(visibleEntry?.id, detail?.browseId, detailActiveShelf, selectedTab) {
+                    GlassMotion.nav.moved()
+                }
+                val stackDepth = navigator.entries.count { it.route !is AppRoute.ArtistShelf } + detailStack.size
                 val targetDestination = when {
-                    visibleEntry != null -> AppDestination.Route(visibleEntry)
-                    detail != null -> AppDestination.Release(detail.browseId)
+                    visibleEntry != null -> AppDestination.Route(visibleEntry, depth = stackDepth)
+                    detail != null -> AppDestination.Release(detail.browseId, depth = stackDepth)
                     else -> AppDestination.Tab(selectedTab)
                 }
                 val contentTransition = updateTransition(targetDestination, label = "content")
-                // Let the navbar pill finish sliding before heavy Home motion resumes.
-                var homeMotionSettled by remember { mutableStateOf(homeVisible) }
-                LaunchedEffect(homeVisible) {
-                    if (homeVisible) {
-                        delay(320L)
-                        homeMotionSettled = true
-                    } else {
-                        homeMotionSettled = false
-                    }
-                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -3134,7 +3136,7 @@ private fun EtherealApp(
                         transition = contentTransition,
                         tabIndex = TAB_HOME,
                         moodGenreOpen = moodGenreOpen,
-                        motion = artworkMotion && homeMotionSettled,
+                        motion = artworkMotion,
                     ) {
                         HomeScreen(
                                 state = if (selectedHomeChip != null) visibleHomeChipState else visibleHomeState,
@@ -3187,7 +3189,7 @@ private fun EtherealApp(
                                 onTopPickClick = openTopPick.takeUnless { hideTopPicks },
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                artworkMotion = artworkMotion && homeMotionSettled,
+                                artworkMotion = artworkMotion,
                                 replayYear = replayYearBadge,
                                 homeLayout = homeLayout,
                                 onSantaCapTap = playChristmas,
@@ -3413,15 +3415,10 @@ private fun EtherealApp(
                         // change, which is not a different page.
                         contentKey = { it.key },
                         transitionSpec = {
-                            val contentTransform = if (isInstantContentSwap(initialState, targetState)) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                fadeIn(tween(CONTENT_FADE_MS)) togetherWith fadeOut(tween(CONTENT_FADE_MS))
-                            }
                             // Disable default SizeTransform(clip = true) so switching from
                             // an empty retained-tab slot (0x0) never spring-expands routes
                             // from the top-left corner.
-                            contentTransform using null
+                            pageTransitionSpec(reducePlayerMotion) using null
                         },
                     ) { destination ->
                     // Every branch below reads `destination` rather than the
@@ -4921,6 +4918,14 @@ private fun EtherealApp(
                 } else {
                     null
                 },
+                onNowPlayingLayout = if (fromPlayer && !fromQueue) {
+                    {
+                        songActions = null
+                        showLayoutPicker = true
+                    }
+                } else {
+                    null
+                },
                 // The popup lives in the player, so the menu only has to close
                 // and ask for it; it lays the next transition out on its own.
                 onAutomixOverview = if (fromPlayer && !fromQueue && automixOn) {
@@ -5118,6 +5123,23 @@ private fun EtherealApp(
                         songMenuBody(song)
                     }
                 }
+            }
+        }
+
+        if (showLayoutPicker) {
+            ModalBottomSheet(
+                onDismissRequest = { showLayoutPicker = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            ) {
+                NowPlayingLayoutPicker(
+                    selected = nowPlayingLayout,
+                    onApply = {
+                        AppSettings.setNowPlayingLayout(it)
+                        showLayoutPicker = false
+                    },
+                    onDismiss = { showLayoutPicker = false },
+                    artwork = player.song?.thumbnailUrl,
+                )
             }
         }
 
@@ -6585,17 +6607,59 @@ private fun HomeLayoutEditorHost(
     HomeLayoutDialog(sections = sections, hazeState = hazeState, onDismiss = onDismiss)
 }
 
-private const val CONTENT_FADE_MS = 180
-
-private fun AppDestination.isLibraryShowAll(): Boolean =
-    (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
-
-private fun isInstantContentSwap(initial: AppDestination, target: AppDestination): Boolean {
-    val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
-    val libraryTab = AppDestination.Tab(TAB_LIBRARY)
-    val libraryShowAllSwap = (initial.isLibraryShowAll() && target == libraryTab) ||
-        (target.isLibraryShowAll() && initial == libraryTab)
-    return tabSwap || libraryShowAllSwap
+private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
+    reduceAnimation: Boolean,
+): ContentTransform {
+    val initial = initialState
+    val target = targetState
+    if (initial is AppDestination.Tab && target is AppDestination.Tab) {
+        if (reduceAnimation) {
+            val forward = target.index >= initial.index
+            return ContentTransform(
+                targetContentEnter = slideInHorizontally(tween(150, easing = FastOutSlowInEasing)) {
+                    if (forward) it / 5 else -it / 5
+                },
+                initialContentExit = slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) {
+                    if (forward) -it / 5 else it / 5
+                },
+                targetContentZIndex = 1f,
+            )
+        }
+        return ContentTransform(
+            targetContentEnter = fadeIn(tween(140, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
+            targetContentZIndex = 1f,
+        )
+    }
+    val isPush = target.depth >= initial.depth
+    if (reduceAnimation) {
+        return if (isPush) {
+            ContentTransform(
+                targetContentEnter = slideInHorizontally(tween(160, easing = FastOutSlowInEasing)) { it },
+                initialContentExit = slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) { -it / 4 },
+                targetContentZIndex = 1f,
+            )
+        } else {
+            ContentTransform(
+                targetContentEnter = slideInHorizontally(tween(160, easing = FastOutSlowInEasing)) { -it / 4 },
+                initialContentExit = slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) { it },
+                targetContentZIndex = 0f,
+            )
+        }
+    }
+    return if (isPush) {
+        ContentTransform(
+            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
+            initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
+            targetContentZIndex = 1f,
+        )
+    } else {
+        ContentTransform(
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
+            targetContentZIndex = 0f,
+        )
+    }
 }
 
 private fun AppDestination.showsRetainedTab(tabIndex: Int, moodGenreOpen: Boolean): Boolean =
@@ -6611,10 +6675,17 @@ private fun RetainedTab(
 ) {
     val alpha by transition.animateFloat(
         transitionSpec = {
-            if (isInstantContentSwap(initialState, targetState)) {
-                snap()
-            } else {
-                tween(CONTENT_FADE_MS)
+            when {
+                initialState is AppDestination.Tab && targetState is AppDestination.Tab ->
+                    if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
+                        tween(140, easing = FastOutSlowInEasing)
+                    } else {
+                        tween(110, easing = FastOutSlowInEasing)
+                    }
+                targetState !is AppDestination.Tab ->
+                    snap(delayMillis = 160)
+                else ->
+                    snap()
             }
         },
         label = "tabAlpha$tabIndex",
@@ -6623,8 +6694,7 @@ private fun RetainedTab(
     }
     val targetActive = transition.targetState.showsRetainedTab(tabIndex, moodGenreOpen)
     val currentActive = transition.currentState.showsRetainedTab(tabIndex, moodGenreOpen)
-    val instant = isInstantContentSwap(transition.currentState, transition.targetState)
-    val placed = targetActive || (!instant && currentActive && transition.currentState != transition.targetState)
+    val placed = targetActive || (currentActive && transition.currentState != transition.targetState)
     CompositionLocalProvider(LocalPlayingBarsMotion provides motion) {
         Box(
             modifier = Modifier

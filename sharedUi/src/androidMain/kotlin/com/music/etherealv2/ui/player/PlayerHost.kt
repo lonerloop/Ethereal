@@ -12,7 +12,9 @@ import com.music.etherealv2.data.lyrics.LyricsSource
 import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.data.settings.AudioQuality
 import com.music.etherealv2.data.settings.LastPlayerScreen
+import com.music.etherealv2.data.settings.NowPlayingLayout
 import com.music.etherealv2.data.settings.PlayerTheme
+import com.music.etherealv2.data.settings.VinylAppearance
 import com.music.etherealv2.data.settings.TopPicksCarouselStyle
 import com.music.etherealv2.data.settings.SmartAnalysis
 import com.music.etherealv2.data.settings.MixBlend
@@ -88,6 +90,11 @@ interface PlayerHost {
 
     /** Whether [videoId] shows its picture, rather than playing as audio by the listener's choice. */
     fun showsMusicVideoPicture(videoId: String): Boolean = true
+
+    /** Reads the spectrum bars (0..1) of the audio being heard right now into [out], returning false if unavailable. */
+    fun readVisualizerSpectrum(out: FloatArray): Boolean = false
+
+    fun setVisualizerActive(active: Boolean) = Unit
 
     /** The playing music video's width over its height. */
     val musicVideoAspect: StateFlow<Float> get() = DefaultVideoAspect
@@ -251,12 +258,19 @@ interface PlayerSettingsSource {
     val hideLyricsPreview: StateFlow<Boolean>
     val showQueueHistory: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
+    fun hideVolumeBarFor(layout: NowPlayingLayout): StateFlow<Boolean> = hideVolumeBar
+    val vinylAppearance: StateFlow<VinylAppearance> get() = DefaultVinylAppearance
+    val posterVisualizer: StateFlow<Boolean> get() = DefaultPosterVisualizer
+    val posterInteractiveLyrics: StateFlow<Boolean> get() = DefaultTrue
+    val posterAnimatedArtwork: StateFlow<Boolean> get() = DefaultTrue
+    val vinylLandscapeFullDisc: StateFlow<Boolean> get() = DefaultVinylLandscapeFullDisc
     /** Hides the drag handle at the top of the main player. */
     val hidePlayerHandle: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
+    fun playerThemeFor(layout: NowPlayingLayout): StateFlow<PlayerTheme> = playerTheme
     val topPicksCarouselStyle: StateFlow<TopPicksCarouselStyle>
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
@@ -329,6 +343,10 @@ internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
 
 private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = MutableStateFlow(AutoMixArtworkPreferences())
+private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())
+private val DefaultPosterVisualizer = MutableStateFlow(false)
+private val DefaultVinylLandscapeFullDisc = MutableStateFlow(false)
+private val DefaultTrue = MutableStateFlow(true)
 
 /** The lyric offset sheet's range, in milliseconds either way. */
 const val MIN_LYRICS_OFFSET_MS = -5_000

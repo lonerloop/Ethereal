@@ -169,7 +169,13 @@ import com.music.etherealv2.data.settings.AudioQuality
 import com.music.etherealv2.data.settings.DownloadQuality
 import com.music.etherealv2.data.settings.ThemeMode
 import com.music.etherealv2.data.settings.AppFont
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.music.etherealv2.data.settings.NowPlayingLayout
 import com.music.etherealv2.data.settings.PlayerTheme
+import com.music.etherealv2.ui.player.NowPlayingLayoutPicker
+import com.music.etherealv2.ui.player.VinylAppearanceEditor
+import com.music.etherealv2.ui.player.nowPlayingLayoutLabel
 import com.music.etherealv2.data.stats.Backup
 import com.music.etherealv2.playback.AudioCache
 import com.music.etherealv2.ui.player.fullBleedArtworkAvailable
@@ -274,6 +280,13 @@ fun SettingsScreen(
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
+    val nowPlayingLayout by AppSettings.nowPlayingLayout.collectAsStateWithLifecycle()
+    val vinylAppearance by AppSettings.vinylAppearance.collectAsStateWithLifecycle()
+    val vinylLandscapeFullDisc by AppSettings.vinylLandscapeFullDisc.collectAsStateWithLifecycle()
+    val posterInteractiveLyrics by AppSettings.posterInteractiveLyrics.collectAsStateWithLifecycle()
+    val posterAnimatedArtwork by AppSettings.posterAnimatedArtwork.collectAsStateWithLifecycle()
+    var showLayoutPicker by remember { mutableStateOf(false) }
+    var showVinylEditor by remember { mutableStateOf(false) }
     val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
@@ -1501,7 +1514,77 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
                 )
             }
+            val nowPlayingLayoutTitle = stringResource(R.string.now_playing_layout)
+            row(nowPlayingLayoutTitle, "layout", "skin", "vinyl", "poster", "default", "player") {
+                SettingsRow(
+                    icon = SfIcons.Tune,
+                    title = nowPlayingLayoutTitle,
+                    subtitle = nowPlayingLayoutLabel(nowPlayingLayout),
+                    trailing = { Chevron() },
+                    onClick = { showLayoutPicker = true },
+                )
+            }
+            if (nowPlayingLayout == NowPlayingLayout.VINYL) {
+                val vinylAppearanceTitle = stringResource(R.string.vinyl_appearance)
+                row(vinylAppearanceTitle, "vinyl", "record", "color", "finish", "studio") {
+                    SettingsRow(
+                        icon = SfIcons.Gradient,
+                        title = vinylAppearanceTitle,
+                        subtitle = stringResource(R.string.vinyl_appearance_subtitle),
+                        trailing = { Chevron() },
+                        onClick = { showVinylEditor = true },
+                    )
+                }
+                val vinylLandscapeTitle = stringResource(R.string.vinyl_landscape_full_disc)
+                row(vinylLandscapeTitle, "vinyl", "landscape", "disc") {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = vinylLandscapeTitle,
+                        subtitle = stringResource(R.string.vinyl_landscape_full_disc_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = vinylLandscapeFullDisc,
+                                onCheckedChange = AppSettings::setVinylLandscapeFullDisc,
+                            )
+                        },
+                        onClick = { AppSettings.setVinylLandscapeFullDisc(!vinylLandscapeFullDisc) },
+                    )
+                }
+            }
+            if (nowPlayingLayout == NowPlayingLayout.POSTER) {
+                val posterLyricsTitle = stringResource(R.string.poster_interactive_lyrics)
+                row(posterLyricsTitle, "poster", "lyrics", "interactive") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = posterLyricsTitle,
+                        subtitle = stringResource(R.string.poster_interactive_lyrics_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = posterInteractiveLyrics,
+                                onCheckedChange = AppSettings::setPosterInteractiveLyrics,
+                            )
+                        },
+                        onClick = { AppSettings.setPosterInteractiveLyrics(!posterInteractiveLyrics) },
+                    )
+                }
+                val posterMotionTitle = stringResource(R.string.poster_animated_artwork)
+                row(posterMotionTitle, "poster", "artwork", "canvas", "motion") {
+                    SettingsRow(
+                        icon = SfIcons.Animation,
+                        title = posterMotionTitle,
+                        subtitle = stringResource(R.string.poster_animated_artwork_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = posterAnimatedArtwork,
+                                onCheckedChange = AppSettings::setPosterAnimatedArtwork,
+                            )
+                        },
+                        onClick = { AppSettings.setPosterAnimatedArtwork(!posterAnimatedArtwork) },
+                    )
+                }
+            }
             val playerThemeTitle = stringResource(R.string.player_theme)
+            val defaultThemes = PlayerTheme.entries.filter { it != PlayerTheme.SOLID }
             row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
                 SettingsRow(
                     icon = SfIcons.Gradient,
@@ -1509,9 +1592,9 @@ fun SettingsScreen(
                     subtitle = playerTheme.description(),
                 )
                 SegmentedControl(
-                    options = PlayerTheme.entries.map { it.localizedLabel() },
-                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
+                    options = defaultThemes.map { it.localizedLabel() },
+                    selectedIndex = defaultThemes.indexOf(playerTheme).coerceAtLeast(0),
+                    onSelect = { AppSettings.setPlayerTheme(defaultThemes[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
@@ -2398,6 +2481,33 @@ fun SettingsScreen(
         )
     }
 
+    if (showLayoutPicker) {
+        ModalBottomSheet(
+            onDismissRequest = { showLayoutPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            NowPlayingLayoutPicker(
+                selected = nowPlayingLayout,
+                onApply = {
+                    AppSettings.setNowPlayingLayout(it)
+                    showLayoutPicker = false
+                },
+                onDismiss = { showLayoutPicker = false },
+            )
+        }
+    }
+    if (showVinylEditor) {
+        ModalBottomSheet(
+            onDismissRequest = { showVinylEditor = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            VinylAppearanceEditor(
+                value = vinylAppearance,
+                onChange = AppSettings::setVinylAppearance,
+                artwork = null,
+            )
+        }
+    }
     if (showPerformanceWarning) {
         AlertDialog(
             onDismissRequest = { showPerformanceWarning = false },
@@ -2600,6 +2710,7 @@ private fun PlayerTheme.localizedLabel(): String = stringResource(
         PlayerTheme.DEFAULT -> R.string.player_theme_default
         PlayerTheme.LEGACY -> R.string.player_theme_legacy
         PlayerTheme.SIMPLE -> R.string.player_theme_simple
+        PlayerTheme.SOLID -> R.string.player_theme_solid
     },
 )
 
@@ -2609,6 +2720,7 @@ private fun PlayerTheme.description(): String = stringResource(
         PlayerTheme.DEFAULT -> R.string.player_theme_default_subtitle
         PlayerTheme.LEGACY -> R.string.player_theme_legacy_subtitle
         PlayerTheme.SIMPLE -> R.string.player_theme_simple_subtitle
+        PlayerTheme.SOLID -> R.string.player_theme_solid_subtitle
     },
 )
 

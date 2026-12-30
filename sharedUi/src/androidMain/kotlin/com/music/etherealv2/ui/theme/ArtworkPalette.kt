@@ -152,25 +152,72 @@ fun rememberArtworkTopBandLuminance(
     artPx: Int = CARD_ART_PX,
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
 
+/** Artwork-dependent controls distinguish loading from a final missing cover. */
+@Immutable
+data class ArtworkPlayerAnalysis(
+    val accent: Color?,
+    val topBandLuminance: Float?,
+    val unavailable: Boolean,
+)
+
 @Composable
-private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
+fun rememberArtworkPlayerAnalysis(
+    imageUrl: String?,
+    artPx: Int = CARD_ART_PX,
+): ArtworkPlayerAnalysis {
+    val resolution = rememberArtworkSeedResolution(imageUrl, artPx)
+    return ArtworkPlayerAnalysis(
+        accent = resolution.seed?.toPalette(dark = true)?.accent,
+        topBandLuminance = resolution.seed?.topBandLuminance,
+        unavailable = resolution.finished && resolution.seed == null,
+    )
+}
+
+private data class SeedResolution(val seed: Seed?, val finished: Boolean)
+
+@Composable
+private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? =
+    rememberArtworkSeedResolution(imageUrl, artPx).seed
+
+@Composable
+private fun rememberArtworkSeedResolution(imageUrl: String?, artPx: Int): SeedResolution {
     val context = LocalPlatformContext.current
-    var seed by remember(imageUrl) { mutableStateOf(imageUrl?.let(seedCache::get)) }
+    var resolution by remember(imageUrl, artPx) {
+        mutableStateOf(
+            SeedResolution(
+                seed = imageUrl?.let(seedCache::get),
+                finished = imageUrl == null || seedCache.containsKey(imageUrl),
+            ),
+        )
+    }
 
     LaunchedEffect(imageUrl, artPx) {
-        if (imageUrl == null || seed != null) return@LaunchedEffect
+        if (imageUrl == null || resolution.seed != null) return@LaunchedEffect
         val request = ImageRequest.Builder(context)
             .data(imageUrl.artworkAt(artPx))
             .size(PALETTE_PX)
             .forPixelAccess()
             .build()
-        val result = SingletonImageLoader.get(context).execute(request)
-        val bitmap = (result as? SuccessResult)?.image?.toImageBitmap() ?: return@LaunchedEffect
-        val found = withContext(Dispatchers.Default) { seedOf(bitmap) } ?: return@LaunchedEffect
-        seedCache[imageUrl] = found
-        seed = found
+        for (attempt in 0 until 3) {
+            val result = try {
+                SingletonImageLoader.get(context).execute(request)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            val bitmap = (result as? SuccessResult)?.image?.toImageBitmap()
+            val found = bitmap?.let { withContext(Dispatchers.Default) { seedOf(it) } }
+            if (found != null) {
+                seedCache[imageUrl] = found
+                resolution = SeedResolution(seed = found, finished = true)
+                return@LaunchedEffect
+            }
+            if (attempt < 2) kotlinx.coroutines.delay(350L * (attempt + 1))
+        }
+        resolution = SeedResolution(seed = null, finished = true)
     }
-    return seed
+    return resolution
 }
 
 /**

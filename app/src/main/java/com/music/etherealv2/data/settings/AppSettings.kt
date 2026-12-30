@@ -762,7 +762,17 @@ object AppSettings {
      * its cost (blobs that drift are a full-screen blur redrawn while they move,
      * where a mesh is drawn once per track and then composited).
      */
+    val nowPlayingLayout = MutableStateFlow(NowPlayingLayout.DEFAULT)
+    val vinylAppearance = MutableStateFlow(VinylAppearance())
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
+    val vinylPlayerTheme = MutableStateFlow(PlayerTheme.SOLID)
+    val posterPlayerTheme = MutableStateFlow(PlayerTheme.SOLID)
+    val hideVinylVolumeBar = MutableStateFlow(false)
+    val hidePosterVolumeBar = MutableStateFlow(false)
+    val posterVisualizer = MutableStateFlow(false)
+    val posterInteractiveLyrics = MutableStateFlow(true)
+    val posterAnimatedArtwork = MutableStateFlow(true)
+    val vinylLandscapeFullDisc = MutableStateFlow(false)
 
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
@@ -1292,6 +1302,36 @@ object AppSettings {
         }.getOrElse {
             if (prefs.getBoolean(KEY_LEGACY_MESH_GRADIENT, false)) PlayerTheme.LEGACY else PlayerTheme.DEFAULT
         }
+        nowPlayingLayout.value = runCatching {
+            NowPlayingLayout.valueOf(prefs.getString(KEY_NOW_PLAYING_LAYOUT, null).orEmpty())
+        }.getOrDefault(NowPlayingLayout.DEFAULT)
+        val defaultVinyl = VinylAppearance()
+        vinylAppearance.value = VinylAppearance(
+            colorMode = runCatching {
+                VinylColorMode.valueOf(prefs.getString(KEY_VINYL_COLOR_MODE, null).orEmpty())
+            }.getOrDefault(defaultVinyl.colorMode),
+            finish = runCatching {
+                VinylFinish.valueOf(prefs.getString(KEY_VINYL_FINISH, null).orEmpty())
+            }.getOrDefault(defaultVinyl.finish),
+            customColor = prefs.getInt(KEY_VINYL_CUSTOM_COLOR, defaultVinyl.customColor),
+            secondaryColor = if (prefs.contains(KEY_VINYL_SECONDARY_COLOR)) {
+                prefs.getInt(KEY_VINYL_SECONDARY_COLOR, 0)
+            } else {
+                null
+            },
+        )
+        vinylPlayerTheme.value = runCatching {
+            PlayerTheme.valueOf(prefs.getString(KEY_VINYL_PLAYER_THEME, null).orEmpty())
+        }.getOrDefault(PlayerTheme.SOLID)
+        posterPlayerTheme.value = runCatching {
+            PlayerTheme.valueOf(prefs.getString(KEY_POSTER_PLAYER_THEME, null).orEmpty())
+        }.getOrDefault(PlayerTheme.SOLID)
+        hideVinylVolumeBar.value = prefs.getBoolean(KEY_HIDE_VINYL_VOLUME_BAR, false)
+        hidePosterVolumeBar.value = prefs.getBoolean(KEY_HIDE_POSTER_VOLUME_BAR, false)
+        posterVisualizer.value = prefs.getBoolean(KEY_POSTER_VISUALIZER, false)
+        posterInteractiveLyrics.value = prefs.getBoolean(KEY_POSTER_INTERACTIVE_LYRICS, true)
+        posterAnimatedArtwork.value = prefs.getBoolean(KEY_POSTER_ANIMATED_ARTWORK, true)
+        vinylLandscapeFullDisc.value = prefs.getBoolean(KEY_VINYL_LANDSCAPE_FULL_DISC, false)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -2135,6 +2175,101 @@ object AppSettings {
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
     }
 
+    fun setNowPlayingLayout(value: NowPlayingLayout) {
+        if (nowPlayingLayout.value == value) return
+        nowPlayingLayout.value = value
+        prefs.edit().putString(KEY_NOW_PLAYING_LAYOUT, value.name).apply()
+    }
+
+    fun setVinylAppearance(value: VinylAppearance) {
+        if (vinylAppearance.value == value) return
+        vinylAppearance.value = value
+        prefs.edit().apply {
+            putString(KEY_VINYL_COLOR_MODE, value.colorMode.name)
+            putString(KEY_VINYL_FINISH, value.finish.name)
+            putInt(KEY_VINYL_CUSTOM_COLOR, value.customColor)
+            value.secondaryColor?.let { putInt(KEY_VINYL_SECONDARY_COLOR, it) }
+                ?: remove(KEY_VINYL_SECONDARY_COLOR)
+        }.apply()
+    }
+
+    fun setVinylPlayerTheme(value: PlayerTheme) {
+        vinylPlayerTheme.value = value
+        prefs.edit().putString(KEY_VINYL_PLAYER_THEME, value.name).apply()
+    }
+
+    fun setPosterPlayerTheme(value: PlayerTheme) {
+        posterPlayerTheme.value = value
+        prefs.edit().putString(KEY_POSTER_PLAYER_THEME, value.name).apply()
+    }
+
+    fun setHideVinylVolumeBar(value: Boolean) {
+        hideVinylVolumeBar.value = value
+        prefs.edit().putBoolean(KEY_HIDE_VINYL_VOLUME_BAR, value).apply()
+    }
+
+    fun setHidePosterVolumeBar(value: Boolean) {
+        hidePosterVolumeBar.value = value
+        prefs.edit().putBoolean(KEY_HIDE_POSTER_VOLUME_BAR, value).apply()
+    }
+
+    fun setPosterVisualizer(value: Boolean) {
+        posterVisualizer.value = value
+        prefs.edit().putBoolean(KEY_POSTER_VISUALIZER, value).apply()
+    }
+
+    fun setPosterInteractiveLyrics(value: Boolean) {
+        posterInteractiveLyrics.value = value
+        prefs.edit().putBoolean(KEY_POSTER_INTERACTIVE_LYRICS, value).apply()
+    }
+
+    fun setPosterAnimatedArtwork(value: Boolean) {
+        posterAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_POSTER_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setVinylLandscapeFullDisc(value: Boolean) {
+        vinylLandscapeFullDisc.value = value
+        prefs.edit().putBoolean(KEY_VINYL_LANDSCAPE_FULL_DISC, value).apply()
+    }
+
+    fun applyNowPlayingLayoutSettings(
+        layout: NowPlayingLayout,
+        defaultHideVolume: Boolean,
+        vinylHideVolume: Boolean,
+        posterHideVolume: Boolean,
+        fullBleed: Boolean,
+        theme: PlayerTheme,
+        coverOverCellular: Boolean,
+        canvasAutoHide: Boolean,
+        vinylTheme: PlayerTheme = vinylPlayerTheme.value,
+        posterTheme: PlayerTheme = posterPlayerTheme.value,
+    ) {
+        prefs.edit()
+            .putString(KEY_NOW_PLAYING_LAYOUT, layout.name)
+            .putBoolean(KEY_HIDE_VOLUME_BAR, defaultHideVolume)
+            .putBoolean(KEY_HIDE_VINYL_VOLUME_BAR, vinylHideVolume)
+            .putBoolean(KEY_HIDE_POSTER_VOLUME_BAR, posterHideVolume)
+            .putBoolean(KEY_FULL_BLEED_ARTWORK, fullBleed)
+            .putString(KEY_PLAYER_THEME, theme.name)
+            .putString(KEY_VINYL_PLAYER_THEME, vinylTheme.name)
+            .putString(KEY_POSTER_PLAYER_THEME, posterTheme.name)
+            .putBoolean(KEY_CANVAS_OVER_CELLULAR, coverOverCellular)
+            .putBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, canvasAutoHide)
+            .apply()
+        hideVolumeBar.value = defaultHideVolume
+        hideVinylVolumeBar.value = vinylHideVolume
+        hidePosterVolumeBar.value = posterHideVolume
+        fullBleedArtwork.value = fullBleed
+        playerTheme.value = theme
+        vinylPlayerTheme.value = vinylTheme
+        posterPlayerTheme.value = posterTheme
+        canvasOverCellular.value = coverOverCellular
+        spotifyCanvasAutoHide.value = canvasAutoHide
+        updateEffectiveSpotifyCanvasSettings()
+        nowPlayingLayout.value = layout
+    }
+
     fun setLastPlayerScreen(value: LastPlayerScreen) {
         if (lastPlayerScreen.value == value) return
         lastPlayerScreen.value = value
@@ -2812,6 +2947,19 @@ object AppSettings {
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_PLAYER_THEME = "player_theme"
+    private const val KEY_NOW_PLAYING_LAYOUT = "now_playing_layout"
+    private const val KEY_VINYL_COLOR_MODE = "vinyl_color_mode"
+    private const val KEY_VINYL_FINISH = "vinyl_finish"
+    private const val KEY_VINYL_CUSTOM_COLOR = "vinyl_custom_color"
+    private const val KEY_VINYL_SECONDARY_COLOR = "vinyl_secondary_color"
+    private const val KEY_VINYL_PLAYER_THEME = "vinyl_player_theme"
+    private const val KEY_POSTER_PLAYER_THEME = "poster_player_theme"
+    private const val KEY_HIDE_VINYL_VOLUME_BAR = "hide_vinyl_volume_bar"
+    private const val KEY_HIDE_POSTER_VOLUME_BAR = "hide_poster_volume_bar"
+    private const val KEY_POSTER_VISUALIZER = "poster_visualizer"
+    private const val KEY_POSTER_INTERACTIVE_LYRICS = "poster_interactive_lyrics"
+    private const val KEY_POSTER_ANIMATED_ARTWORK = "poster_animated_artwork"
+    private const val KEY_VINYL_LANDSCAPE_FULL_DISC = "vinyl_landscape_full_disc"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"

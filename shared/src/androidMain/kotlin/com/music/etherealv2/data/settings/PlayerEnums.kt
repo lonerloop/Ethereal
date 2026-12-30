@@ -27,6 +27,22 @@ enum class AudioQuality(
     ;
 }
 
+enum class NowPlayingLayout { DEFAULT, VINYL, POSTER }
+
+enum class VinylColorMode { BLACK, ALBUM, CUSTOM }
+
+enum class VinylFinish {
+    PLAIN, TRANSLUCENT, SMOKED, MARBLED, SWIRL, GALAXY, SPLATTER, SPLIT, COLOR_IN_COLOR,
+    SHIMMER, METALLIC, GLITTER, PICTURE_DISC, PINWHEEL, TRI_COLOR, GOLD_RECORD,
+}
+
+data class VinylAppearance(
+    val colorMode: VinylColorMode = VinylColorMode.BLACK,
+    val finish: VinylFinish = VinylFinish.PLAIN,
+    val customColor: Int = 0xFF275C79.toInt(),
+    val secondaryColor: Int? = null,
+)
+
 /** What the phone's main player stands on, below the artwork. */
 enum class PlayerTheme {
     /** The artwork's own colours hung off its bottom edge, as a mesh. */
@@ -37,6 +53,9 @@ enum class PlayerTheme {
 
     /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,
+
+    /** Each alternate skin's original dark tinted studio backdrop (subtle 36% mesh on Poster). */
+    SOLID,
 }
 
 /** The surface that was last open inside the expanded player. */
