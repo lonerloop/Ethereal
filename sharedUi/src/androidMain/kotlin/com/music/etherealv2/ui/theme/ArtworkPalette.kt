@@ -213,8 +213,10 @@ private fun rememberArtworkSeedResolution(imageUrl: String?, artPx: Int): SeedRe
                 resolution = SeedResolution(seed = found, finished = true)
                 return@LaunchedEffect
             }
+            if (isKnownMissingArtwork(imageUrl)) break
             if (attempt < 2) kotlinx.coroutines.delay(350L * (attempt + 1))
         }
+        markKnownMissingArtwork(imageUrl)
         resolution = SeedResolution(seed = null, finished = true)
     }
     return resolution
@@ -228,6 +230,20 @@ private fun rememberArtworkSeedResolution(imageUrl: String?, artPx: Int): SeedRe
  * from composition and from the resumption of [rememberArtworkPalette]'s
  * effect, both on the main thread, so it needs no locking of its own.
  */
+fun clearArtworkAnalysisCache() {
+    seedCache.clear()
+    knownMissingArtwork.clear()
+}
+
+private val knownMissingArtwork = java.util.Collections.synchronizedSet(HashSet<String>())
+
+internal fun isKnownMissingArtwork(url: String?): Boolean =
+    url != null && url in knownMissingArtwork
+
+internal fun markKnownMissingArtwork(url: String?) {
+    if (url != null) knownMissingArtwork.add(url)
+}
+
 private val seedCache = object : LinkedHashMap<String, Seed>(0, 0.75f, true) {
     override fun removeEldestEntry(eldest: Map.Entry<String, Seed>) = size > SEED_CACHE_ENTRIES
 }

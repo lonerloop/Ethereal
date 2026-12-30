@@ -8000,6 +8000,7 @@ class PlaybackService : MediaLibraryService() {
                 // audible one writes telemetry, so the idle player's reset
                 // cannot publish "not exact" over the playing track's verdict.
                 isAudible = { transition === activeFilter },
+                context = context,
             )
             // In front of everything above: a track the bit-perfect output can
             // carry skips the DSP chain and Media3's sink altogether.

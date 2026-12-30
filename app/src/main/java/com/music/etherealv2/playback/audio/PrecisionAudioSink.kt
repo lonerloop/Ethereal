@@ -74,7 +74,15 @@ class PrecisionAudioSink(
      * sink's to write; the spare stays quiet.
      */
     private val isAudible: () -> Boolean = { true },
+    context: android.content.Context? = null,
 ) : ForwardingAudioSink(delegate) {
+
+    private val threadHint: AudioThreadHintSession? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            context?.let { AudioThreadHintSession(it.applicationContext) }
+        } else {
+            null
+        }
 
     /** Whether the precision Float32 DSP path is currently active for the configured format. */
     var isPrecisionActive: Boolean = false
@@ -268,6 +276,7 @@ class PrecisionAudioSink(
         presentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        if (isAudible()) threadHint?.onAudioBuffer()
         if (!isPrecisionActive) {
             return delegate.handleBuffer(inputBuffer, presentationTimeUs, encodedAccessUnitCount)
         }
@@ -449,6 +458,7 @@ class PrecisionAudioSink(
     }
 
     override fun reset() {
+        threadHint?.close()
         processedEndUs = C.TIME_UNSET
         dspChain.transition.leadUs = 0L
         streaming = false
@@ -685,6 +695,16 @@ class PrecisionAudioSink(
             } catch (_: Throwable) {
             }
         }
+    }
+
+    override fun pause() {
+        threadHint?.close()
+        super.pause()
+    }
+
+    override fun release() {
+        threadHint?.close()
+        super.release()
     }
 
     companion object {

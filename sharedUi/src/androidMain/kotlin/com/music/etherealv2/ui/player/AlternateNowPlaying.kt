@@ -668,7 +668,9 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     val nextColor = nextAnalysis.accent ?: Color.Unspecified
     fun coverModel(rawUrl: String?, fallback: Any? = null): Any? {
         val sized = rawUrl?.artworkAt(artPx) ?: return fallback
-        return playerCoverRequest(platformContext, sized)
+        val preloaded = PreloadedCoverKeys.getIfCached(platformContext, sized, artPx)
+        return playerCoverRequest(platformContext, sized, artPx)
+            .apply { if (preloaded != null) placeholderMemoryCacheKey(preloaded) }
             .crossfade(false)
             .build()
     }
@@ -1951,7 +1953,7 @@ private fun LayoutArtworkStatic(
     val context = coil3.compose.LocalPlatformContext.current
     val dock = LocalPlayerDock.current
     val model = remember(artwork, context) {
-        if (artwork is String) playerCoverRequest(context, artwork).build() else artwork
+        if (artwork is String) playerCoverRequest(context, artwork, ART_PX).build() else artwork
     }
     Box(modifier.background(Brush.linearGradient(listOf(lerp(Color(0xFF242332), accent, 0.46f), Color(0xFF292023))))) {
         if (model != null) {
@@ -1963,7 +1965,15 @@ private fun LayoutArtworkStatic(
                 contentScale = ContentScale.Crop,
                 onLoading = { state -> onArtworkState?.invoke(state) },
                 onError = { state -> onArtworkState?.invoke(state) },
-                onSuccess = { state -> onArtworkState?.invoke(state) },
+                onSuccess = { state ->
+                    onArtworkState?.invoke(state)
+                    val req = state.result.request
+                    val dataUrl = req.data as? String
+                    val px = req.memoryCacheKeyExtras[com.music.etherealv2.data.model.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA]?.toIntOrNull()
+                    if (dataUrl != null && px != null) {
+                        PreloadedCoverKeys.record(dataUrl, px, state.result.memoryCacheKey)
+                    }
+                },
             )
         }
     }

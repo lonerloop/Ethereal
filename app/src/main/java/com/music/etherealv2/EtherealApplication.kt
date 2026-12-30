@@ -1,6 +1,8 @@
 package com.music.etherealv2
 
 import android.app.Application
+import android.content.ComponentCallbacks2
+import java.util.concurrent.FutureTask
 import androidx.annotation.OptIn
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -67,6 +69,15 @@ class EtherealApplication : Application(), SingletonImageLoader.Factory, Configu
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        listOf(
+            "ethereal_auth", "ethereal_auth_plain", "ethereal_settings",
+            "ethereal_last_played", "ethereal_bounded_context", "ethereal_listen_together",
+            "ethereal_original_versions", "audio_cache_state",
+        ).forEach {
+            getSharedPreferences(it, MODE_PRIVATE)
+        }
+        val authOpen = FutureTask { AuthStore(this) }
+        thread(name = "startup-auth") { authOpen.run() }
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
@@ -113,7 +124,8 @@ class EtherealApplication : Application(), SingletonImageLoader.Factory, Configu
         LyricsTranslation.cacheDir = cacheDir
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
-        authStore = AuthStore(this)
+        authStore = authOpen.get()
+        com.music.etherealv2.ui.components.backdrop.GlassShaderWarmup.warmUp()
         com.music.etherealv2.data.discord.SuperProperties.init(this)
         // Opened off the main thread, alongside everything below: none of these
         // reads a setting or the session, and between them they are the slowest
@@ -284,6 +296,30 @@ class EtherealApplication : Application(), SingletonImageLoader.Factory, Configu
      * Naming a directory alongside it keeps that cache somewhere identifiable
      * rather than in the process's temp dir.
      */
+    private val artworkMemoryCache by lazy {
+        MemoryCache.Builder()
+            .maxSizePercent(this, 0.20)
+            .build()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            artworkMemoryCache.clear()
+            com.music.etherealv2.ui.theme.clearArtworkAnalysisCache()
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            artworkMemoryCache.trimToSize(artworkMemoryCache.maxSize / 2)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        artworkMemoryCache.clear()
+        com.music.etherealv2.ui.theme.clearArtworkAnalysisCache()
+    }
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             // Covers on the WebDAV server need the credential or every one
@@ -304,11 +340,7 @@ class EtherealApplication : Application(), SingletonImageLoader.Factory, Configu
                 // Wikimedia 403s Coil's default client; see [coilHttpClient].
                 add(OkHttpNetworkFetcherFactory(callFactory = { coilHttpClient }))
             }
-            .memoryCache {
-                MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
-                    .build()
-            }
+            .memoryCache { artworkMemoryCache }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))

@@ -400,10 +400,15 @@ internal fun rememberDefaultCoverSwipeState(
     val prevCoverUrl = rememberRemoteArtworkUrl(prev)?.artworkAt(artPx)
     val nextCoverUrl = rememberRemoteArtworkUrl(next)?.artworkAt(artPx)
     val prevReq = remember(context, prevCoverUrl, artPx) {
-        prevCoverUrl?.let { playerCoverRequest(context, it).build() }
+        prevCoverUrl?.let { playerCoverRequest(context, it, artPx).build() }
     }
     val nextReq = remember(context, nextCoverUrl, artPx) {
-        nextCoverUrl?.let { playerCoverRequest(context, it).build() }
+        nextCoverUrl?.let { playerCoverRequest(context, it, artPx).build() }
+    }
+    LaunchedEffect(context, prefetch, prev?.swipeIdentity, next?.swipeIdentity, prevCoverUrl, nextCoverUrl, artPx) {
+        if (!prefetch) return@LaunchedEffect
+        if (nextCoverUrl != null) launch { predecodePlayerCover(context, nextCoverUrl, artPx) }
+        if (prevCoverUrl != null) launch { predecodePlayerCover(context, prevCoverUrl, artPx) }
     }
     val swipe = rememberAlternateTrackSwipe(
         song = song,
