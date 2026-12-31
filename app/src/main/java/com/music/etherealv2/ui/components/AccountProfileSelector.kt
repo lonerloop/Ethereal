@@ -3,55 +3,89 @@ package com.music.etherealv2.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
-import com.music.etherealv2.ui.icons.SfIcons
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.etherealv2.R
 import com.music.etherealv2.auth.GoogleAccountSession
 import com.music.etherealv2.auth.YouTubeProfile
 import com.music.etherealv2.data.settings.AppSettings
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.etherealv2.ui.icons.SfIcons
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 
-/** Shared compact selector for every visible YouTube account avatar. */
+data class QuickSwitchEntry(
+    val account: GoogleAccountSession,
+    val profile: YouTubeProfile,
+) {
+    val key: String get() = "${account.accountId}:${profile.profileId}"
+}
+
+fun orderedQuickSwitchEntries(
+    accounts: List<GoogleAccountSession>,
+    order: List<String>,
+): List<QuickSwitchEntry> {
+    val all = accounts.flatMap { account ->
+        account.profiles.map { profile -> QuickSwitchEntry(account, profile) }
+    }
+    if (order.isEmpty()) return all
+    val rank = order.withIndex().associate { (i, k) -> k to i }
+    return all.sortedWith(compareBy { rank[it.key] ?: Int.MAX_VALUE })
+}
+
+/**
+ * Compact quick-switch modal shown when tapping the top-bar PFP.
+ * Shows up to 2 accounts (ordered by [AppSettings.accountQuickSwitchOrder])
+ * with a separator in between, followed by the Settings row.
+ */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun AccountProfileSelector(
@@ -60,20 +94,19 @@ fun AccountProfileSelector(
     activeProfileId: String?,
     hazeState: HazeState,
     onSelect: (GoogleAccountSession, YouTubeProfile) -> Unit,
-    onAddAccount: () -> Unit,
-    onRemoveAccount: (GoogleAccountSession) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var managing by remember { mutableStateOf(false) }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val quickSwitchOrder by AppSettings.accountQuickSwitchOrder.collectAsStateWithLifecycle()
+    val quickSwitchEntries = remember(accounts, quickSwitchOrder) {
+        orderedQuickSwitchEntries(accounts, quickSwitchOrder).take(2)
+    }
+
     val shape = MaterialTheme.shapes.extraLarge
     val surface = MaterialTheme.colorScheme.surface
     val dark = surface.luminance() < 0.5f
-    // The thin material lets too much of the page through behind the text. Dark
-    // mode gets a black wash over it; light mode a white one, which keeps the
-    // dark text readable over a busy cover instead of muddying it.
     val material = HazeMaterials.thin(surface)
     val style = remember(material, dark) {
         HazeStyle(
@@ -87,7 +120,9 @@ fun AccountProfileSelector(
         )
     }
     Column(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = .48f))
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = .48f))
             .clickable(onClick = onDismiss),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -109,71 +144,304 @@ fun AccountProfileSelector(
                         )
                     },
                 )
-                // The same hairline the mini player and the nav bar wear.
                 .border(
                     0.5.dp,
-                    // White on dark like the bars; a light surface has nothing
-                    // for a white hairline to show against.
                     if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
                     shape,
                 )
                 .clickable(onClick = {}),
         ) {
-            // Room under the last row to match the space between rows, so the
-            // list doesn't stop short against the card's edge.
-            LazyColumn(contentPadding = PaddingValues(bottom = 14.dp)) {
-                item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp)) }
-                accounts.forEach { account ->
-                item {
-                    Text(account.name.ifBlank { stringResource(R.string.accounts) },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 4.dp))
+            LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 10.dp)) {
+                itemsIndexed(quickSwitchEntries, key = { _, e -> e.key }) { index, entry ->
+                    if (index > 0) {
+                        RoundedHorizontalDivider(startIndent = 18.dp, endIndent = 18.dp)
+                    }
+                    ProfileRow(
+                        profile = entry.profile,
+                        selected = entry.account.accountId == activeAccountId &&
+                            entry.profile.profileId == activeProfileId,
+                        onClick = {
+                            onSelect(entry.account, entry.profile)
+                            onDismiss()
+                        },
+                    )
                 }
-                items(account.profiles.size) { index ->
-                    val profile = account.profiles[index]
-                    ProfileRow(profile, account.accountId == activeAccountId && profile.profileId == activeProfileId,
-                        managing, { onSelect(account, profile); onDismiss() }, { onRemoveAccount(account) })
+                if (quickSwitchEntries.isNotEmpty()) {
+                    item(key = "divider_settings") {
+                        RoundedHorizontalDivider(startIndent = 18.dp, endIndent = 18.dp)
+                    }
                 }
+                item(key = "settings") {
+                    SelectorAction(SfIcons.Settings, stringResource(R.string.settings), onClick = onOpenSettings)
                 }
-                item { SelectorAction(SfIcons.Add, stringResource(R.string.add_account), onClick = onAddAccount) }
-                item { SelectorAction(SfIcons.Close, stringResource(R.string.manage_accounts)) { managing = !managing } }
-                item { SelectorAction(SfIcons.Settings, stringResource(R.string.settings), onClick = onOpenSettings) }
             }
         }
     }
 }
 
-@Composable private fun ProfileRow(profile: YouTubeProfile, selected: Boolean, managing: Boolean,
-    onClick: () -> Unit, onRemove: () -> Unit) {
-    val description = stringResource(if (selected) R.string.selected_account else R.string.switch_account)
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
-        .semantics { contentDescription = description }
-        .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(38.dp).clip(MaterialTheme.shapes.extraLarge))
-        else Icon(SfIcons.AccountPlaceholder, null, Modifier.size(38.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
-            Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+/**
+ * Full account management modal opened from Account Settings:
+ * lets the user switch accounts/profiles, add an account, sign out individual
+ * accounts, and reorder accounts with #1 and #2 badges for the PFP quick switcher.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageAccountsModal(
+    accounts: List<GoogleAccountSession>,
+    activeAccountId: String?,
+    activeProfileId: String?,
+    onSelect: (GoogleAccountSession, YouTubeProfile) -> Unit,
+    onAddAccount: () -> Unit,
+    onRemoveAccount: (GoogleAccountSession) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val quickSwitchOrder by AppSettings.accountQuickSwitchOrder.collectAsStateWithLifecycle()
+    val entries = remember(accounts, quickSwitchOrder) {
+        orderedQuickSwitchEntries(accounts, quickSwitchOrder)
+    }
+
+    FrostedModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.manage_accounts),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.account_quick_switch_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+                contentPadding = PaddingValues(vertical = 8.dp),
+            ) {
+                itemsIndexed(entries, key = { _, e -> e.key }) { index, entry ->
+                    val selected = entry.account.accountId == activeAccountId &&
+                        entry.profile.profileId == activeProfileId
+                    val move: (Int) -> Unit = { delta ->
+                        val target = index + delta
+                        if (target in entries.indices) {
+                            val mutable = entries.map { it.key }.toMutableList()
+                            val moved = mutable.removeAt(index)
+                            mutable.add(target, moved)
+                            AppSettings.setAccountQuickSwitchOrder(mutable)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onSelect(entry.account, entry.profile)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (index < 2) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "#${index + 1}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                        } else {
+                            Spacer(Modifier.width(34.dp))
+                        }
+
+                        if (entry.profile.avatar != null) {
+                            AsyncImage(
+                                model = entry.profile.avatar,
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp).clip(CircleShape),
+                            )
+                        } else {
+                            Icon(
+                                SfIcons.AccountPlaceholder,
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = entry.profile.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (selected) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = stringResource(R.string.selected_account),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                            val sub = entry.profile.handle.ifBlank { entry.account.email }
+                            if (sub.isNotBlank()) {
+                                Text(
+                                    text = sub,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { move(-1) },
+                                enabled = index > 0,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ArrowUpward,
+                                    contentDescription = stringResource(R.string.move_up),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { move(1) },
+                                enabled = index < entries.lastIndex,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ArrowDownward,
+                                    contentDescription = stringResource(R.string.move_down),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { onRemoveAccount(entry.account) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    SfIcons.Close,
+                                    contentDescription = stringResource(R.string.sign_out),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            RoundedHorizontalDivider(startIndent = 20.dp, endIndent = 20.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = {
+                    onDismiss()
+                    onAddAccount()
+                }) {
+                    Icon(SfIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.add_account))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.done))
+                }
+            }
         }
-        if (selected && !managing) Icon(Icons.Rounded.Check, stringResource(R.string.selected_account), tint = MaterialTheme.colorScheme.primary)
-        if (managing) Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
     }
 }
 
-@Composable private fun SelectorAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    iconSize: Dp = 24.dp,
+@Composable
+private fun ProfileRow(
+    profile: YouTubeProfile,
+    selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = label }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        // In the avatars' column, so the labels line up with the names above.
-        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(iconSize)) }
-        Spacer(Modifier.width(12.dp)); Text(label)
+    val description = stringResource(if (selected) R.string.selected_account else R.string.switch_account)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (profile.avatar != null) {
+            AsyncImage(profile.avatar, null, Modifier.size(38.dp).clip(MaterialTheme.shapes.extraLarge))
+        } else {
+            Icon(
+                SfIcons.AccountPlaceholder,
+                null,
+                Modifier.size(38.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (selected) {
+            Icon(
+                Icons.Rounded.Check,
+                stringResource(R.string.selected_account),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectorAction(
+    icon: ImageVector,
+    label: String,
+    iconSize: Dp = 20.dp,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(iconSize), tint = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

@@ -559,6 +559,9 @@
     <string name="discord_token_warning">Discord does not offer an API that lets apps set your presence, so this feature signs in as your account and uses Discord\'s protocol. Your token stays encrypted on this device and is sent only to Discord. It grants access to your full account, and account automation violates Discord\'s terms. Use it only if you accept that risk.</string>
     <string name="dislike">Dislike</string>
     <string name="done">Done</string>
+    <string name="account_quick_switch_hint">Reorder accounts below. #1 and #2 appear in the quick switcher.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
     <string name="download">Download</string>
     <string name="download_quality_dialog_subtitle">For files kept on this device</string>
     <string name="downloaded">Downloaded</string>

@@ -1,6 +1,7 @@
 package com.music.etherealv2.ui.components
 
 import androidx.compose.animation.core.EaseInCubic
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,12 +14,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 
 /**
  * The strip the tab bar alone needs, above the gesture inset. Generous on
@@ -105,6 +115,62 @@ fun BottomFadeScrim(
             .fillMaxWidth()
             .height(height)
             .background(brush),
+    )
+}
+
+private val BOTTOM_BLUR_HEIGHT = 88.dp
+private val BOTTOM_BLUR_HEIGHT_WITH_MINI_PLAYER = 136.dp
+private val BOTTOM_BLUR_MAX = 24.dp
+private const val BOTTOM_HEAD_FADE_END = 0.4f
+private const val BOTTOM_FADE_STOPS = 8
+
+private val BottomHeadFade = Brush.verticalGradient(
+    colorStops = Array(BOTTOM_FADE_STOPS + 1) { i ->
+        val t = i / BOTTOM_FADE_STOPS.toFloat()
+        val at = BOTTOM_HEAD_FADE_END * t
+        at to Color.Black.copy(alpha = EaseInOut.transform(t))
+    },
+)
+
+/**
+ * Clear progressive blur at the bottom edge of the screen: normal above and
+ * smoothly blurred down toward the bottom edge behind the mini player & nav bar.
+ */
+@OptIn(ExperimentalHazeApi::class)
+@Composable
+fun BottomFadeBlur(
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+    withMiniPlayer: Boolean = false,
+) {
+    val inset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
+    val height by animateDpAsState(
+        targetValue = inset + if (withMiniPlayer) BOTTOM_BLUR_HEIGHT_WITH_MINI_PLAYER else BOTTOM_BLUR_HEIGHT,
+        animationSpec = tween(220),
+        label = "bottomBlurHeight",
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(BottomHeadFade, blendMode = BlendMode.DstIn)
+            }
+            .hazeEffect(state = hazeState) {
+                backgroundColor = Color.Transparent
+                tints = emptyList()
+                blurRadius = BOTTOM_BLUR_MAX
+                noiseFactor = 0f
+                inputScale = HazeInputScale.Fixed(0.33f)
+                progressive = HazeProgressive.verticalGradient(
+                    easing = EaseInOut,
+                    startIntensity = 0f,
+                    endIntensity = 1f,
+                )
+            },
     )
 }
 

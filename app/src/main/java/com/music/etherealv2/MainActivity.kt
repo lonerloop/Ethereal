@@ -738,6 +738,7 @@ private fun EtherealApp(
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
+    var showManageAccounts by remember { mutableStateOf(false) }
     var showProfileEditor by remember { mutableStateOf(false) }
     var showListenBrainzLogin by remember { mutableStateOf(false) }
     var showLastfmLogin by remember { mutableStateOf(false) }
@@ -3390,8 +3391,8 @@ private fun EtherealApp(
                             sourceSwitcher = {
                                 SegmentedControl(
                                     options = listOf(
-                                        stringResource(R.string.search_source_youtube),
-                                        stringResource(R.string.library),
+                                        stringResource(R.string.search),
+                                        stringResource(R.string.local_music),
                                     ),
                                     selectedIndex = searchSource.ordinal,
                                     onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
@@ -3555,7 +3556,11 @@ private fun EtherealApp(
                                 onEditProfile = { showProfileEditor = true },
                                 onSwitchChannel = {
                                     viewModel.loadChannels()
-                                    showAccountSelector = true
+                                    showManageAccounts = true
+                                },
+                                onAddAccount = {
+                                    navigator.clear()
+                                    webSession = WebSessionMode.SIGN_IN
                                 },
                                 onSignOut = { viewModel.signOut() },
                                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
@@ -4014,7 +4019,7 @@ private fun EtherealApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                if (reduceDynamicBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
@@ -4117,6 +4122,28 @@ private fun EtherealApp(
                                         SharedRes.string.search_hint
                                     },
                                 ),
+                            )
+                        }
+                    } else null,
+                    showActionsPill = route == AppRoute.ListenTogether ||
+                        (route == null && detail == null && selectedTab == TAB_HOME && updateNotice != null) ||
+                        (!(route != null && AppRoute.Settings in navigator) && (
+                            (route == null && detail == null && selectedTab == TAB_LIBRARY) ||
+                                (route is AppRoute.LibraryShowAll && !usesSpotifyStylePage(route.shelf)) ||
+                                ((isReleaseDetail || isLocalDetail) && detail != null) ||
+                                (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST && detailActiveShelf == null && detail.browseId.startsWith("UC"))
+                            )),
+                    accountAction = if (!(route != null && AppRoute.Settings in navigator) && !isReleaseDetail) {
+                        {
+                            TopBarAccountButton(
+                                account = account,
+                                onClick = {
+                                    if (signedIn) {
+                                        viewModel.loadChannels()
+                                        showAccountSelector = true
+                                    } else navigator.push(AppRoute.Settings)
+                                },
+                                onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
                             )
                         }
                     } else null,
@@ -4359,32 +4386,24 @@ private fun EtherealApp(
                             if (route != AppRoute.Downloads) {
                                 TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
                             }
-                            // Not on a release page, whose pill already carries
-                            // three of its own controls — Apple Music leaves the
-                            // profile off its album pages too.
-                            if (!isReleaseDetail) TopBarAccountButton(
-                                account = account,
-                                onClick = {
-                                    if (signedIn) {
-                                        viewModel.loadChannels()
-                                        showAccountSelector = true
-                                    } else navigator.push(AppRoute.Settings)
-                                },
-                                onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
-                            )
                         }
                     },
                 )
 
                 // Drawn before the bars so their own glass reads on top of it.
-                BottomFadeScrim(
-                    withMiniPlayer = player.song != null,
-                    // Not the wash: by the foot of the screen the page has finished
-                    // easing out of it and into this, so this is what is actually
-                    // under the tab bar.
-                    pageColor = chromePageColor,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+                if (reduceDynamicBlur) {
+                    BottomFadeScrim(
+                        withMiniPlayer = player.song != null,
+                        pageColor = chromePageColor,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                } else {
+                    com.music.etherealv2.ui.components.BottomFadeBlur(
+                        hazeState = hazeState,
+                        withMiniPlayer = player.song != null,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
 
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
@@ -5957,19 +5976,26 @@ private fun EtherealApp(
                 activeProfileId = activeProfileId,
                 hazeState = hazeState,
                 onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
-                onAddAccount = {
-                    showAccountSelector = false
-                    webSession = WebSessionMode.SIGN_IN
-                },
-                onRemoveAccount = { selected ->
-                    viewModel.removeAccount(selected.accountId)
-                    showAccountSelector = false
-                },
                 onOpenSettings = {
                     showAccountSelector = false
                     navigator.push(AppRoute.Settings)
                 },
                 onDismiss = { showAccountSelector = false },
+            )
+        }
+
+        if (showManageAccounts) {
+            com.music.etherealv2.ui.components.ManageAccountsModal(
+                accounts = googleAccounts,
+                activeAccountId = activeAccountId,
+                activeProfileId = activeProfileId,
+                onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
+                onAddAccount = {
+                    showManageAccounts = false
+                    webSession = WebSessionMode.SIGN_IN
+                },
+                onRemoveAccount = { selected -> viewModel.removeAccount(selected.accountId) },
+                onDismiss = { showManageAccounts = false },
             )
         }
 
@@ -6614,21 +6640,10 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     val initial = initialState
     val target = targetState
     if (initial is AppDestination.Tab && target is AppDestination.Tab) {
-        if (reduceAnimation) {
-            val forward = target.index >= initial.index
-            return ContentTransform(
-                targetContentEnter = slideInHorizontally(tween(150, easing = FastOutSlowInEasing)) {
-                    if (forward) it / 5 else -it / 5
-                },
-                initialContentExit = slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) {
-                    if (forward) -it / 5 else it / 5
-                },
-                targetContentZIndex = 1f,
-            )
-        }
+        // Both tabs are rendered in RetainedTab; AnimatedContent only holds Unit here.
         return ContentTransform(
-            targetContentEnter = fadeIn(tween(140, easing = FastOutSlowInEasing)),
-            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = ExitTransition.None,
             targetContentZIndex = 1f,
         )
     }
@@ -6650,14 +6665,14 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
-            initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
+            targetContentEnter = fadeIn(tween(140, delayMillis = 40, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
-            targetContentEnter = EnterTransition.None,
-            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
+            targetContentEnter = fadeIn(tween(140, delayMillis = 40, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
             targetContentZIndex = 0f,
         )
     }
@@ -6674,19 +6689,12 @@ private fun RetainedTab(
     motion: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val alpha by transition.animateFloat(
+    val alphaState = transition.animateFloat(
         transitionSpec = {
-            when {
-                initialState is AppDestination.Tab && targetState is AppDestination.Tab ->
-                    if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
-                        tween(140, easing = FastOutSlowInEasing)
-                    } else {
-                        tween(110, easing = FastOutSlowInEasing)
-                    }
-                targetState !is AppDestination.Tab ->
-                    snap(delayMillis = 160)
-                else ->
-                    snap()
+            if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
+                tween(140, delayMillis = if (initialState !is AppDestination.Tab) 40 else 0, easing = FastOutSlowInEasing)
+            } else {
+                tween(110, easing = FastOutSlowInEasing)
             }
         },
         label = "tabAlpha$tabIndex",
@@ -6708,7 +6716,7 @@ private fun RetainedTab(
                         layout(0, 0) {}
                     }
                 }
-                .graphicsLayer { this.alpha = alpha },
+                .graphicsLayer { alpha = alphaState.value },
         ) {
             content()
         }

@@ -43,6 +43,7 @@ fun AccountAndScrobblingScreen(
     onSignIn: () -> Unit,
     onEditProfile: () -> Unit,
     onSwitchChannel: () -> Unit,
+    onAddAccount: () -> Unit = onSignIn,
     onSignOut: () -> Unit,
     onOpenListenBrainzLogin: () -> Unit,
     onOpenLastfmLogin: () -> Unit,
@@ -94,9 +95,15 @@ fun AccountAndScrobblingScreen(
                 FullWidthDivider()
                 SettingsRow(
                     icon = SfIcons.SwitchAccount,
-                    title = stringResource(R.string.listen_as),
+                    title = stringResource(R.string.manage_accounts),
                     subtitle = channelName ?: stringResource(R.string.default_youtube_profile),
                     onClick = onSwitchChannel,
+                )
+                RowDivider()
+                SettingsRow(
+                    icon = SfIcons.Add,
+                    title = stringResource(R.string.add_account),
+                    onClick = onAddAccount,
                 )
                 // With the account because it is a claim about the account: only a
                 // signed-in Premium session is offered the higher Opus rung.

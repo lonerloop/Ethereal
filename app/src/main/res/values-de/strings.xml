@@ -1611,4 +1611,7 @@
     <string name="poster_animated_artwork_subtitle">Play animated artwork and Spotify Canvas inside the Poster cover</string>
     <string name="discord_artist_logo_main">Artist logo as main image</string>
     <string name="discord_artist_logo_main_subtitle">Show the artist photo as the main cover and the song art in small</string>
+    <string name="account_quick_switch_hint">Reorder accounts below. #1 and #2 appear in the quick switcher.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
 </resources>

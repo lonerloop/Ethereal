@@ -980,6 +980,9 @@ object AppSettings {
     val customProfileTag = MutableStateFlow("")
     val customProfileAvatar = MutableStateFlow("")
 
+    /** Ordered "accountId:profileId" keys controlling which 2 accounts appear in the PFP quick-switch modal. */
+    val accountQuickSwitchOrder = MutableStateFlow<List<String>>(emptyList())
+
     /** Published by PlaybackService so the UI can open the system equalizer. */
     val audioSessionId = MutableStateFlow(0)
 
@@ -1418,6 +1421,11 @@ object AppSettings {
         customProfileUsername.value = prefs.getString(KEY_CUSTOM_PROFILE_USERNAME, "").orEmpty()
         customProfileTag.value = prefs.getString(KEY_CUSTOM_PROFILE_TAG, "").orEmpty()
         customProfileAvatar.value = prefs.getString(KEY_CUSTOM_PROFILE_AVATAR, "").orEmpty()
+        accountQuickSwitchOrder.value = prefs.getString(KEY_ACCOUNT_QUICK_SWITCH_ORDER, "")
+            .orEmpty()
+            .split('\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
     }
 
     /**
@@ -2526,6 +2534,12 @@ object AppSettings {
         prefs.edit().putString(KEY_CUSTOM_PROFILE_AVATAR, cleaned).apply()
     }
 
+    fun setAccountQuickSwitchOrder(order: List<String>) {
+        val cleaned = order.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        accountQuickSwitchOrder.value = cleaned
+        prefs.edit().putString(KEY_ACCOUNT_QUICK_SWITCH_ORDER, cleaned.joinToString("\n")).apply()
+    }
+
     fun setDiscordActivityName(value: String) {
         discordActivityName.value = value
         prefs.edit().putString(KEY_DISCORD_ACTIVITY_NAME, value).apply()
@@ -3054,6 +3068,7 @@ object AppSettings {
     private const val KEY_CUSTOM_PROFILE_USERNAME = "custom_profile_username"
     private const val KEY_CUSTOM_PROFILE_TAG = "custom_profile_tag"
     private const val KEY_CUSTOM_PROFILE_AVATAR = "custom_profile_avatar"
+    private const val KEY_ACCOUNT_QUICK_SWITCH_ORDER = "account_quick_switch_order"
 }
 
 

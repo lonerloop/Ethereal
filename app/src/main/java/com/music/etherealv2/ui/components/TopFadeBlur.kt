@@ -30,7 +30,7 @@ import dev.chrisbanes.haze.materials.HazeMaterials
  * reaches nothing with no edge the eye can find, and no further. The blur
  * belongs to the top of the screen, not to the page under it.
  */
-private val FADE_RUN = 16.dp
+private val FADE_RUN = 22.dp
 
 /**
  * The blur along the very top edge, where it is at its strongest: enough that
@@ -96,7 +96,7 @@ fun TopFadeBlur(
                 drawRect(FootFade, blendMode = BlendMode.DstIn)
             }
             .hazeEffect(state = hazeState) {
-                backgroundColor = pageColor
+                backgroundColor = Color.Transparent
                 tints = emptyList()
                 blurRadius = BLUR_MAX
                 noiseFactor = 0f
