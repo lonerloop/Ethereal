@@ -179,6 +179,7 @@ fun FrostedTopBar(
      * Root tabs have no back button there for it to collide with.
      */
     accessory: (@Composable () -> Unit)? = null,
+    leadingTitle: (@Composable () -> Unit)? = null,
     showActionsPill: Boolean = true,
     accountAction: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
@@ -319,17 +320,27 @@ fun FrostedTopBar(
                     }
                 }
             }
-            if (onBack == null && accessory == null && title.isNotBlank()) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = PAGE_GUTTER, end = 64.dp),
-                )
+            if (onBack == null && accessory == null) {
+                if (leadingTitle != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(end = 64.dp),
+                    ) {
+                        leadingTitle()
+                    }
+                } else if (title.isNotBlank()) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = PAGE_GUTTER, end = 64.dp),
+                    )
+                }
             }
             // No wordmark at the leading end: the root tabs carry it above
             // their large heading instead (LargePageTitle in :sharedUi).

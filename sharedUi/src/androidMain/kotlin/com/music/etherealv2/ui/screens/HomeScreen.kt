@@ -203,6 +203,7 @@ fun HomeScreen(
      * Null for no cap, whatever the date.
      */
     onSantaCapTap: (() -> Unit)? = null,
+    externalSnowBurst: Int = 0,
 ) {
     // Read once: the season does not turn over while Home is on screen.
     val holiday = remember { isHolidaySeason() }
@@ -327,7 +328,7 @@ fun HomeScreen(
         }
     }
     // Over the feed; draws only, so taps and scrolls pass through it.
-    Snowfall(snowBurst)
+    Snowfall(snowBurst + externalSnowBurst)
     }
 
     }
@@ -667,10 +668,11 @@ fun CompactTrackRow(
  * system font scale.
  */
 @Composable
-private fun HomeTitle(
+fun HomeTitle(
     title: String,
     replayYear: ReplayYearBadge? = null,
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = TOP_BAR_HEADER_GAP,
     onSantaCapTap: (() -> Unit)? = null,
 ) {
     val style = MaterialTheme.typography.displayLarge
@@ -679,7 +681,7 @@ private fun HomeTitle(
     val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
     val capX = logoHeight * LOGO_ASPECT * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
     val capY = logoHeight * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
-    Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = TOP_BAR_HEADER_GAP)) {
+    Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = bottomPadding)) {
         // The wordmark, and the year story's button right after it when there
         // is a year to tell. Centred in the same 52dp band as the floating top
         // bar controls so the logo lines up with the account button on the right.

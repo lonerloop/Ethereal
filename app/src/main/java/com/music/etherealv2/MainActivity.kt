@@ -3116,6 +3116,7 @@ private fun EtherealApp(
                     else -> AppDestination.Tab(selectedTab)
                 }
                 val contentTransition = updateTransition(targetDestination, label = "content")
+                var homeSnowBurst by remember { mutableIntStateOf(0) }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -3198,6 +3199,7 @@ private fun EtherealApp(
                                 replayYear = replayYearBadge,
                                 homeLayout = homeLayout,
                                 onSantaCapTap = playChristmas,
+                                externalSnowBurst = homeSnowBurst,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
                                         onShelfLongPress(
@@ -4098,6 +4100,26 @@ private fun EtherealApp(
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
+                    leadingTitle = if (
+                        selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null
+                    ) {
+                        {
+                            val holiday = remember { com.music.etherealv2.ui.components.isHolidaySeason() }
+                            com.music.etherealv2.ui.screens.HomeTitle(
+                                title = stringResource(R.string.listen_now),
+                                replayYear = replayYearBadge,
+                                bottomPadding = 0.dp,
+                                onSantaCapTap = if (holiday) {
+                                    {
+                                        homeSnowBurst++
+                                        playChristmas()
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    } else null,
                     // Only on the Search tab itself, not on anything pushed over it.
                     accessory = if (
                         selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
