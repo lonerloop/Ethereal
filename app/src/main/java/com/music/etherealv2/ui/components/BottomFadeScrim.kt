@@ -118,16 +118,12 @@ fun BottomFadeScrim(
     )
 }
 
-private val BOTTOM_BLUR_HEIGHT = 88.dp
 private val BOTTOM_BLUR_HEIGHT_WITH_MINI_PLAYER = 136.dp
-private val BOTTOM_BLUR_MAX = 24.dp
-private const val BOTTOM_HEAD_FADE_END = 0.4f
-private const val BOTTOM_FADE_STOPS = 8
 
 private val BottomHeadFade = Brush.verticalGradient(
-    colorStops = Array(BOTTOM_FADE_STOPS + 1) { i ->
-        val t = i / BOTTOM_FADE_STOPS.toFloat()
-        val at = BOTTOM_HEAD_FADE_END * t
+    colorStops = Array(EDGE_BLUR_FADE_STOPS + 1) { i ->
+        val t = i / EDGE_BLUR_FADE_STOPS.toFloat()
+        val at = EDGE_BLUR_FADE_SPAN * t
         at to Color.Black.copy(alpha = EaseInOut.transform(t))
     },
 )
@@ -145,7 +141,7 @@ fun BottomFadeBlur(
 ) {
     val inset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
     val height by animateDpAsState(
-        targetValue = inset + if (withMiniPlayer) BOTTOM_BLUR_HEIGHT_WITH_MINI_PLAYER else BOTTOM_BLUR_HEIGHT,
+        targetValue = inset + if (withMiniPlayer) BOTTOM_BLUR_HEIGHT_WITH_MINI_PLAYER else EDGE_BLUR_HEIGHT,
         animationSpec = tween(220),
         label = "bottomBlurHeight",
     )
@@ -162,9 +158,9 @@ fun BottomFadeBlur(
             .hazeEffect(state = hazeState) {
                 backgroundColor = Color.Transparent
                 tints = emptyList()
-                blurRadius = BOTTOM_BLUR_MAX
+                blurRadius = EDGE_BLUR_MAX
                 noiseFactor = 0f
-                inputScale = HazeInputScale.Fixed(0.33f)
+                inputScale = HazeInputScale.Fixed(EDGE_BLUR_INPUT_SCALE)
                 progressive = HazeProgressive.verticalGradient(
                     easing = EaseInOut,
                     startIntensity = 0f,

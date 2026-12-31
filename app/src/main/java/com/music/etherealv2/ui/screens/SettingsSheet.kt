@@ -29,14 +29,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -287,6 +291,7 @@ fun SettingsScreen(
     val posterAnimatedArtwork by AppSettings.posterAnimatedArtwork.collectAsStateWithLifecycle()
     var showLayoutPicker by remember { mutableStateOf(false) }
     var showVinylEditor by remember { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
     val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
@@ -2349,6 +2354,9 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowBestPart(!bestPart) },
                 )
             }
+        }
+
+        if (shows(SettingsCategory.UPDATES)) SearchableSettingsGroup(search, header = stringResource(R.string.updates)) {
             val softwareUpdateTitle = stringResource(R.string.software_update)
             val availableUpdate by AppUpdateChecker.available.collectAsStateWithLifecycle()
             row(softwareUpdateTitle, "update", "updater", "version", "release", "check") {
@@ -2359,6 +2367,15 @@ fun SettingsScreen(
                         stringResource(R.string.update_available, it.version)
                     } ?: stringResource(R.string.current_version_label, version),
                     onClick = onOpenSoftwareUpdate,
+                )
+            }
+            val changelogTitle = stringResource(R.string.changelog)
+            row(changelogTitle, "changelog", "release notes", "history", "whats new", "version") {
+                SettingsRow(
+                    icon = SfIcons.History,
+                    title = changelogTitle,
+                    subtitle = stringResource(R.string.changelog_subtitle),
+                    onClick = { showChangelog = true },
                 )
             }
         }
@@ -2507,6 +2524,9 @@ fun SettingsScreen(
                 artwork = null,
             )
         }
+    }
+    if (showChangelog) {
+        ChangelogBottomSheet(onDismiss = { showChangelog = false })
     }
     if (showPerformanceWarning) {
         AlertDialog(
@@ -3535,6 +3555,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     STORAGE(R.string.storage),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.miscellaneous),
+    UPDATES(R.string.updates),
     LANGUAGE(R.string.language),
     ;
 
@@ -3551,6 +3572,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             STORAGE -> SfIcons.Storage
             YOUR_DATA -> SfIcons.YourData
             MISCELLANEOUS -> SfIcons.Miscellaneous
+            UPDATES -> SfIcons.Upload
             LANGUAGE -> SfIcons.Language
         }
 }
@@ -3778,6 +3800,121 @@ internal fun <T> ChoiceGroup(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChangelogBottomSheet(onDismiss: () -> Unit) {
+    var releases by remember { mutableStateOf<List<AppUpdateChecker.ReleaseEntry>?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        AppUpdateChecker.fetchChangelog()
+            .onSuccess { entries ->
+                releases = entries
+                loading = false
+            }
+            .onFailure { err ->
+                errorMessage = err.message
+                loading = false
+            }
+    }
+
+    com.music.etherealv2.ui.components.FrostedModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.changelog),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(12.dp))
+            when {
+                loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.changelog_loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                errorMessage != null -> {
+                    MessageState(
+                        message = errorMessage ?: stringResource(R.string.changelog_error),
+                    )
+                }
+                releases.isNullOrEmpty() -> {
+                    MessageState(stringResource(R.string.changelog_empty))
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(releases.orEmpty(), key = { it.version }) { entry ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                    .padding(14.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = entry.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (!entry.publishedDate.isNullOrBlank()) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = entry.publishedDate,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                if (entry.notes.isNotBlank()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = entry.notes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

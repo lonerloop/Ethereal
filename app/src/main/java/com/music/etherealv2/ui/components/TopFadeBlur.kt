@@ -2,6 +2,7 @@ package com.music.etherealv2.ui.components
 
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.etherealv2.data.settings.AppSettings
+import com.music.etherealv2.ui.theme.stableStatusBarInsets
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeProgressive
@@ -30,28 +32,19 @@ import dev.chrisbanes.haze.materials.HazeMaterials
  * reaches nothing with no edge the eye can find, and no further. The blur
  * belongs to the top of the screen, not to the page under it.
  */
-private val FADE_RUN = 22.dp
+internal val EDGE_BLUR_HEIGHT = 88.dp
+internal val EDGE_BLUR_MAX = 24.dp
+internal const val EDGE_BLUR_INPUT_SCALE = 0.5f
+internal const val EDGE_BLUR_FADE_SPAN = 0.4f
+internal const val EDGE_BLUR_FADE_STOPS = 12
 
-/**
- * The blur along the very top edge, where it is at its strongest: enough that
- * whatever scrolls under the status bar reads as frosted rather than legible.
- */
-private val BLUR_MAX = 24.dp
-
-/**
- * Where down the strip it starts handing over to the page beneath, as a
- * fraction of its height. By here the blur is under half strength.
- */
-private const val FOOT_FADE_START = 0.6f
-
-/** Enough stops that the eased fade does not band across a near-flat colour. */
-private const val FOOT_FADE_STOPS = 8
+private const val FOOT_FADE_START = 1f - EDGE_BLUR_FADE_SPAN
 
 /** The strip's opacity: whole down to [FOOT_FADE_START], then eased out to none at its foot. */
 private val FootFade = Brush.verticalGradient(
-    colorStops = Array(FOOT_FADE_STOPS + 1) { i ->
-        val t = i / FOOT_FADE_STOPS.toFloat()
-        val at = FOOT_FADE_START + (1f - FOOT_FADE_START) * t
+    colorStops = Array(EDGE_BLUR_FADE_STOPS + 1) { i ->
+        val t = i / EDGE_BLUR_FADE_STOPS.toFloat()
+        val at = FOOT_FADE_START + EDGE_BLUR_FADE_SPAN * t
         at to Color.Black.copy(alpha = 1f - EaseInOut.transform(t))
     },
 )
@@ -82,11 +75,12 @@ fun TopFadeBlur(
     pageColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val inset = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(topBarHeight() + FADE_RUN)
-            // The strip is a third-resolution copy of the page, softer than the
+            .height(inset + EDGE_BLUR_HEIGHT)
+            // The strip is a reduced-resolution copy of the page, softer than the
             // page itself even where the blur has run out, so ending it outright
             // left a line across whatever text it ended on. Its last stretch
             // fades out instead, handing over to the page underneath.
@@ -98,9 +92,9 @@ fun TopFadeBlur(
             .hazeEffect(state = hazeState) {
                 backgroundColor = Color.Transparent
                 tints = emptyList()
-                blurRadius = BLUR_MAX
+                blurRadius = EDGE_BLUR_MAX
                 noiseFactor = 0f
-                inputScale = HazeInputScale.Fixed(0.33f)
+                inputScale = HazeInputScale.Fixed(EDGE_BLUR_INPUT_SCALE)
                 progressive = HazeProgressive.verticalGradient(
                     easing = EaseInOut,
                     startIntensity = 1f,

@@ -136,6 +136,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.etherealv2.auth.DiscordLoginScreen
@@ -3147,7 +3148,7 @@ private fun EtherealApp(
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
-                                title = stringResource(R.string.listen_now),
+                                title = null,
                                 signedIn = signedIn,
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onItemClick = { item, shelfTitle ->
@@ -3227,6 +3228,7 @@ private fun EtherealApp(
                             onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                             pullState = explorePull,
                             contentPadding = listPadding,
+                            showTitle = false,
                         )
                     }
                     RetainedTab(
@@ -3263,6 +3265,7 @@ private fun EtherealApp(
                             pullState = libraryPull,
                             contentPadding = listPadding,
                             links = libraryLinks(),
+                            showTitle = false,
                             deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
                         )
                     }
@@ -4019,13 +4022,14 @@ private fun EtherealApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
+                val topBlurAlpha = if (artistListState != null) topFadeAlpha else 1f
                 if (reduceDynamicBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = topBlurAlpha },
                     )
                 } else {
                     TopFadeBlur(
@@ -4033,7 +4037,7 @@ private fun EtherealApp(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = topBlurAlpha },
                     )
                 }
 
@@ -6665,14 +6669,14 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(140, delayMillis = 40, easing = FastOutSlowInEasing)),
-            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
+            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
+            initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(140, delayMillis = 40, easing = FastOutSlowInEasing)),
-            initialContentExit = fadeOut(tween(110, easing = FastOutSlowInEasing)),
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
             targetContentZIndex = 0f,
         )
     }
@@ -6691,10 +6695,17 @@ private fun RetainedTab(
 ) {
     val alphaState = transition.animateFloat(
         transitionSpec = {
-            if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
-                tween(140, delayMillis = if (initialState !is AppDestination.Tab) 40 else 0, easing = FastOutSlowInEasing)
-            } else {
-                tween(110, easing = FastOutSlowInEasing)
+            when {
+                initialState is AppDestination.Tab && targetState is AppDestination.Tab ->
+                    if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
+                        tween(140, easing = FastOutSlowInEasing)
+                    } else {
+                        tween(110, easing = FastOutSlowInEasing)
+                    }
+                targetState !is AppDestination.Tab ->
+                    snap(delayMillis = 150)
+                else ->
+                    snap()
             }
         },
         label = "tabAlpha$tabIndex",
@@ -6708,6 +6719,7 @@ private fun RetainedTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .zIndex(if (targetActive) 1f else 0f)
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
                     if (placed) {

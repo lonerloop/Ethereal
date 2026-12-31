@@ -1309,6 +1309,13 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            if (state == Player.STATE_READY && exoPlayer.isPlaying && discordPresenceUp) {
+                val currentId = exoPlayer.currentMediaItem?.mediaId
+                val dur = exoPlayer.duration
+                if (currentId != null && currentId == discordPresenceTrackId && discordPushedDurationMs <= 0L && dur > 0L) {
+                    pushDiscordPresence(exoPlayer)
+                }
+            }
             // A stall is the one moment the background copy must get out of
             // the way; a resumed track is when it may continue.
             updateSmartBufferHold(exoPlayer)
@@ -8884,7 +8891,9 @@ class PlaybackService : MediaLibraryService() {
         // a coroutine gets to run, the queue may have moved on, and ExoPlayer's
         // state is only legal to read from the thread it was built on.
         val positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-        val durationMs = exoPlayer.duration.takeIf { it > 0 } ?: 0L
+        val durationMs = exoPlayer.duration.takeIf { it > 0 }
+            ?: parseDurationTextMs(song.durationText)
+            ?: 0L
         // The listener's own rate, not the player's instantaneous one.
         //
         // This is called from the middle of a track change, which is exactly
@@ -8945,6 +8954,16 @@ class PlaybackService : MediaLibraryService() {
                 discordSendMutex.unlock()
             }
         }
+    }
+
+    private fun parseDurationTextMs(durationText: String?): Long? {
+        val parts = durationText?.trim()?.split(":")?.mapNotNull { it.toLongOrNull() } ?: return null
+        val seconds = when (parts.size) {
+            2 -> parts[0] * 60L + parts[1]
+            3 -> parts[0] * 3600L + parts[1] * 60L + parts[2]
+            else -> return null
+        }
+        return (seconds * 1000L).takeIf { it > 0L }
     }
 
     /**

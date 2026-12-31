@@ -39,6 +39,13 @@ import java.security.MessageDigest
  */
 object AppUpdateChecker {
 
+    data class ReleaseEntry(
+        val version: String,
+        val title: String,
+        val publishedDate: String?,
+        val notes: String,
+    )
+
     data class UpdateInfo(
         val version: String,
         val releaseUrl: String,
@@ -96,6 +103,39 @@ object AppUpdateChecker {
     private var downloadCancelled = false
 
     const val RELEASES_PAGE_URL = "https://github.com/lonerloop/Ethereal/releases"
+
+    private const val RELEASES_LIST_URL =
+        "https://api.github.com/repos/lonerloop/Ethereal/releases"
+
+    @Volatile
+    private var cachedChangelog: List<ReleaseEntry>? = null
+
+    suspend fun fetchChangelog(limit: Int = 15): Result<List<ReleaseEntry>> = withContext(Dispatchers.IO) {
+        cachedChangelog?.let { return@withContext Result.success(it) }
+        runCatching {
+            val request = Request.Builder().url("$RELEASES_LIST_URL?per_page=$limit").build()
+            val body = Http.client.newCall(request).execute().use { response ->
+                check(response.isSuccessful) { "GitHub returned HTTP ${response.code}" }
+                response.body?.string() ?: error("Empty response")
+            }
+            val array = json.parseToJsonElement(body).jsonArray
+            array.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val draft = obj["draft"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() == true
+                if (draft) return@mapNotNull null
+                val tag = obj["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val title = obj["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: tag
+                val published = obj["published_at"]?.jsonPrimitive?.contentOrNull?.take(10)
+                val notes = obj["body"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                ReleaseEntry(
+                    version = tag,
+                    title = title,
+                    publishedDate = published,
+                    notes = notes,
+                )
+            }.also { cachedChangelog = it }
+        }
+    }
 
     suspend fun checkOnLaunch() {
         val currentDownload = _download.value

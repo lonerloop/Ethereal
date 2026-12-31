@@ -73,7 +73,12 @@ class DiscordRPC(
     ) = runCatching {
         val currentTime = System.currentTimeMillis()
 
-        val adjustedPlaybackTime = (currentPlaybackTimeMillis / playbackSpeed).toLong()
+        val safePositionMs = if (durationMillis > 0L) {
+            currentPlaybackTimeMillis.coerceIn(0L, durationMillis)
+        } else {
+            currentPlaybackTimeMillis.coerceAtLeast(0L)
+        }
+        val adjustedPlaybackTime = (safePositionMs / playbackSpeed).toLong()
         val calculatedStartTime = currentTime - adjustedPlaybackTime
 
         val songTitleWithRate = if (playbackSpeed != 1.0f) {
@@ -82,7 +87,7 @@ class DiscordRPC(
             song.title
         }
 
-        val remainingDuration = durationMillis - currentPlaybackTimeMillis
+        val remainingDuration = (durationMillis - safePositionMs).coerceAtLeast(0L)
         val adjustedRemainingDuration = (remainingDuration / playbackSpeed).toLong()
 
         val buttonsList = mutableListOf<Pair<String, String>>()
@@ -111,12 +116,12 @@ class DiscordRPC(
 
         val mainImageUrl = if (artistLogoMain && artistArtUrl != null) artistArtUrl else songArtUrl
         val smallImageUrl = if (artistLogoMain) songArtUrl else null
-        val largeBadgeText = if (artistLogoMain) {
-            listOfNotNull(song.artist.takeIf { it.isNotBlank() }, audioQuality).joinToString(" · ").ifEmpty { null }
+        val largeBadgeText = audioQuality
+        val smallBadgeText = if (artistLogoMain) {
+            song.albumName?.takeIf { it.isNotBlank() && it != song.title }
         } else {
-            audioQuality
+            null
         }
-        val smallBadgeText = if (artistLogoMain) song.title else null
 
         setActivity(
             name = name,

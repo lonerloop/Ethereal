@@ -1614,4 +1614,10 @@
     <string name="account_quick_switch_hint">Reorder accounts below. #1 and #2 appear in the quick switcher.</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="updates">Updates</string>
+    <string name="changelog">Changelog</string>
+    <string name="changelog_subtitle">See what changed in recent releases</string>
+    <string name="changelog_loading">Loading releases…</string>
+    <string name="changelog_empty">No release notes found</string>
+    <string name="changelog_error">Couldn\'t load changelog</string>
 </resources>

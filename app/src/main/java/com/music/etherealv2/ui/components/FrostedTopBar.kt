@@ -319,6 +319,18 @@ fun FrostedTopBar(
                     }
                 }
             }
+            if (onBack == null && accessory == null && title.isNotBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = PAGE_GUTTER, end = 64.dp),
+                )
+            }
             // No wordmark at the leading end: the root tabs carry it above
             // their large heading instead (LargePageTitle in :sharedUi).
             // The accessory takes everything from the leading gutter up to the
