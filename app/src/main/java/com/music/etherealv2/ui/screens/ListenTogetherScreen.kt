@@ -343,7 +343,7 @@ fun ListenTogetherScreen(
     }
 
     sheet?.let { open ->
-        ModalBottomSheet(
+        com.music.etherealv2.ui.components.FrostedModalBottomSheet(
             onDismissRequest = {
                 sheet = null
                 // Closed with the message unread is still read: leaving it set
@@ -352,7 +352,6 @@ fun ListenTogetherScreen(
                 failure = null
             },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.background,
         ) {
             when (open) {
                 PartySheet.Create -> CreatePartySheet(

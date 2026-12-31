@@ -14,5 +14,5 @@ package com.music.etherealv2.data.discord
  * application's name to the activity's.
  */
 object DiscordApplication {
-    const val ID = "1543679166967193620"
+    const val ID = "1587766216997736511"
 }

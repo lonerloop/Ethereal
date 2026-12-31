@@ -954,6 +954,9 @@ object AppSettings {
     /** Show measured Hi-Res, Lossless, or Dolby specs on the presence card. */
     val discordShowAudioQuality = MutableStateFlow(true)
 
+    /** Show the artist's logo as the main image and the song artwork as the small badge. */
+    val discordArtistLogoMain = MutableStateFlow(false)
+
     /** Reveals the presence-shape controls: status, activity type/name, buttons. */
     val discordAdvancedMode = MutableStateFlow(false)
 
@@ -971,8 +974,10 @@ object AppSettings {
     /** The notice about what connecting an account actually does has been read. */
     val discordInfoDismissed = MutableStateFlow(false)
 
-    /** Custom display name and local avatar URI overriding the Google account card. */
+    /** Custom display name, username, and local avatar URI overriding the Google account card. */
     val customProfileName = MutableStateFlow("")
+    val customProfileUsername = MutableStateFlow("")
+    val customProfileTag = MutableStateFlow("")
     val customProfileAvatar = MutableStateFlow("")
 
     /** Published by PlaybackService so the UI can open the system equalizer. */
@@ -1399,6 +1404,7 @@ object AppSettings {
         discordRpcEnabled.value = prefs.getBoolean(KEY_DISCORD_RPC_ENABLED, true)
         discordUseDetails.value = prefs.getBoolean(KEY_DISCORD_USE_DETAILS, false)
         discordShowAudioQuality.value = prefs.getBoolean(KEY_DISCORD_SHOW_AUDIO_QUALITY, true)
+        discordArtistLogoMain.value = prefs.getBoolean(KEY_DISCORD_ARTIST_LOGO_MAIN, false)
         discordAdvancedMode.value = prefs.getBoolean(KEY_DISCORD_ADVANCED_MODE, false)
         discordStatus.value = prefs.getString(KEY_DISCORD_STATUS, "online").orEmpty()
         discordActivityType.value = prefs.getString(KEY_DISCORD_ACTIVITY_TYPE, "listening").orEmpty()
@@ -1409,6 +1415,8 @@ object AppSettings {
         discordButton2Visible.value = prefs.getBoolean(KEY_DISCORD_BUTTON_2_VISIBLE, true)
         discordInfoDismissed.value = prefs.getBoolean(KEY_DISCORD_INFO_DISMISSED, false)
         customProfileName.value = prefs.getString(KEY_CUSTOM_PROFILE_NAME, "").orEmpty()
+        customProfileUsername.value = prefs.getString(KEY_CUSTOM_PROFILE_USERNAME, "").orEmpty()
+        customProfileTag.value = prefs.getString(KEY_CUSTOM_PROFILE_TAG, "").orEmpty()
         customProfileAvatar.value = prefs.getString(KEY_CUSTOM_PROFILE_AVATAR, "").orEmpty()
     }
 
@@ -2468,6 +2476,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DISCORD_SHOW_AUDIO_QUALITY, value).apply()
     }
 
+    fun setDiscordArtistLogoMain(value: Boolean) {
+        discordArtistLogoMain.value = value
+        prefs.edit().putBoolean(KEY_DISCORD_ARTIST_LOGO_MAIN, value).apply()
+    }
+
     fun setDiscordAdvancedMode(value: Boolean) {
         discordAdvancedMode.value = value
         prefs.edit().putBoolean(KEY_DISCORD_ADVANCED_MODE, value).apply()
@@ -2487,6 +2500,24 @@ object AppSettings {
         val cleaned = value.trim().take(60)
         customProfileName.value = cleaned
         prefs.edit().putString(KEY_CUSTOM_PROFILE_NAME, cleaned).apply()
+    }
+
+    fun setCustomProfileUsername(value: String) {
+        val cleaned = value.trim().take(48)
+        customProfileUsername.value = cleaned
+        prefs.edit().putString(KEY_CUSTOM_PROFILE_USERNAME, cleaned).apply()
+    }
+
+    fun ensureProfileTag(): String {
+        val existing = customProfileTag.value
+        if (existing.isNotBlank()) return existing
+        val chars = "abcdefghjkmnpqrstuvwxyz23456789"
+        val generated = buildString(4) {
+            repeat(4) { append(chars[kotlin.random.Random.nextInt(chars.length)]) }
+        }
+        customProfileTag.value = generated
+        prefs.edit().putString(KEY_CUSTOM_PROFILE_TAG, generated).apply()
+        return generated
     }
 
     fun setCustomProfileAvatar(value: String) {
@@ -3008,6 +3039,7 @@ object AppSettings {
     private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
     private const val KEY_DISCORD_USE_DETAILS = "discord_use_details"
     private const val KEY_DISCORD_SHOW_AUDIO_QUALITY = "discord_show_audio_quality"
+    private const val KEY_DISCORD_ARTIST_LOGO_MAIN = "discord_artist_logo_main"
     private const val KEY_DISCORD_ADVANCED_MODE = "discord_advanced_mode"
     private const val KEY_DISCORD_STATUS = "discord_status"
     private const val KEY_DISCORD_ACTIVITY_TYPE = "discord_activity_type"
@@ -3019,6 +3051,8 @@ object AppSettings {
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_CUSTOM_PROFILE_NAME = "custom_profile_name"
+    private const val KEY_CUSTOM_PROFILE_USERNAME = "custom_profile_username"
+    private const val KEY_CUSTOM_PROFILE_TAG = "custom_profile_tag"
     private const val KEY_CUSTOM_PROFILE_AVATAR = "custom_profile_avatar"
 }
 

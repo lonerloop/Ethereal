@@ -1469,11 +1469,11 @@ private fun Pill(
 
 @Composable
 private fun PillDivider() {
-    Box(
-        Modifier
-            .width(1.dp)
-            .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+    com.music.etherealv2.ui.components.RoundedVerticalDivider(
+        topIndent = 8.dp,
+        bottomIndent = 8.dp,
+        thickness = 1.dp,
+        color = Color.White.copy(alpha = 0.20f),
     )
 }
 

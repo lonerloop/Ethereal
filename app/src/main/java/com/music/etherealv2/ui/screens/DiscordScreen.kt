@@ -97,7 +97,7 @@ enum class DiscordActivityKind(val value: String, val verb: String, val label: S
  * rendered by the activity, above the tab bar and mini player, rather than
  * inside the scrolling screen where a full-screen scrim would be trapped.
  */
-enum class DiscordDialog { TOKEN, STATUS, ACTIVITY_TYPE, ACTIVITY_NAME, BUTTON_1, BUTTON_2 }
+enum class DiscordDialog { TOKEN, STATUS, ACTIVITY_TYPE, BUTTON_1, BUTTON_2 }
 
 private fun statusOf(value: String) =
     DiscordPresenceStatus.entries.firstOrNull { it.value == value } ?: DiscordPresenceStatus.ONLINE
@@ -171,10 +171,10 @@ fun DiscordScreen(
     val rpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
     val useDetails by AppSettings.discordUseDetails.collectAsStateWithLifecycle()
     val showAudioQuality by AppSettings.discordShowAudioQuality.collectAsStateWithLifecycle()
+    val artistLogoMain by AppSettings.discordArtistLogoMain.collectAsStateWithLifecycle()
     val advancedMode by AppSettings.discordAdvancedMode.collectAsStateWithLifecycle()
     val status by AppSettings.discordStatus.collectAsStateWithLifecycle()
     val activityType by AppSettings.discordActivityType.collectAsStateWithLifecycle()
-    val activityName by AppSettings.discordActivityName.collectAsStateWithLifecycle()
     val button1Text by AppSettings.discordButton1Text.collectAsStateWithLifecycle()
     val button1Visible by AppSettings.discordButton1Visible.collectAsStateWithLifecycle()
     val button2Text by AppSettings.discordButton2Text.collectAsStateWithLifecycle()
@@ -327,9 +327,15 @@ fun DiscordScreen(
                     RowDivider()
                     SettingsRow(
                         icon = SfIcons.Label,
-                        title = stringResource(R.string.name),
-                        subtitle = activityName.ifEmpty { appName() },
-                        onClick = { onOpenDialog(DiscordDialog.ACTIVITY_NAME) },
+                        title = stringResource(R.string.discord_artist_logo_main),
+                        subtitle = stringResource(R.string.discord_artist_logo_main_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = artistLogoMain,
+                                onCheckedChange = AppSettings::setDiscordArtistLogoMain,
+                            )
+                        },
+                        onClick = { AppSettings.setDiscordArtistLogoMain(!artistLogoMain) },
                     )
                 }
 
@@ -370,14 +376,21 @@ fun DiscordScreen(
             header = stringResource(R.string.preview),
             footer = if (song == null) stringResource(R.string.play_to_preview) else null,
         ) {
+            val artistImageUrl = if (song != null && artistLogoMain) {
+                com.music.etherealv2.data.stats.ArtistFacts.imageFor(song.artist)
+            } else {
+                null
+            }
             RichPresencePreview(
                 song = song,
                 positionMs = positionMs,
                 durationMs = durationMs,
-                heading = activityName.ifEmpty { appName() },
+                heading = appName(),
                 verb = kindOf(activityType).localizedVerb(),
                 useDetails = useDetails,
                 audioQuality = discordAudioQualityLine(nerdStats).takeIf { showAudioQuality },
+                artistLogoMain = artistLogoMain,
+                artistImageUrl = artistImageUrl,
                 button1Text = button1Text,
                 button1Visible = button1Visible,
                 button2Text = button2Text,
@@ -550,6 +563,8 @@ private fun RichPresencePreview(
     verb: String,
     useDetails: Boolean,
     audioQuality: String?,
+    artistLogoMain: Boolean,
+    artistImageUrl: String?,
     button1Text: String,
     button1Visible: Boolean,
     button2Text: String,
@@ -558,6 +573,8 @@ private fun RichPresencePreview(
     val context = LocalContext.current
     val title = song?.title ?: stringResource(R.string.widget_preview_title)
     val artist = song?.artist ?: stringResource(R.string.widget_preview_artist)
+    val songArtModel = song?.artworkAt(CARD_ART_PX)
+    val mainArtModel = if (artistLogoMain && artistImageUrl != null) artistImageUrl else songArtModel
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
@@ -570,20 +587,34 @@ private fun RichPresencePreview(
 
         Row(verticalAlignment = Alignment.Top) {
             val artShape = RoundedCornerShape(6.dp)
-            if (song?.thumbnailUrl != null) {
-                AsyncImage(
-                    model = song.artworkAt(CARD_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(84.dp).clip(artShape).thumbnailBorder(artShape),
-                )
-            } else {
-                Box(
-                    Modifier
-                        .size(84.dp)
-                        .clip(artShape)
-                        .background(MaterialTheme.colorScheme.outline),
-                )
+            Box(Modifier.size(84.dp)) {
+                if (mainArtModel != null) {
+                    AsyncImage(
+                        model = mainArtModel,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize().clip(artShape).thumbnailBorder(artShape),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clip(artShape)
+                            .background(MaterialTheme.colorScheme.outline),
+                    )
+                }
+                if (artistLogoMain && songArtModel != null) {
+                    AsyncImage(
+                        model = songArtModel,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -805,7 +836,7 @@ fun DiscordDialogHost(
             val current by AppSettings.discordActivityType.collectAsStateWithLifecycle()
             // Read out here: `detail` is a plain lambda, so the composable
             // lookup can't happen inside it.
-            val name = AppSettings.discordActivityName.value.ifEmpty { appName() }
+            val name = appName()
             val copy = localizedActivityCopy()
             ChoiceAlert(
                 hazeState = hazeState,
@@ -817,24 +848,6 @@ fun DiscordDialogHost(
                 detail = { "\"${copy.getValue(it).second} $name\"" },
                 onSelect = {
                     AppSettings.setDiscordActivityType(it.value)
-                    onDismiss()
-                },
-                onDismiss = onDismiss,
-            )
-        }
-
-        DiscordDialog.ACTIVITY_NAME -> {
-            val current by AppSettings.discordActivityName.collectAsStateWithLifecycle()
-            var input by remember { mutableStateOf(current) }
-            TextValueAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.name),
-                message = stringResource(R.string.activity_name_message, appName()),
-                placeholder = appName(),
-                value = input,
-                onValueChange = { input = it },
-                onSave = {
-                    AppSettings.setDiscordActivityName(input.trim())
                     onDismiss()
                 },
                 onDismiss = onDismiss,

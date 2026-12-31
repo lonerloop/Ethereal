@@ -864,6 +864,9 @@ class PlaybackService : MediaLibraryService() {
      * finish in, leaving the profile on a track the listener passed seconds ago.
      */
     private var discordUpdateJob: Job? = null
+    private val discordSendMutex = kotlinx.coroutines.sync.Mutex()
+    private var discordPresenceTrackId: String? = null
+    private var discordPushedDurationMs: Long = 0L
 
     /**
      * Whether a presence has been published and not yet taken down.
@@ -1398,6 +1401,15 @@ class PlaybackService : MediaLibraryService() {
             // Whether or not it is playing: a held video buffers until this answers.
             convertVideosAround(exoPlayer)
             if (exoPlayer.isPlaying) prefetchAround(exoPlayer)
+            // If the initial presence push ran before ExoPlayer resolved the
+            // track's duration, re-push once it becomes available.
+            if (exoPlayer.isPlaying && discordPresenceUp) {
+                val currentId = exoPlayer.currentMediaItem?.mediaId
+                val dur = exoPlayer.duration
+                if (currentId != null && currentId == discordPresenceTrackId && discordPushedDurationMs <= 0L && dur > 0L) {
+                    pushDiscordPresence(exoPlayer)
+                }
+            }
             // A queue edit can change what follows gaplessly, and the loudness
             // stage switches to that track on its own at the boundary.
             activeLoudness().nextMediaId = nextMediaIdOf(exoPlayer)
@@ -8795,7 +8807,7 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.discordUseDetails,
                 AppSettings.discordStatus,
                 AppSettings.discordActivityType,
-                AppSettings.discordActivityName,
+                AppSettings.discordArtistLogoMain,
                 AppSettings.discordButton1Text,
                 AppSettings.discordButton1Visible,
                 AppSettings.discordButton2Text,
@@ -8888,25 +8900,49 @@ class PlaybackService : MediaLibraryService() {
         val audioQuality = discordAudioQualityLine(NerdStats.current.value)
             .takeIf { AppSettings.discordShowAudioQuality.value }
 
-        discordUpdateJob?.cancel()
+        val artistLogoMain = AppSettings.discordArtistLogoMain.value
+        if (artistLogoMain) {
+            com.music.etherealv2.data.stats.ArtistFacts.noticed(song.artist)
+        }
+        val artistImageUrl = if (artistLogoMain) {
+            com.music.etherealv2.data.stats.ArtistFacts.imageFor(song.artist)
+        } else {
+            null
+        }
+        val trackChanged = discordPresenceTrackId != song.videoId
+        discordPresenceTrackId = song.videoId
+        discordPushedDurationMs = durationMs
+        if (trackChanged) {
+            discordUpdateJob?.cancel()
+        }
         discordPresenceUp = true
+        val previousJob = discordUpdateJob
         discordUpdateJob = scope.launch(Dispatchers.IO) {
-            rpc.updateSong(
-                song = song,
-                currentPlaybackTimeMillis = positionMs,
-                durationMillis = durationMs,
-                playbackSpeed = speed,
-                useDetails = AppSettings.discordUseDetails.value,
-                status = AppSettings.discordStatus.value,
-                button1Text = AppSettings.discordButton1Text.value,
-                button1Visible = AppSettings.discordButton1Visible.value,
-                button2Text = AppSettings.discordButton2Text.value,
-                button2Visible = AppSettings.discordButton2Visible.value,
-                activityType = AppSettings.discordActivityType.value,
-                activityName = AppSettings.discordActivityName.value,
-                audioQuality = audioQuality,
-            ).onFailure {
-                TrackLog.d("Ethereal", "Discord presence failed: ${it.message}", about = song.videoId)
+            if (!trackChanged) {
+                previousJob?.join()
+            }
+            discordSendMutex.lock()
+            try {
+                rpc.updateSong(
+                    song = song,
+                    currentPlaybackTimeMillis = positionMs,
+                    durationMillis = durationMs,
+                    playbackSpeed = speed,
+                    useDetails = AppSettings.discordUseDetails.value,
+                    status = AppSettings.discordStatus.value,
+                    button1Text = AppSettings.discordButton1Text.value,
+                    button1Visible = AppSettings.discordButton1Visible.value,
+                    button2Text = AppSettings.discordButton2Text.value,
+                    button2Visible = AppSettings.discordButton2Visible.value,
+                    activityType = AppSettings.discordActivityType.value,
+                    audioQuality = audioQuality,
+                    artistLogoMain = artistLogoMain,
+                    artistImageUrl = artistImageUrl,
+                ).onFailure {
+                    TrackLog.d("Ethereal", "Discord presence failed: ${it.message}", about = song.videoId)
+                }
+            } finally {
+                discordSendMutex.unlock()
             }
         }
     }
@@ -8919,6 +8955,8 @@ class PlaybackService : MediaLibraryService() {
         val rpc = discordRpc ?: return
         if (!discordPresenceUp) return
         discordPresenceUp = false
+        discordPresenceTrackId = null
+        discordPushedDurationMs = 0L
         discordUpdateJob?.cancel()
         discordUpdateJob = scope.launch(Dispatchers.IO) {
             runCatching { rpc.close() }

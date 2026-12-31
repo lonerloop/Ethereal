@@ -127,7 +127,7 @@ fun AccountProfileSelector(
                     modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp)) }
                 accounts.forEach { account ->
                 item {
-                    Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
+                    Text(account.name.ifBlank { stringResource(R.string.accounts) },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 4.dp))
@@ -156,7 +156,7 @@ fun AccountProfileSelector(
         else Icon(SfIcons.AccountPlaceholder, null, Modifier.size(38.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
             Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(profile.handle.ifBlank { stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal) },
+            Text(stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (selected && !managing) Icon(Icons.Rounded.Check, stringResource(R.string.selected_account), tint = MaterialTheme.colorScheme.primary)

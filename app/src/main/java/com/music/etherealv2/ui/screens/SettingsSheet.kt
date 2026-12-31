@@ -518,7 +518,7 @@ fun SettingsScreen(
                             }
                         },
                         title = accountTitle,
-                        subtitle = account?.email?.takeIf { it.isNotBlank() }
+                        subtitle = account?.name?.takeIf { it.isNotBlank() }
                             ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
                         onClick = onAccountScrobbling,
                     )
@@ -2482,7 +2482,7 @@ fun SettingsScreen(
     }
 
     if (showLayoutPicker) {
-        ModalBottomSheet(
+        com.music.etherealv2.ui.components.FrostedModalBottomSheet(
             onDismissRequest = { showLayoutPicker = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
@@ -2497,7 +2497,7 @@ fun SettingsScreen(
         }
     }
     if (showVinylEditor) {
-        ModalBottomSheet(
+        com.music.etherealv2.ui.components.FrostedModalBottomSheet(
             onDismissRequest = { showVinylEditor = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {

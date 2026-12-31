@@ -1014,19 +1014,22 @@ private fun EtherealApp(
     }
     val rawAccount by viewModel.account.collectAsStateWithLifecycle()
     val customProfileName by AppSettings.customProfileName.collectAsStateWithLifecycle()
+    val customProfileUsername by AppSettings.customProfileUsername.collectAsStateWithLifecycle()
     val customProfileAvatar by AppSettings.customProfileAvatar.collectAsStateWithLifecycle()
-    val account = remember(rawAccount, signedIn, customProfileName, customProfileAvatar) {
+    val account = remember(rawAccount, signedIn, customProfileName, customProfileUsername, customProfileAvatar) {
         val base = rawAccount
         val customName = customProfileName.takeIf { it.isNotBlank() }
+        val customUsername = customProfileUsername.takeIf { it.isNotBlank() }
         val customAvatar = customProfileAvatar.takeIf { it.isNotBlank() }
         when {
             base != null -> base.copy(
                 name = customName ?: base.name,
+                email = customUsername ?: base.email,
                 thumbnailUrl = customAvatar ?: base.thumbnailUrl,
             )
-            signedIn && (customName != null || customAvatar != null) -> Account(
+            signedIn && (customName != null || customUsername != null || customAvatar != null) -> Account(
                 name = customName.orEmpty(),
-                email = "",
+                email = customUsername.orEmpty(),
                 thumbnailUrl = customAvatar,
             )
             else -> null
@@ -5127,7 +5130,7 @@ private fun EtherealApp(
         }
 
         if (showLayoutPicker) {
-            ModalBottomSheet(
+            com.music.etherealv2.ui.components.FrostedModalBottomSheet(
                 onDismissRequest = { showLayoutPicker = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             ) {
@@ -5166,14 +5169,13 @@ private fun EtherealApp(
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
+                com.music.etherealv2.ui.components.FrostedModalBottomSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two
                     // buttons, and half-open it showed the picture with both
                     // buttons below the fold — a sheet whose only two controls
                     // need a drag to reach.
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = MaterialTheme.colorScheme.background,
                 ) {
                     ReplayShareSheet(
                         summary = summary,
@@ -5673,9 +5675,8 @@ private fun EtherealApp(
             // floating over the page: the menu hands it on, and the form comes up
             // here on a sheet of its own.
             browseActions?.takeIf { browseRenameInSheet }?.let { target ->
-                ModalBottomSheet(
+                com.music.etherealv2.ui.components.FrostedModalBottomSheet(
                     onDismissRequest = { browseActions = null },
-                    containerColor = MaterialTheme.colorScheme.background,
                 ) {
                     browseMenuBody(target)
                 }

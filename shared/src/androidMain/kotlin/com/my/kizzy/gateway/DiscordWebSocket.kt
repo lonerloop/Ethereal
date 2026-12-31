@@ -393,9 +393,10 @@ open class DiscordWebSocket(
 
     private suspend fun sendHeartBeat() {
         logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
+        val seq: Int? = if (sequence == 0) null else sequence
         send(
             op = HEARTBEAT,
-            d = if (sequence == 0) "null" else sequence.toString(),
+            d = seq,
         )
     }
 

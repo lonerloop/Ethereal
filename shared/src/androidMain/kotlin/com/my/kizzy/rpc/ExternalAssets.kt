@@ -1,10 +1,12 @@
 package com.my.kizzy.rpc
 
+import com.music.etherealv2.data.DebugLog
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -35,8 +37,14 @@ suspend fun fetchExternalAsset(
             setBody("{\"urls\":[\"$imageUrl\"]}")
         }
         val text = response.body<String>()
+        if (!response.status.isSuccess()) {
+            DebugLog.w("Discord", "external-assets failed (${response.status.value}): $text")
+            return@runCatching null
+        }
         val json = Json { ignoreUnknownKeys = true }
         val list = json.decodeFromString<List<ExternalAssetResponse>>(text)
         list.firstOrNull()?.externalAssetPath?.let { "mp:$it" }
+    }.onFailure { error ->
+        DebugLog.w("Discord", "external-assets error: ${error.message}", error)
     }.getOrNull()
 }

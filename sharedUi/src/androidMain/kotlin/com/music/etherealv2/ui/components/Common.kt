@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -200,6 +201,24 @@ fun RoundedHorizontalDivider(
             .padding(start = startIndent, end = endIndent)
             .fillMaxWidth()
             .height(thickness)
+            .background(color, CircleShape),
+    )
+}
+
+/** Rounded-end vertical separator with equal space on top and bottom. */
+@Composable
+fun RoundedVerticalDivider(
+    modifier: Modifier = Modifier,
+    topIndent: Dp = 8.dp,
+    bottomIndent: Dp = 8.dp,
+    thickness: Dp = 1.dp,
+    color: Color = MaterialTheme.colorScheme.outline,
+) {
+    Box(
+        modifier
+            .padding(top = topIndent, bottom = bottomIndent)
+            .width(thickness)
+            .fillMaxHeight()
             .background(color, CircleShape),
     )
 }

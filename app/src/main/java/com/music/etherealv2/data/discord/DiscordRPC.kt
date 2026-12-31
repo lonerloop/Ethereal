@@ -67,8 +67,9 @@ class DiscordRPC(
         button2Text: String = "",
         button2Visible: Boolean = true,
         activityType: String = "listening",
-        activityName: String = "",
         audioQuality: String? = null,
+        artistLogoMain: Boolean = false,
+        artistImageUrl: String? = null,
     ) = runCatching {
         val currentTime = System.currentTimeMillis()
 
@@ -101,7 +102,21 @@ class DiscordRPC(
             else -> Type.LISTENING
         }
 
-        val name = activityName.ifEmpty { appName() }
+        val name = appName()
+
+        val songArtUrl = song.artworkAt(ART_PX)
+            ?.let { youTubeThumbnailFallback(it) ?: it }
+            ?.takeIf { it.startsWith("http") }
+        val artistArtUrl = artistImageUrl?.takeIf { it.startsWith("http") }
+
+        val mainImageUrl = if (artistLogoMain && artistArtUrl != null) artistArtUrl else songArtUrl
+        val smallImageUrl = if (artistLogoMain) songArtUrl else null
+        val largeBadgeText = if (artistLogoMain) {
+            listOfNotNull(song.artist.takeIf { it.isNotBlank() }, audioQuality).joinToString(" · ").ifEmpty { null }
+        } else {
+            audioQuality
+        }
+        val smallBadgeText = if (artistLogoMain) song.title else null
 
         setActivity(
             name = name,
@@ -114,25 +129,20 @@ class DiscordRPC(
             //
             // A track with no artwork — or with artwork Discord can't reach,
             // which is anything that isn't an http URL — sends none, and Discord
-            // draws the BitChord application's own icon in its place.
+            // draws the Ethereal application's own icon in its place.
             // Discord fetches it with no fallback, so a YouTube cover goes at
             // the size every video has rather than one an old upload 404s on.
-            largeImage = song.artworkAt(ART_PX)
-                ?.let { youTubeThumbnailFallback(it) ?: it }
-                ?.takeIf { it.startsWith("http") }
-                ?.let(RpcImage::ExternalImage),
-            smallImage = null,
-            // The card's optional third information line. Kept absent for
-            // ordinary lossy streams so Discord only calls attention to a
-            // measured premium format.
-            largeText = audioQuality,
-            smallText = null,
+            largeImage = mainImageUrl?.let(RpcImage::ExternalImage),
+            smallImage = smallImageUrl?.let(RpcImage::ExternalImage),
+            // The card's optional third information line.
+            largeText = largeBadgeText,
+            smallText = smallBadgeText,
             buttons = if (buttonsList.isNotEmpty()) buttonsList else null,
             type = type,
             statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
             since = currentTime,
             startTime = calculatedStartTime,
-            endTime = currentTime + adjustedRemainingDuration,
+            endTime = if (durationMillis > 0L) currentTime + adjustedRemainingDuration else null,
             applicationId = DiscordApplication.ID,
             status = status,
         )
@@ -148,16 +158,16 @@ class DiscordRPC(
         context.getString(R.string.app_name).removeSuffix(" Dev")
 
     companion object {
-        const val PROJECT_URL = "https://github.com/lonerloop/Ethereal"
+        const val PROJECT_URL = "https://discord.com/users/1172174931564445708"
 
-        const val DEFAULT_BUTTON_1 = "Listen on YouTube Music"
-        const val DEFAULT_BUTTON_2 = "Visit Ethereal"
+        const val DEFAULT_BUTTON_1 = "Listen On Ethereal"
+        const val DEFAULT_BUTTON_2 = "Check the Developer"
 
         /** Discord draws the sleeve at roughly 96dp; 480px covers it on any density. */
         private const val ART_PX = 480
 
         fun watchUrl(song: Song): String =
-            "https://music.youtube.com/watch?v=${song.videoId}"
+            com.music.etherealv2.playback.MusicLink.trackUrl(song.videoId)
 
         /**
          * Resolves template variables in text.

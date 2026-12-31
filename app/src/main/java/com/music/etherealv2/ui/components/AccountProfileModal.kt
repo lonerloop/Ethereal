@@ -95,6 +95,7 @@ private val PROFILE_MODAL_MAX_WIDTH = 440.dp
 private const val PROFILE_AVATAR_DIR = "profile_avatar"
 private const val PROFILE_AVATAR_MAX_PX = 512
 private const val DISPLAY_NAME_LIMIT = 60
+private const val USERNAME_BASE_LIMIT = 30
 
 /**
  * Large frosted glass modal for customizing the user's display name and
@@ -114,14 +115,30 @@ fun AccountProfileModal(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val savedCustomName by AppSettings.customProfileName.collectAsStateWithLifecycle()
+    val savedCustomUsername by AppSettings.customProfileUsername.collectAsStateWithLifecycle()
     val savedCustomAvatar by AppSettings.customProfileAvatar.collectAsStateWithLifecycle()
     val colors = iosMenuColors()
 
+    val profileTag = remember { AppSettings.ensureProfileTag() }
+    val rawHandleBase = remember(rawAccount) {
+        rawAccount?.email.orEmpty()
+            .substringBefore('@').takeIf { rawAccount?.email?.contains('@') == true && !rawAccount?.email?.startsWith("@")!! }
+            ?: rawAccount?.email.orEmpty().removePrefix("@").substringBeforeLast('-')
+    }
+    val initialUsernameBase = remember(rawAccount, savedCustomUsername, profileTag) {
+        val source = savedCustomUsername.ifBlank { rawAccount?.email.orEmpty() }
+            .removePrefix("@")
+            .substringBefore('@')
+        source.removeSuffix("-$profileTag").ifBlank { rawHandleBase }
+    }
     val previousDisplayedName = remember(rawAccount, savedCustomName) {
         savedCustomName.ifBlank { rawAccount?.name.orEmpty() }
     }
     var nameInput by remember(rawAccount, savedCustomName) {
         mutableStateOf(previousDisplayedName)
+    }
+    var usernameInput by remember(rawAccount, savedCustomUsername) {
+        mutableStateOf(initialUsernameBase)
     }
     var customAvatarDraft by remember(savedCustomAvatar) {
         mutableStateOf(savedCustomAvatar)
@@ -180,9 +197,20 @@ fun AccountProfileModal(
         val trimmed = nameInput.trim().take(DISPLAY_NAME_LIMIT)
         val defaultName = rawAccount?.name.orEmpty().trim()
         val storedName = if (trimmed == defaultName) "" else trimmed
+
+        val cleanedUser = usernameInput.trim().removePrefix("@")
+            .filter { it.isLetterOrDigit() || it == '_' || it == '.' }
+            .take(USERNAME_BASE_LIMIT)
+        val storedUsername = if (cleanedUser.isBlank() || cleanedUser == rawHandleBase) {
+            ""
+        } else {
+            "@$cleanedUser-$profileTag"
+        }
+
         val oldPartyNick = ListenTogether.nickname().trim()
 
         AppSettings.setCustomProfileName(storedName)
+        AppSettings.setCustomProfileUsername(storedUsername)
         AppSettings.setCustomProfileAvatar(customAvatarDraft)
         if (trimmed.isNotBlank() && (oldPartyNick.isBlank() || oldPartyNick == previousDisplayedName)) {
             ListenTogether.setNickname(trimmed)
@@ -389,10 +417,48 @@ fun AccountProfileModal(
                             placeholder = stringResource(R.string.display_name_hint),
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Done,
+                                imeAction = ImeAction.Next,
                             ),
-                            keyboardActions = KeyboardActions(onDone = { commitSave() }),
                         )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Text(
+                            text = stringResource(R.string.username),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.label,
+                            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(Modifier.weight(1f)) {
+                                PillTextField(
+                                    value = usernameInput,
+                                    onValueChange = { next ->
+                                        val filtered = next.removePrefix("@")
+                                            .filter { it.isLetterOrDigit() || it == '_' || it == '.' }
+                                        if (filtered.length <= USERNAME_BASE_LIMIT) usernameInput = filtered
+                                    },
+                                    placeholder = stringResource(R.string.username),
+                                    keyboardOptions = KeyboardOptions(
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
+                                )
+                            }
+                            Text(
+                                text = "-$profileTag",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.secondaryLabel,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.label.copy(alpha = 0.08f))
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(24.dp))
@@ -406,13 +472,14 @@ fun AccountProfileModal(
                         primaryEnabled = !savingPhoto,
                     )
 
-                    if (savedCustomName.isNotBlank() || savedCustomAvatar.isNotBlank()) {
+                    if (savedCustomName.isNotBlank() || savedCustomUsername.isNotBlank() || savedCustomAvatar.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         val resetAllInteraction = remember { MutableInteractionSource() }
                         TextButton(
                             onClick = {
                                 focusManager.clearFocus()
                                 AppSettings.setCustomProfileName("")
+                                AppSettings.setCustomProfileUsername("")
                                 AppSettings.setCustomProfileAvatar("")
                                 cleanupStaleAvatarFiles(context, keepFileName = null)
                                 onDismiss()

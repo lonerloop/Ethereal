@@ -38,10 +38,9 @@ fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
     // Its own sheet: a card of the year story is shared as that card, as it
     // stood when it finished, not as one of the ordinary Replay's posters.
     sharing?.let { slide ->
-        ModalBottomSheet(
+        com.music.etherealv2.ui.components.FrostedModalBottomSheet(
             onDismissRequest = { sharing = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
         ) {
             ReplayYearShareSheet(year = year, slide = slide, onDismiss = { sharing = null })
         }
