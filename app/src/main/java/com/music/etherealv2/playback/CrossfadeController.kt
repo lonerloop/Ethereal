@@ -3101,7 +3101,7 @@ class CrossfadeController(
         /** How long the popup's preview outlives the last plan that laid it out. */
         const val MIX_PREVIEW_STALE_MS = 1_500L
 
-        const val TAG = "BitChordCrossfade"
+        const val TAG = "EtherealCrossfade"
 
         /**
          * How far ahead of the playhead a plan may start the blend: enough for

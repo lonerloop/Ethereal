@@ -787,7 +787,7 @@ internal open class SmartBufferFetcher(
             .build()
 
     private companion object {
-        const val TAG = "BitChord"
+        const val TAG = "Ethereal"
         const val BUFFER_BYTES = 64 * 1024
         const val PROGRESS_STEP_BYTES = 256L * 1024
         const val DEFAULT_CHUNK_BYTES = 2L * 1024 * 1024

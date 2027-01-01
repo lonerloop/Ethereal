@@ -542,7 +542,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     private fun keyOf(vararg parts: String) = parts.joinToString("|") { "${it.length}:$it" }
 
     companion object {
-        private const val TAG = "BitChord"
+        private const val TAG = "Ethereal"
 
         /** The tiers [AddonSource][com.music.etherealv2.data.sources.AddonSource] asks in. */
         const val TIER_LOSSLESS = "LOSSLESS"

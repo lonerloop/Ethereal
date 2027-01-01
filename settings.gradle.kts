@@ -16,6 +16,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Ethereal"
-include(":shared")
-include(":sharedUi")
+include(":core")
+include(":ui")
 include(":app")

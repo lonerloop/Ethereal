@@ -458,6 +458,6 @@ internal class HandoverEngine<T>(
     companion object {
         const val HANDOVER_CHECK_EVERY_BYTES = 256L * 1024
         private const val MAX_READ_TRANSITIONS = 16
-        const val TAG = "BitChord"
+        const val TAG = "Ethereal"
     }
 }

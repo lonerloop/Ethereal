@@ -26,7 +26,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":shared"))
+            api(project(":core"))
             api("org.jetbrains.compose.runtime:runtime:$cmp")
             api("org.jetbrains.compose.foundation:foundation:$cmp")
             api("org.jetbrains.compose.animation:animation:$cmp")
