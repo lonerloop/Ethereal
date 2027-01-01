@@ -3121,6 +3121,7 @@ private fun EtherealApp(
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(hazeState)
+                        .background(MaterialTheme.colorScheme.background)
                         .then(
                             if (glassActive) {
                                 Modifier
@@ -3962,7 +3963,9 @@ private fun EtherealApp(
                             pageContent()
                         } else {
                             pageKeysSeen += key
-                            pageStates.SaveableStateProvider(key, pageContent)
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                pageStates.SaveableStateProvider(key, pageContent)
+                            }
                         }
                     }
                 }
@@ -4042,6 +4045,29 @@ private fun EtherealApp(
                             .graphicsLayer { alpha = topBlurAlpha },
                     )
                 }
+
+                val hasActionsPill = route == AppRoute.ListenTogether ||
+                    (route == null && detail == null && selectedTab == TAB_HOME && updateNotice != null) ||
+                    (!(route != null && AppRoute.Settings in navigator) && (
+                        (route == null && detail == null && selectedTab == TAB_LIBRARY) ||
+                            (route is AppRoute.LibraryShowAll && !usesSpotifyStylePage(route.shelf)) ||
+                            ((isReleaseDetail || isLocalDetail) && detail != null) ||
+                            (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST && detailActiveShelf == null && detail.browseId.startsWith("UC"))
+                        ))
+                val accountSlot: (@Composable () -> Unit)? = if (!(route != null && AppRoute.Settings in navigator) && !isReleaseDetail) {
+                    {
+                        TopBarAccountButton(
+                            account = account,
+                            onClick = {
+                                if (signedIn) {
+                                    viewModel.loadChannels()
+                                    showAccountSelector = true
+                                } else navigator.push(AppRoute.Settings)
+                            },
+                            onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
+                        )
+                    }
+                } else null
 
                 FrostedTopBar(
                     title = when (route) {
@@ -4151,28 +4177,8 @@ private fun EtherealApp(
                             )
                         }
                     } else null,
-                    showActionsPill = route == AppRoute.ListenTogether ||
-                        (route == null && detail == null && selectedTab == TAB_HOME && updateNotice != null) ||
-                        (!(route != null && AppRoute.Settings in navigator) && (
-                            (route == null && detail == null && selectedTab == TAB_LIBRARY) ||
-                                (route is AppRoute.LibraryShowAll && !usesSpotifyStylePage(route.shelf)) ||
-                                ((isReleaseDetail || isLocalDetail) && detail != null) ||
-                                (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST && detailActiveShelf == null && detail.browseId.startsWith("UC"))
-                            )),
-                    accountAction = if (!(route != null && AppRoute.Settings in navigator) && !isReleaseDetail) {
-                        {
-                            TopBarAccountButton(
-                                account = account,
-                                onClick = {
-                                    if (signedIn) {
-                                        viewModel.loadChannels()
-                                        showAccountSelector = true
-                                    } else navigator.push(AppRoute.Settings)
-                                },
-                                onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
-                            )
-                        }
-                    } else null,
+                    showActionsPill = hasActionsPill,
+                    accountAction = if (!hasActionsPill) accountSlot else null,
                     actions = {
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a
@@ -4412,6 +4418,9 @@ private fun EtherealApp(
                             if (route != AppRoute.Downloads) {
                                 TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
                             }
+                            if (hasActionsPill) {
+                                accountSlot?.invoke()
+                            }
                         }
                     },
                 )
@@ -4427,6 +4436,7 @@ private fun EtherealApp(
                     com.music.etherealv2.ui.components.BottomFadeBlur(
                         hazeState = hazeState,
                         withMiniPlayer = player.song != null,
+                        pageColor = chromePageColor,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -6691,14 +6701,14 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(180, easing = FastOutSlowInEasing)),
+            targetContentEnter = slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it },
             initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
             targetContentEnter = EnterTransition.None,
-            initialContentExit = fadeOut(tween(160, easing = FastOutSlowInEasing)),
+            initialContentExit = slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it },
             targetContentZIndex = 0f,
         )
     }
@@ -6725,7 +6735,7 @@ private fun RetainedTab(
                         tween(110, easing = FastOutSlowInEasing)
                     }
                 targetState !is AppDestination.Tab ->
-                    snap(delayMillis = 180)
+                    snap(delayMillis = 220)
                 else ->
                     snap()
             }

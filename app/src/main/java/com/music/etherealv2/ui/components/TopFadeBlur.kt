@@ -90,7 +90,7 @@ fun TopFadeBlur(
                 drawRect(FootFade, blendMode = BlendMode.DstIn)
             }
             .hazeEffect(state = hazeState) {
-                backgroundColor = Color.Transparent
+                backgroundColor = pageColor
                 tints = emptyList()
                 blurRadius = EDGE_BLUR_MAX
                 noiseFactor = 0f

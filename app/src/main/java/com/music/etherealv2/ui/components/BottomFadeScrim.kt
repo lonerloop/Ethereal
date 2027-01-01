@@ -138,6 +138,7 @@ fun BottomFadeBlur(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
     withMiniPlayer: Boolean = false,
+    pageColor: Color = MaterialTheme.colorScheme.background,
 ) {
     val inset = floatingBarInsets.asPaddingValues().calculateBottomPadding()
     val height by animateDpAsState(
@@ -156,7 +157,7 @@ fun BottomFadeBlur(
                 drawRect(BottomHeadFade, blendMode = BlendMode.DstIn)
             }
             .hazeEffect(state = hazeState) {
-                backgroundColor = Color.Transparent
+                backgroundColor = pageColor
                 tints = emptyList()
                 blurRadius = EDGE_BLUR_MAX
                 noiseFactor = 0f
