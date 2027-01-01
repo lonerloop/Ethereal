@@ -13,7 +13,6 @@ data class ParsedJamInvite(
     val serverUrl: String? = null,
 )
 
-/** Relays a Ethereal web or scheme invite from [com.music.etherealv2.MainActivity] to Compose. */
 object JamInviteLink {
 
     const val ORIGIN = "https://ethereal-zeta-two.vercel.app"
@@ -27,7 +26,6 @@ object JamInviteLink {
     private val _pending = MutableStateFlow<ParsedJamInvite?>(null)
     val pending: StateFlow<ParsedJamInvite?> = _pending.asStateFlow()
 
-    /** Reads a web invite from a cold launch or a new intent on the existing task. */
     fun consume(intent: Intent?): Boolean {
         if (
             intent == null ||
@@ -45,15 +43,8 @@ object JamInviteLink {
         _pending.value = null
     }
 
-    /** Returns the normalized party code only for the public invite URL shape. */
     fun parse(value: String?): String? = parseInvite(value)?.code
 
-    /**
-     * Parses an incoming invite:
-     * 1. ethereal://party/<CODE>?server=<SERVER>
-     * 2. https://ethereal-zeta-two.vercel.app/invite/<CODE>?server=<SERVER>
-     * 3. https://bitchord.kushagrasingh.in/invite/<CODE>?server=<SERVER> (legacy)
-     */
     fun parseInvite(value: String?): ParsedJamInvite? {
         val uri = runCatching { URI(value ?: return null) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null
@@ -61,7 +52,6 @@ object JamInviteLink {
         val query = uri.rawQuery
         val server = extractQueryParam(query, "server")?.let { sanitizeServerUrl(it) }
 
-        // 1. Custom scheme: ethereal://party/<CODE> or ethereal://party?code=<CODE>
         if (scheme == CUSTOM_SCHEME && host == CUSTOM_HOST) {
             val pathPart = uri.path.orEmpty().trim('/').takeIf { it.isNotBlank() }
             val candidate = pathPart ?: extractQueryParam(query, "code") ?: return null
@@ -69,7 +59,6 @@ object JamInviteLink {
             return ParsedJamInvite(code = code, serverUrl = server)
         }
 
-        // 2. Official web domain (and legacy BitChord domain)
         if (scheme == "https" && (host == HOST || host == LEGACY_HOST)) {
             val match = INVITE_PATH.matchEntire(uri.path.orEmpty()) ?: return null
             val code = match.groupValues[1].uppercase()
@@ -128,4 +117,3 @@ object JamInviteLink {
 
     private val INVITE_PATH = Regex("""/invite/([A-Za-z0-9]{${ListenTogether.CODE_LENGTH}})""")
 }
-

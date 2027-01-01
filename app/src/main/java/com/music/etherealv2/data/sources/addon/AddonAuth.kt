@@ -30,28 +30,6 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/**
- * Proof, for the addons that ask for it, that a request comes from the genuine
- * Ethereal app and not a fork, another app or a script.
- *
- * The client name and User-Agent cannot do this: this app is open source, so
- * anything it sends can be copied. The one thing a copy cannot have is the
- * release signing key, and Android will vouch for that itself. A key generated
- * in the device's secure hardware comes with a certificate chain, rooted at
- * Google, in which Android states the package name and signing certificate of
- * the app that asked for the key, and whether the OS was booted verified. The
- * Ethereal auth service checks that chain once and returns a short-lived token
- * bound to the key. Each addon request then carries the token and a signature
- * made with the hardware key, which never leaves the device. A token copied off
- * a phone is therefore useless anywhere else.
- *
- * Opt-in per addon. Nothing is sent unless the addon's manifest declares
- * `etherealAuth`, or it answers a request with `401` and
- * `WWW-Authenticate: BitChord`. Other addons never see the token. Even when
- * they do, a proof is bound to one host, so it cannot be replayed to another.
- *
- * Wire format: "Addon auth" in the Ethereal addon docs, protocol version 1.
- */
 object AddonAuth {
     const val TOKEN_HEADER = "X-BitChord-Token"
     const val PROOF_HEADER = "X-BitChord-Proof"
@@ -61,20 +39,12 @@ object AddonAuth {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val ALIAS_PREFIX = "ethereal_addon_auth_"
 
-    /** Refreshed this long before expiry, so an in-flight search never carries a token about to lapse. */
     private const val REFRESH_BEFORE_MS = 5 * 60_000L
 
-    /**
-     * A proof is reused for this long per host. Signing in the TEE costs a few
-     * milliseconds, and a search fans out several requests at once, so one
-     * signature covers the burst. Addons accept a proof for 120 s.
-     */
     private const val PROOF_REUSE_MS = 30_000L
 
-    /** After the service or the device says no. Retrying sooner would get the same answer. */
     private const val REFUSED_BACKOFF_MS = 15 * 60_000L
 
-    /** After a network failure or a busy service. */
     private const val TRANSIENT_BACKOFF_MS = 30_000L
 
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
@@ -85,43 +55,24 @@ object AddonAuth {
     }
 
     private class Refusal(val message: String, val untilMs: Long, val transient: Boolean) {
-        /** Transient ones are [AddonUnavailable], so the sources screen shows an outage, not a broken addon. */
+
         fun raise(): Nothing = throw if (transient) AddonUnavailable(message) else AddonException(message)
     }
 
     @Volatile private var prefs: SharedPreferences? = null
 
-    /**
-     * Separate from [prefs], which [drop] clears whenever the token is thrown
-     * away, and left out of backups (see backup_rules.xml): a tester code is a
-     * credential for this phone's owner, not data to restore elsewhere.
-     */
     @Volatile private var testerPrefs: SharedPreferences? = null
     @Volatile private var session: Session? = null
     @Volatile private var refusal: Refusal? = null
     @Volatile private var clockOffsetMs = 0L
 
-    /** JVM tests only: stands in for attestation, which needs real secure hardware. */
     @Volatile
     internal var testHeaders: (suspend (host: String, rejectedToken: String?) -> Map<String, String>)? = null
 
-    /** `host|tokenHash` to (made at, header value). */
     private val proofs = ConcurrentHashMap<String, Pair<Long, String>>()
 
-    /** Restores the last token, so a process restart doesn't cost a fresh attestation. */
     fun init(context: Context) {
-        // Both stores hold credentials: a tester code is a long-lived account
-        // credential, and the token is a hardware-bound bearer. They go through
-        // the same Keystore-backed store as the YouTube cookie, with the legacy
-        // plain files migrated on first open.
-        //
-        // The encrypted stores need names of their own. The legacy plain files
-        // are "ethereal_tester" / "ethereal_addon_auth"; opened encrypted under
-        // those same names, the old plaintext entries read back as missing
-        // (users lose their tester code) and stay on disk in clear. Passed as
-        // the plain name instead, EncryptedPrefs moves them in, verifies the
-        // copy, deletes the plain file, and still falls back to that same file
-        // on a device whose Keystore is unusable.
+
         testerPrefs = EncryptedPrefs.open(context, "ethereal_tester_secure", "ethereal_tester")
         val p = EncryptedPrefs.open(context, "ethereal_addon_auth_secure", "ethereal_addon_auth")
         prefs = p
@@ -134,17 +85,6 @@ object AddonAuth {
         }
     }
 
-    /**
-     * The two headers for one request to [host].
-     *
-     * [rejectedToken] is the token an addon just answered `expired` or
-     * `invalid_token` to. A new one is fetched only if the current session
-     * still holds that token, so a burst of rejected requests triggers one
-     * refresh between them, not one each.
-     *
-     * Throws [AddonException] with a reason the sources screen can show when
-     * this device cannot get a token at all.
-     */
     suspend fun headersFor(host: String, rejectedToken: String? = null): Map<String, String> {
         val normalized = normalizeHost(host)
         testHeaders?.let { return it(normalized, rejectedToken) }
@@ -153,7 +93,7 @@ object AddonAuth {
             try {
                 return mapOf(TOKEN_HEADER to current.token, PROOF_HEADER to proof(current, normalized))
             } catch (e: KeyGone) {
-                // Keystore wiped under a restored token (restore from backup, new device): start over.
+
                 TrackLog.w(TAG, "addon auth: hardware key missing, attesting again")
                 drop(current)
             }
@@ -161,40 +101,14 @@ object AddonAuth {
         throw AddonException("Ethereal couldn't use this device's secure key store")
     }
 
-    /**
-     * Why this device can't get a token right now, while the last refusal's
-     * backoff runs; null when it has one or may ask again.
-     *
-     * Read by [SourceRegistry.active][com.music.etherealv2.data.sources.SourceRegistry.active]
-     * to leave addons that ask for auth out of the walks meanwhile: each request
-     * would only re-throw this, and a resolve tries several queries per source,
-     * so the same refusal filled the log a dozen times per track.
-     */
     fun standingRefusal(): String? = refusal?.takeIf { it.untilMs > System.currentTimeMillis() }?.message
 
-    /** JVM tests only: a refusal as [session] would record it, without attesting. */
     internal fun refuseForTest(message: String?, transient: Boolean = false) {
         refusal = message?.let { Refusal(it, System.currentTimeMillis() + REFUSED_BACKOFF_MS, transient) }
     }
 
-    // ── Tester code ───────────────────────────────────────────────────────
-
-    /**
-     * Whether a tester code is saved. The code itself is never read back out
-     * for display: the hidden field in the app-language dialog only replaces
-     * or removes it.
-     */
     fun hasTesterCode(): Boolean = !testerPrefs?.getString(TESTER_KEY, null).isNullOrEmpty()
 
-    /**
-     * Saves (or with blank, removes) the tester code sent with each
-     * attestation. The auth service accepts a valid one in place of a locked
-     * bootloader and an unrevoked attestation key; nothing else changes.
-     *
-     * Forgets the current token and any standing refusal, so the next addon
-     * request attests again with the new code instead of waiting out the
-     * 15-minute backoff from the last "no".
-     */
     fun setTesterCode(raw: String?) {
         val code = normalizeTesterCode(raw)
         testerPrefs?.edit()?.apply { if (code.isEmpty()) remove(TESTER_KEY) else putString(TESTER_KEY, code) }?.apply()
@@ -203,20 +117,16 @@ object AddonAuth {
         TrackLog.i(TAG, "addon auth: tester code ${if (code.isEmpty()) "removed" else "saved"}")
     }
 
-    /** Same rule as the auth service: case, spaces and dashes don't matter. */
     internal fun normalizeTesterCode(raw: String?): String =
         raw.orEmpty().uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
 
     private const val TESTER_KEY = "code"
 
-    /** What to tell the listener when an addon refused credentials that were sent. */
     fun rejectionMessage(code: String?): String = when (code) {
         "stale_proof" -> "This addon rejected the request because this phone's clock is wrong"
         "unavailable" -> "This addon couldn't check Ethereal's verification right now"
         else -> "This addon didn't accept Ethereal's verification" + (code?.let { " ($it)" } ?: "")
     }
-
-    // ── Session ───────────────────────────────────────────────────────────
 
     private fun usable(s: Session?, rejectedToken: String?): Session? =
         s?.takeIf { it.token != rejectedToken && it.expiresAtMs - REFRESH_BEFORE_MS > System.currentTimeMillis() }
@@ -262,8 +172,6 @@ object AddonAuth {
         deleteKey(s.alias)
     }
 
-    // ── Attestation ───────────────────────────────────────────────────────
-
     private class AttestRefused(message: String, val backoffMs: Long = REFUSED_BACKOFF_MS) : Exception(message)
 
     private class KeyGone : Exception()
@@ -273,7 +181,7 @@ object AddonAuth {
     @Serializable private data class AttestRequest(
         val challenge: String,
         val chain: List<String>,
-        /** Left out of the JSON when null (see [json]'s explicitNulls). */
+
         val testerCode: String? = null,
     )
 
@@ -286,8 +194,7 @@ object AddonAuth {
         if (base.isBlank()) throw AttestRefused("This build of Ethereal has no addon verification service configured")
         val started = System.currentTimeMillis()
         val challenge = json.decodeFromString<ChallengeResponse>(call(Request.Builder().url("$base/v1/challenge").build()))
-        // NTP-style midpoint: the proof's timestamp is checked against the addon's
-        // clock, and phones are often minutes out.
+
         clockOffsetMs = challenge.serverTime - (started + System.currentTimeMillis()) / 2
 
         val alias = ALIAS_PREFIX + UUID.randomUUID()
@@ -318,7 +225,6 @@ object AddonAuth {
         }
     }
 
-    /** One call to the auth service. Its refusals are [AttestRefused]; anything else is transient. */
     private fun call(request: Request): String =
         client.newCall(request.newBuilder().header("Accept", "application/json").build()).execute().use { response ->
             val text = response.body?.string().orEmpty()
@@ -327,7 +233,7 @@ object AddonAuth {
                 response.code == 429 || response.code >= 500 -> throw java.io.IOException("auth service HTTP ${response.code}")
                 else -> {
                     val error = runCatching { json.decodeFromString<ServiceError>(text) }.getOrNull()
-                    // Fixable by updating rather than waiting: check again soon after.
+
                     val backoff = if (error?.error == "outdated_app") TRANSIENT_BACKOFF_MS else REFUSED_BACKOFF_MS
                     throw AttestRefused(
                         "Ethereal couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
@@ -355,8 +261,6 @@ object AddonAuth {
         runCatching { keyStore().deleteEntry(alias) }
     }
 
-    // ── Proof ─────────────────────────────────────────────────────────────
-
     private fun proof(s: Session, host: String): String {
         val cacheKey = "$host|${s.tokenHash}"
         val now = System.currentTimeMillis()
@@ -379,17 +283,11 @@ object AddonAuth {
     internal fun proofMessage(host: String, timestampMs: Long, tokenHash: String) =
         "$PROOF_CONTEXT\n$host\n$timestampMs\n$tokenHash"
 
-    /** Lowercase, no port, no trailing dot: the same normalisation the addon-side verifiers apply. */
     internal fun normalizeHost(host: String): String =
         host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
 
     internal fun b64url(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
-    /**
-     * An ECDSA P-256 signature from DER (`SEQUENCE { INTEGER r, INTEGER s }`,
-     * which is what Android's `Signature` produces) to the fixed 64-byte `r || s`
-     * that JOSE and WebCrypto verify.
-     */
     internal fun derToRaw(der: ByteArray): ByteArray {
         var i = 0
         fun byte(): Int = der[i++].toInt() and 0xff

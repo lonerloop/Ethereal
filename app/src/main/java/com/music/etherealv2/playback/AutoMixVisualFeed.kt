@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Main-thread writer shared by the playback service and the in-process player host. */
 internal object AutoMixVisualFeed {
     private val mutableState = MutableStateFlow<AutoMixVisualState?>(null)
     val state: StateFlow<AutoMixVisualState?> = mutableState.asStateFlow()
@@ -54,8 +53,7 @@ internal object AutoMixVisualFeed {
         val window = previous.artworkWindow?.let {
             when {
                 previous.artworkProgress >= 1f || it.endSeconds <= endSeconds -> it
-                // A late decoder duration can shorten the effective fade. Before the window,
-                // consume the lag first; once started, keep its start or drop the dissolve.
+
                 previous.artworkProgress == 0f && at <= it.startSeconds -> windowAfter(at, endSeconds)
                 endSeconds - it.startSeconds >= AutoMixArtworkTuning.MIN_WINDOW_SECONDS ->
                     it.copy(endSeconds = endSeconds)

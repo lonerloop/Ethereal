@@ -10,10 +10,6 @@ import android.telephony.TelephonyManager
 import com.music.etherealv2.data.YouTubeAddressFamily
 import java.security.MessageDigest
 
-/**
- * The phone's answer to [YouTubeAddressFamily.networkKey]: which network
- * YouTube is being reached over, hashed before persistence.
- */
 internal object AndroidNetworkKey {
 
     @Volatile

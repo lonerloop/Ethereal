@@ -1,22 +1,7 @@
-/*
- * Copyright (C) 2026 Ethereal Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- */
 package com.music.etherealv2.playback.audio.bitperfect
 
 import android.os.SystemClock
 
-/**
- * Remembers streams the exclusive output refused, but only for a retry
- * window. A DAC held by another app, a transient permission failure or a
- * just-replugged endpoint should not disable bit-perfect output for the rest
- * of the process.
- */
 internal class FailedOpenCache(
     private val ttlMs: Long = 30_000L,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },

@@ -44,22 +44,14 @@ import com.music.etherealv2.ui.components.thumbnailBorder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Tiles stacked in each column of the grid. */
 private const val SPEED_DIAL_ROWS = 3
 
-/**
- * How many columns a phone's row is wide: three whole ones and a sliver of
- * the fourth at the edge, which is what says the row goes on sideways.
- */
 private const val SPEED_DIAL_COLUMNS_IN_VIEW = 3.35f
 
 private val SPEED_DIAL_GAP = 8.dp
 private val SPEED_DIAL_TILE_SHAPE = RoundedCornerShape(10.dp)
 private val SPEED_DIAL_TILE_MAX = 132.dp
 
-/**
- * The shelves Speed dial is drawn from, by the titles YouTube gives them.
- */
 private val SPEED_DIAL_SOURCE_TITLES = listOf(
     "Speed dial",
     "Panggilan cepat",
@@ -74,7 +66,6 @@ private val SPEED_DIAL_SOURCE_TITLES = listOf(
     "다시 듣기",
 )
 
-/** Whether a Home shelf is the one Speed dial is drawn from. */
 fun isSpeedDialSource(title: String): Boolean {
     val trimmed = title.trim()
     return SPEED_DIAL_SOURCE_TITLES.any { it.equals(trimmed, ignoreCase = true) }
@@ -85,10 +76,6 @@ private fun speedDialTileSize(available: Dp): Dp {
     return minOf(inView / SPEED_DIAL_COLUMNS_IN_VIEW, SPEED_DIAL_TILE_MAX)
 }
 
-/**
- * Speed dial: YouTube's picks of what the account plays most, as a grid of
- * covers three high that scrolls sideways a column at a time.
- */
 @Composable
 internal fun SpeedDialShelf(
     shelf: HomeShelf,
@@ -126,10 +113,6 @@ internal fun SpeedDialShelf(
     }
 }
 
-/**
- * Speed dial's place at the head of Home while the feed loads, to the grid's
- * own metrics so the covers land where the tiles stood.
- */
 fun LazyListScope.speedDialSkeleton() {
     item(key = "skeleton:speed-dial") {
         Column(Modifier.padding(bottom = 26.dp)) {
@@ -193,9 +176,6 @@ private fun SpeedDialTile(
     }
 }
 
-/**
- * The Speed dial switch in Content Preferences, plugged in at app start.
- */
 object SpeedDialSetting {
     var enabled: StateFlow<Boolean> = MutableStateFlow(false)
 }

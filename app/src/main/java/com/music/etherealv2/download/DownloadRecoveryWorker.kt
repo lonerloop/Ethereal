@@ -13,17 +13,6 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.music.etherealv2.R
 
-/**
- * WorkManager wake-up for a download queue that outlived its process. It does
- * not transfer bytes itself: the existing foreground service owns progress,
- * cancellation and notification state, and starts only after this worker has
- * restored the persisted pending journal.
- *
- * On Android 12+ a background worker may not start another foreground service.
- * Promoting this worker first puts the process in the foreground-service state
- * the launch restriction exempts, then [DownloadService] takes over the same
- * data-sync slot.
- */
 class DownloadRecoveryWorker(
     context: Context,
     params: WorkerParameters,
@@ -31,8 +20,7 @@ class DownloadRecoveryWorker(
 
     override suspend fun doWork(): Result {
         if (!Downloads.hasPersistedJobs()) return Result.success()
-        // This process is already draining (or just asked to): nothing to
-        // recover, and no second foreground notification for an ordinary tap.
+
         if (Downloads.serviceDrainingHere()) return Result.success()
         return runCatching {
             setForeground(foregroundInfo())

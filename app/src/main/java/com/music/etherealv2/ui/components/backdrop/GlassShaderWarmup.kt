@@ -8,11 +8,6 @@ import com.music.etherealv2.ui.components.backdrop.internal.RoundedRectRefractio
 import com.music.etherealv2.ui.components.backdrop.internal.RoundedRectRefractionWithDispersionShaderString
 import kotlin.concurrent.thread
 
-/**
- * Pre-compiles the Liquid Glass AGSL RuntimeShaders on a low-priority
- * background thread at process start (API 33+) so the first glass surface or
- * sheet swipe does not stall the UI thread compiling shaders.
- */
 object GlassShaderWarmup {
     @Volatile
     private var started = false

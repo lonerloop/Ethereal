@@ -5,15 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Which module engines the cache is allowed to close.
- *
- * Engines live in an LRU-capped pool, and closing one is closing a QuickJS
- * interpreter: if it is the interpreter a call is currently running on, the
- * result was a native crash or, worse, a different track's stream URL. The
- * victim rule is therefore "oldest idle first, busy never", and these are the
- * cases that rule exists for.
- */
 class ModuleEngineEvictionTest {
     private fun victims(
         order: List<String>,

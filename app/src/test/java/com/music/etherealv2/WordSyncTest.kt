@@ -22,9 +22,6 @@ class WordSyncTest {
 
     private fun List<LyricLine>.sung() = filterNot { it.isGap }
 
-    // ---- Apple TTML, as BetterLyrics serves it ------------------------------
-
-    /** Trimmed from a live lyrics-api.boidu.dev response. */
     private val ttml = """
         <tt xmlns="http://www.w3.org/ns/ttml" itunes:timing="Word" xml:lang="en">
           <body dur="3:21.570">
@@ -57,7 +54,7 @@ class WordSyncTest {
 
     @Test
     fun `merges adjacent spans with no space between them into one word`() {
-        // "e" + "nough" are separate spans; split, they would render "e nough".
+
         val line = TtmlLyrics.parse(ttml).sung()[1]
         assertEquals("long enough", line.text)
         assertEquals(listOf("long", "enough"), line.words.map { it.text })
@@ -82,14 +79,13 @@ class WordSyncTest {
         val line = lines.single()
         assertEquals("hello", line.text)
         assertEquals("(ooh)", line.background?.text)
-        // Its own stamp, not the lead's — it starts partway through the line.
+
         assertEquals(1_500L, line.background?.timeMs)
         assertTrue(line.background!!.isWordSynced)
-        // And the line is not over until the answer is.
+
         assertEquals(2_400L, line.endMs)
     }
 
-    /** A backing span written as a single timed leaf, with no syllables in it. */
     @Test
     fun `reads a background vocal that is one timed span`() {
         val line = TtmlLyrics.parse(
@@ -116,7 +112,6 @@ class WordSyncTest {
         assertTrue(lines.single().words.isEmpty())
     }
 
-    /** Two named voices trading lines, as Apple writes a duet. */
     private val duet = """
         <tt xmlns="http://www.w3.org/ns/ttml">
           <head><metadata>
@@ -141,11 +136,10 @@ class WordSyncTest {
             listOf(
                 LyricAlignment.Start,
                 LyricAlignment.End,
-                // The same voice twice running stays where it was: the side
-                // changes when the singer does, not once per line.
+
                 LyricAlignment.End,
                 LyricAlignment.Start,
-                // Sung by everyone, so it belongs to neither side.
+
                 LyricAlignment.Start,
             ),
             sides,
@@ -160,9 +154,7 @@ class WordSyncTest {
 
     @Test
     fun `a song that would land entirely on the right is flipped back`() {
-        // One voice, declared `other`, which is the side the walk starts away
-        // from — left alone this reads as a song sung entirely down the
-        // right-hand margin.
+
         val sides = TtmlLyrics.parse(
             """
             <tt><head><metadata><ttm:agent type="other" xml:id="v2"/></metadata></head>
@@ -191,8 +183,6 @@ class WordSyncTest {
         assertEquals(emptyList<LyricLine>(), TtmlLyrics.parse("<tt><body><p begin="))
     }
 
-    // ---- Enhanced LRC, as SimpMusic serves rich sync ------------------------
-
     @Test
     fun `reads word timings out of enhanced lrc`() {
         val lines = EnhancedLrc.parse(
@@ -204,9 +194,9 @@ class WordSyncTest {
         assertEquals(2, lines.size)
         assertEquals("I been tryna call", lines[0].text)
         assertEquals(listOf("I", "been", "tryna", "call"), lines[0].words.map { it.text })
-        // Only starts are written down, so a word ends where the next begins...
+
         assertEquals(27_540L, lines[0].words[0].endMs)
-        // ...and the last word of a line ends where the next line starts.
+
         assertEquals(30_180L, lines[0].words.last().endMs)
     }
 
@@ -229,16 +219,8 @@ class WordSyncTest {
         assertEquals("&#x27;", EnhancedLrc.decodeEntities("&amp;#x27;"))
     }
 
-    // ---- LyricsPlus / YouLy+ syllables --------------------------------------
-
     private fun singer(id: String) = buildJsonObject { put("singer", JsonPrimitive(id)) }
 
-    /**
-     * The same duet the TTML tests cover, as LyricsPlus states it: the voices
-     * are declared in the payload's metadata and each line names the one that
-     * sang it. Field names taken from am-lyrics, which is the only description
-     * of this part of the API there is.
-     */
     @Test
     fun `lays out a lyricsplus duet from the voices it names`() {
         val sides = LyricsPlus.parse(
@@ -276,7 +258,7 @@ class WordSyncTest {
         val sides = LyricsPlus.parse(
             LyricsPlus.Response(
                 metadata = LyricsPlus.Metadata(
-                    // Declared under one key, referred to by another.
+
                     agents = mapOf("agent1" to LyricsPlus.Agent(type = "group", alias = "v1")),
                 ),
                 lyrics = listOf(
@@ -284,8 +266,7 @@ class WordSyncTest {
                 ),
             ),
         ).filterNot { it.isGap }.map { it.alignment }
-        // A group line stays left; without the alias it would read as a person
-        // and start the alternation.
+
         assertEquals(listOf(LyricAlignment.Start), sides)
     }
 
@@ -346,8 +327,6 @@ class WordSyncTest {
         assertEquals(32_529L, line.words[1].endMs)
     }
 
-    // ---- Instrumental breaks -------------------------------------------------
-
     private fun lineSynced(vararg rows: Triple<Long, Long?, String>) = LyricsPlus.parse(
         LyricsPlus.Response(
             type = "Line",
@@ -357,12 +336,6 @@ class WordSyncTest {
         ),
     )
 
-    /**
-     * "Qayde Se", as LyricsPlus actually serves it: `type: Line`, empty
-     * syllabus, and each line's duration running right up to the next stamp.
-     * Ten seconds between stamps is one line sung over ten seconds, not a
-     * ten-second break, so nothing but the intro should be marked.
-     */
     @Test
     fun `a slowly sung line-synced song gets no break between its lines`() {
         val lines = lineSynced(
@@ -370,17 +343,12 @@ class WordSyncTest {
             Triple(29_760L, 9_910L, "लग रहा है, क़ायदे से अब मोहब्बत हुई है मुझे"),
             Triple(39_670L, 10_000L, "मेरी तुम्हीं से है जवाब-दारी"),
         )
-        // Only the 19.7s run-up before the first word.
+
         assertEquals(1, lines.count { it.isGap })
         assertTrue(lines.first().isGap)
         assertEquals(3, lines.sung().size)
     }
 
-    /**
-     * The bug this guards: a break stamped at the same millisecond as a line
-     * shadows it forever, because the cursor takes the *last* line whose stamp
-     * has passed. Every line would show as a note and none would light up.
-     */
     @Test
     fun `no break ever shares a stamp with the line it follows`() {
         val lines = lineSynced(
@@ -393,7 +361,6 @@ class WordSyncTest {
         assertEquals(emptyList<LyricLine>(), clashes)
     }
 
-    /** With no duration to go on, the distance to the next stamp proves nothing. */
     @Test
     fun `a line-synced source with no durations gets no synthesised breaks`() {
         val lines = lineSynced(
@@ -403,7 +370,6 @@ class WordSyncTest {
         assertEquals(0, lines.count { it.isGap })
     }
 
-    /** A stated end well short of the next line is a real break, and is drawn. */
     @Test
     fun `a stated line end short of the next stamp is marked as a break`() {
         val lines = lineSynced(
@@ -411,11 +377,10 @@ class WordSyncTest {
             Triple(30_000L, 2_000L, "after the solo"),
         )
         val gap = lines.single { it.isGap && it.timeMs > 0 }
-        // The note lands when the singing stopped, not when the next line was due.
+
         assertEquals(3_000L, gap.timeMs)
     }
 
-    /** Same for line-synced TTML, where the end lives on the `<p>`. */
     @Test
     fun `line-synced ttml takes its break from the paragraph end`() {
         val lines = TtmlLyrics.parse(
@@ -429,8 +394,6 @@ class WordSyncTest {
         assertEquals(2, lines.sung().size)
         assertEquals(3_000L, lines.single { it.isGap && it.timeMs > 0 }.timeMs)
     }
-
-    // ---- The sweep's own arithmetic -----------------------------------------
 
     private val line = LyricLine(
         timeMs = 1_000,
@@ -586,18 +549,16 @@ class WordSyncTest {
             listOf(LyricSyllable(31_839, 31_996, 0, 1), LyricSyllable(31_996, 32_529, 1, 6)),
             enough.syllables,
         )
-        // A word written as one span is its own single syllable.
+
         assertTrue(TtmlLyrics.parse(ttml).sung()[1].words[0].syllables.isEmpty())
     }
 
     @Test
     fun `the sweep follows syllables rather than spreading over the word`() {
         val line = TtmlLyrics.parse(ttml).sung()[1]
-        // "long enough": the word starts at character 5.
-        // Halfway through the 157 ms "e" is half a letter in, not a fifth of
-        // the way through the whole word.
+
         assertEquals(5.5f, line.revealedChars(31_917), 0.05f)
-        // Halfway through "nough", the other half of the word.
+
         assertEquals(8.5f, line.revealedChars(32_262), 0.05f)
         assertEquals(listOf(0..3, 5..5, 6..10), line.sweepSpans)
     }

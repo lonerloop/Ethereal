@@ -3,10 +3,6 @@ package com.music.etherealv2.data.listentogether
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Where the playing track stands in a party queue that keeps its history — and so can hold that
- * track twice, once played and once now.
- */
 class PartyQueueReadingTest {
 
     private fun queue(vararg ids: String, seq: Long = 4, index: Int = -1) =
@@ -14,7 +10,7 @@ class PartyQueueReadingTest {
 
     @Test
     fun theStateFramesIndexWinsWhenItNamesTheTrack() {
-        // [x, a, x, b]: x has played before and is playing again at 2.
+
         val q = queue("x", "a", "x", "b", index = 0)
         val playback = PartyPlayback(queueSeq = 4, queueIndex = 2)
 
@@ -24,7 +20,7 @@ class PartyQueueReadingTest {
 
     @Test
     fun aStaleQueueIndexIsNotTakenFromAnOlderQueue() {
-        // The frame describes a newer queue than the one held, so its index is not about this list.
+
         val q = queue("x", "a", "x", "b", seq = 3, index = 2)
         val playback = PartyPlayback(queueSeq = 4, queueIndex = 0)
 
@@ -33,7 +29,7 @@ class PartyQueueReadingTest {
 
     @Test
     fun theCopyAheadOfTheNeedleBeatsTheOneBehindIt() {
-        // The party moved on to b without resending the queue; b is ahead of the last index.
+
         val q = queue("b", "a", "x", "b", index = 2)
         val playback = PartyPlayback(queueSeq = 3, queueIndex = 2)
 

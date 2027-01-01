@@ -84,8 +84,7 @@ fun NowPlayingLayoutPicker(
     val layouts = NowPlayingLayout.entries
     val pages = rememberPagerState(initialPage = initialPage.ordinal) { layouts.size }
     val scope = rememberCoroutineScope()
-    // One artwork read shared by every layout card; cards no longer each run their
-    // own palette analysis when they enter composition during a swipe.
+
     val sharedArtworkAccent = rememberArtworkPlayerAnalysis(artwork as? String).accent
 
     val layoutLabels = layouts.map { nowPlayingLayoutLabel(it) }
@@ -117,8 +116,7 @@ fun NowPlayingLayoutPicker(
         val useWideLandscape = maxWidth >= minWideWidth && (viewportHeight == null || maxWidth > viewportHeight || viewportHeight < 520.dp)
 
         if (useWideLandscape && options == null) {
-            // In-player landscape picker (no per-layout options): full-width centered
-            // horizontal pager + compact bottom bar (pill tabs + Cancel/Apply), zero wasted space.
+
             val paneHeight = if (maxHeight != androidx.compose.ui.unit.Dp.Infinity) maxHeight
             else ((viewportHeight ?: 360.dp) - 32.dp).coerceAtLeast(220.dp)
             Column(
@@ -173,7 +171,7 @@ fun NowPlayingLayoutPicker(
                 )
             }
         } else if (useWideLandscape) {
-            // Settings landscape picker (with per-layout options): balanced 2-pane layout.
+
             val paneHeight = if (maxHeight != androidx.compose.ui.unit.Dp.Infinity) maxHeight
             else ((viewportHeight ?: 360.dp) - 40.dp).coerceAtLeast(220.dp)
             Column(
@@ -192,7 +190,7 @@ fun NowPlayingLayoutPicker(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     BoxWithConstraints(Modifier.weight(0.54f).fillMaxHeight()) {
-                        // Short of the full height, so the neighbouring skins peek in.
+
                         val cardHeight = minOf(maxWidth / LANDSCAPE_PREVIEW_RATIO, maxHeight * 0.78f)
                         val cardWidth = cardHeight * LANDSCAPE_PREVIEW_RATIO
                         VerticalPager(
@@ -235,8 +233,7 @@ fun NowPlayingLayoutPicker(
                 }
             }
         } else {
-            // A host that bounds the height cannot scroll this for us; one that
-            // leaves it unbounded already scrolls.
+
             val ownScroll = if (maxHeight != androidx.compose.ui.unit.Dp.Infinity) {
                 Modifier.verticalScroll(rememberScrollState())
             } else {
@@ -298,7 +295,6 @@ fun NowPlayingLayoutPicker(
     }
 }
 
-/** The phone-sized screen a preview draws before scaling it into its card. */
 private val STAGE_SHORT_SIDE = 408.dp
 private val STAGE_LONG_SIDE = 776.dp
 private val PORTRAIT_PREVIEW_RATIO = STAGE_SHORT_SIDE / STAGE_LONG_SIDE
@@ -377,7 +373,7 @@ private fun LayoutPreview(
                         playerTheme = playerTheme ?: savedPlayerTheme,
                     )
                 }
-                // Keep the preview inert while leaving horizontal paging to its parent.
+
                 Box(Modifier.matchParentSize().pointerInput(Unit) {
                     awaitPointerEventScope { while (true) awaitPointerEvent() }
                 })

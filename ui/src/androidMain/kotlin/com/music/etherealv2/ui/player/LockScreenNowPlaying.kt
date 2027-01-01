@@ -82,16 +82,6 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
-/**
- * The lock screen card's contents, drawn with the main player's own parts so
- * the two read as one design: its title and artist marquee in its type, its
- * star, transport glyphs (press motion included) and output glyph, its
- * scrubber, and its blend — secondary ink colour-dodged into whatever is
- * behind, so the cover's colour comes through the glyphs and the times.
- *
- * Laid out as Apple's lock screen card: credits on top, the scrubber with the
- * times either side, then the star, the transport and the output in one row.
- */
 @Composable
 fun LockScreenNowPlaying(
     song: Song,
@@ -107,10 +97,10 @@ fun LockScreenNowPlaying(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
-    /** The lyrics are up over the blurred screen above the controls. */
+
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
-    /** The sideways skip, whose slide the credits follow; see [lockScreenTrackSwipe]. */
+
     swipe: LockScreenTrackSwipe,
     modifier: Modifier = Modifier,
 ) {
@@ -152,7 +142,6 @@ fun LockScreenNowPlaying(
     }
 }
 
-/** Compact left-aligned title and artist beside the lifted cover when lyrics are open. */
 @Composable
 fun LockScreenCompactCredits(
     song: Song,
@@ -196,17 +185,11 @@ private fun LockCompactCreditsContent(song: Song) {
     }
 }
 
-/**
- * Title over artist, centred as the lock screen card sets them, crawling when
- * too long as the main player's credits do: a line that fits wraps its text
- * and sits in the middle, one that doesn't fills the width and scrolls.
- */
 @Composable
 private fun LockCredits(song: Song) {
     var titleOverflowing by remember(song.videoId) { mutableStateOf(false) }
     val artistColor = chromeWhite(0.55f)
-    // The blend is on the sliding box round both blocks: a layer per block
-    // would add each onto the other mid-slide rather than onto the cover.
+
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,10 +214,8 @@ private fun LockCredits(song: Song) {
     }
 }
 
-/** A step under the main player's 20sp: the card is narrower than the player's column. */
 private val LOCK_CREDIT_SIZE = 18.sp
 
-/** Elapsed, the bar, and what is left; dragged, it scrubs and seeks on letting go. */
 @Composable
 private fun LockScrubber(positionMs: () -> Long, durationMs: Long, onSeek: (Long) -> Unit) {
     var scrub by remember { mutableStateOf<Float?>(null) }
@@ -280,7 +261,6 @@ private fun lockTime(ms: Long): String {
     return "%d:%02d".format(Locale.ROOT, total / 60, total % 60)
 }
 
-/** Star, previous, play/pause, next and output — the main player's glyphs, card-sized. */
 @Composable
 private fun LockTransport(
     trackKey: String,
@@ -359,8 +339,7 @@ private fun LockTransport(
             haptic = Haptic.SkipNext,
             skipMotion = nextMotion,
         )
-        // The main player's own lyrics button: dodged into the cover, and lit
-        // while the lyrics are up.
+
         BottomGlyph(
             icon = EtherealIcons.LyricsQuote,
             contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
@@ -372,11 +351,6 @@ private fun LockTransport(
     }
 }
 
-/**
- * The main player's sideways skip, for the lock screen: the credits slide with
- * the finger, the neighbouring track's sliding in behind them, and a drag past
- * the threshold settles the slide and changes the track.
- */
 @Stable
 class LockScreenTrackSwipe internal constructor(internal val transition: SongInfoTransition)
 
@@ -389,11 +363,6 @@ fun rememberLockScreenTrackSwipe(song: Song): LockScreenTrackSwipe {
     return swipe
 }
 
-/**
- * A sideways drag anywhere under this skips: left to the next track, right to
- * the one before, as on the main player. Anything under it that takes a
- * sideways drag first (the scrubber) keeps it.
- */
 @Composable
 fun Modifier.lockScreenTrackSwipe(
     swipe: LockScreenTrackSwipe,
@@ -448,39 +417,22 @@ fun Modifier.lockScreenTrackSwipe(
     }
 }
 
-/**
- * The clip the main player would play for [this] in a window [windowWidth]
- * wide — the tall rendition where it runs full-window — so the lock screen
- * asks for the same file and the canvas cache serves it, rather than a second
- * rendition coming over the network.
- */
 fun CanvasArtwork.lockScreenRendition(windowWidth: Dp): CanvasArtwork =
     nowPlayingRendition(playerFillsWindow(windowWidth))
 
-/**
- * The main player's own cover request for [artworkUrl]: the same URL, size and
- * memory-cache key, so the lock screen draws the decode the player already
- * holds instead of decoding — or fetching — it again.
- */
 fun lockScreenCoverRequest(context: Context, artworkUrl: String?): ImageRequest.Builder =
     playerCoverRequest(context, artworkUrl.artworkAt(ART_PX))
 
-/**
- * The main player's lyrics panel, for the lock screen: the same lines, sweep,
- * glow and spacing, following [position] through the listener's lyric offset,
- * and a tap on a line seeks to it. Nothing to reveal by tapping here, so the
- * panel is told its controls are already open.
- */
 @Composable
 fun LockScreenLyrics(
     lines: List<LyricLine>?,
     trackKey: String,
-    /** The lookup for this track is still running. */
+
     looking: Boolean,
     position: PlaybackPosition,
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
-    /** Where the sung line sits from the panel's top: below whatever fade is laid over it. */
+
     focusTop: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -501,12 +453,6 @@ fun LockScreenLyrics(
     )
 }
 
-/**
- * The transport at card size, in the main player's proportions: play/pause
- * 74dp beside 53dp skips there, so 1.4 times the skips here too. The skips
- * are also drawn a little flatter than wide, which a play glyph at their size
- * would never make up for.
- */
 private val LockLikeBloomEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable

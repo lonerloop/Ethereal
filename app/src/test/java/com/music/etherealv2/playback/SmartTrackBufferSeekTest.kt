@@ -26,13 +26,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * Local audio buffered by Smart Track Buffering is a random-access source,
- * not a one-way stream. These tests cover exact byte-offset seeks in every
- * direction, offline playback from a complete copy, seeking inside a partial
- * prefix, coordinating a range fetch for a seek ahead, and seeking while a
- * stream is being handed over to its buffered file.
- */
 class SmartTrackBufferSeekTest {
 
     private lateinit var server: MockWebServer
@@ -73,9 +66,7 @@ class SmartTrackBufferSeekTest {
 
         val tracker = Tracker().apply { networkAvailable = false }
         val engine = engine(tracker)
-        // Timestamps map to absolute byte offsets before reaching the data
-        // source; these opens exercise arbitrary offsets (forward, backward,
-        // repeated, bounded, unbounded and exact EOF).
+
         val seeks = listOf(
             Seek(0L, -1L, bytes.size),
             Seek(180_000L, 20_000L, 20_000),
@@ -216,8 +207,7 @@ class SmartTrackBufferSeekTest {
         val tracker = Tracker().apply { networkAvailable = true }
         val engine = engine(tracker)
         try {
-            // The seek target has not been downloaded: playback opens upstream
-            // at that exact byte while the copy job is asked for the range.
+
             engine.open(HandoverRequest(playbackUri, seekOffset, -1L, FakePayload(bytes, tracker)))
             val (rangeStart, rangeLength) = withTimeout(5_000) { paused.rangeStarted.await() }
             assertEquals(seekOffset, rangeStart)
@@ -242,8 +232,7 @@ class SmartTrackBufferSeekTest {
             assertEquals("handover occurs at the next 256 KiB checkpoint", 562_144L, tracker.localOpenPositions.single())
             assertEquals(HandoverEngine.HANDOVER_CHECK_EVERY_BYTES, tracker.upstreamBytes)
             assertEquals(bytes.size - seekOffset - HandoverEngine.HANDOVER_CHECK_EVERY_BYTES, tracker.localBytes)
-            // Reading to the known end of the track stops locally: no second
-            // upstream open is attempted just to discover EOF.
+
             assertEquals(1, tracker.upstreamCreated)
         } finally {
             engine.close()
@@ -298,9 +287,7 @@ class SmartTrackBufferSeekTest {
                 tracker.upstreamBytesAtFirstLocal,
             )
             assertEquals(seekOffset + 16L * 1024, tracker.localOpenPositions.first())
-            // The first handover happened after one second of audio; later
-            // reopens can occur at the edges of the paused seek-ahead ranges
-            // while the sequential copy is still held by the test.
+
             assertTrue(tracker.localOpened >= 1)
         } finally {
             engine.close()
@@ -321,19 +308,15 @@ class SmartTrackBufferSeekTest {
         val tracker = Tracker().apply { networkAvailable = true }
         val engine = engine(tracker)
         try {
-            // Before any buffer exists, playback streams online from the
-            // requested offset.
+
             engine.open(HandoverRequest(playbackUri, 0L, -1L, FakePayload(bytes, tracker)))
             assertArrayEquals(bytes.copyOfRange(0, 1_000), engine.readExact(1_000))
-            // A seek while still streaming closes that source and opens the
-            // new offset instead of continuing at the old cursor.
+
             engine.open(HandoverRequest(playbackUri, 50_000L, -1L, FakePayload(bytes, tracker)))
             assertArrayEquals(bytes.copyOfRange(50_000, 51_000), engine.readExact(1_000))
             assertEquals(listOf(0L, 50_000L), tracker.upstreamOpenPositions)
             assertEquals(1, tracker.upstreamClosed)
 
-            // The copy completes mid-stream. Seeking now hands over to the
-            // local file at the requested offset and closes the old stream.
             val file = SmartTrackBuffer.download(
                 mediaId = mediaId,
                 playbackUri = playbackUri,
@@ -347,8 +330,6 @@ class SmartTrackBufferSeekTest {
             assertEquals(2, tracker.upstreamClosed)
             assertArrayEquals(bytes.copyOfRange(120_000, bytes.size), engine.readToEnd())
 
-            // Seeking again, backwards and bounded, is served by the local
-            // random-access view without opening the network.
             val backwards = engine.open(
                 HandoverRequest(playbackUri, 4_096L, 5_000L, FakePayload(bytes, tracker)),
             )

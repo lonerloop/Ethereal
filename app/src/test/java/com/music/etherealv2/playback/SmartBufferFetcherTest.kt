@@ -17,10 +17,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * The byte-level half of Smart Track Buffering: ranges, interruptions and
- * servers that lie about what they support.
- */
 class SmartBufferFetcherTest {
 
     private lateinit var server: MockWebServer
@@ -59,7 +55,7 @@ class SmartBufferFetcherTest {
 
         assertEquals(payload.size.toLong(), total)
         assertArrayEquals(payload, destination.readBytes())
-        // Whatever order the responses arrive in, the requests tile the track.
+
         assertRangesTileTheTrack()
     }
 
@@ -93,7 +89,7 @@ class SmartBufferFetcherTest {
 
     @Test
     fun `a short range is resumed at the byte it stopped at`() = runBlocking {
-        // A server that honours Range but answers each one with a third of it.
+
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 rangeResponse(request, factor = 3)
@@ -115,7 +111,7 @@ class SmartBufferFetcherTest {
     fun `an interrupted download resumes from what is already on disk`() = runBlocking {
         server.dispatcher = rangeAware()
         val destination = file("track.part")
-        // A previous pass wrote the opening and was cut off.
+
         destination.writeBytes(payload.copyOfRange(0, KEPT_BYTES))
 
         fetcher().fetch(
@@ -136,8 +132,7 @@ class SmartBufferFetcherTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 served++
-                // The second response states the whole range but carries half
-                // of it, as a connection that died mid-body looks from above.
+
                 if (served == 2) {
                     val range = request.getHeader("Range")!!
                     val (start, end) = parseRange(range)
@@ -185,7 +180,7 @@ class SmartBufferFetcherTest {
     fun `a response starting at another offset is thrown away rather than spliced`() = runBlocking {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                // Claims to answer the range, but starts at zero.
+
                 val body = Buffer().write(payload, 0, SLICE_BYTES)
                 return MockResponse().setResponseCode(206)
                     .setHeader("Content-Range", "bytes 0-${SLICE_BYTES - 1}/${payload.size}")
@@ -193,7 +188,7 @@ class SmartBufferFetcherTest {
             }
         }
         val destination = file("track.part")
-        // Pretend an earlier pass already wrote past zero.
+
         destination.writeBytes(payload.copyOfRange(0, SLICE_BYTES))
 
         val result = runCatching {
@@ -380,7 +375,7 @@ class SmartBufferFetcherTest {
                 MockResponse().setResponseCode(200).setBody(Buffer().write(payload))
         }
         val destination = file("track.part")
-        // Bytes from an earlier partial pass must not survive under a whole body.
+
         destination.writeBytes(payload.copyOfRange(50_000, 70_000))
 
         val total = fetcher().fetch(
@@ -738,11 +733,6 @@ class SmartBufferFetcherTest {
         return asked
     }
 
-    /**
-     * Every byte asked for exactly once. Requests may reach the server out of
-     * order once more than one is in flight, so the intervals are checked as a
-     * set rather than as a sequence.
-     */
     private fun assertRangesTileTheTrack() {
         val asked = ranges().sortedBy { it.start }
         assertTrue("expected ranged requests", asked.isNotEmpty())

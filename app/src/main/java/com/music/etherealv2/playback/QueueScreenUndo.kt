@@ -14,7 +14,6 @@ const val EXTRA_QUEUE_BULK_ENTRY_IDS = "ethereal.queueBulk.entryIds"
 const val EXTRA_QUEUE_BULK_ENTRY_ID_PRESENT = "ethereal.queueBulk.entryIdPresent"
 const val EXTRA_QUEUE_BULK_OCCURRENCES = "ethereal.queueBulk.occurrences"
 
-/** Process-local, latest-only UI feedback; never persisted or sent to a party. */
 data class QueueUndoNotice(val token: String, val message: String)
 
 object QueueScreenUndo {

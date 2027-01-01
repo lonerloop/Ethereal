@@ -5,13 +5,8 @@ import com.music.etherealv2.playback.queueStartIndex
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * The reordering behind the shuffle toggle. Playing the queue is ExoPlayer's
- * job; getting the queue into the order it should play in is this one's.
- */
 class QueueShuffleTest {
 
-    /** The upcoming stretch of the queue as turning shuffle off leaves it. */
     private fun restored(upcoming: List<String>, original: List<String>): List<String> =
         QueueShuffle.restoreOrder(upcoming, original).map { upcoming[it] }
 

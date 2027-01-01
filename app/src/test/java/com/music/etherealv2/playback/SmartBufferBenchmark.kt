@@ -9,12 +9,6 @@ import java.nio.file.Files
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/**
- * Local, deterministic benchmark for Smart Track Buffering.
- *
- * Prints one line per format and bitrate so before/after numbers can be
- * compared under the same simulated link. Not a pass/fail test.
- */
 class SmartBufferBenchmark {
 
     private val directory: File = Files.createTempDirectory("smart-buffer-bench").toFile()

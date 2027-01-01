@@ -4,10 +4,6 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 
-/**
- * Reads at most [maxBytes] from an untrusted response. Short bodies are
- * normal; only exceeding the cap is an error.
- */
 internal fun readBounded(input: InputStream, maxBytes: Long): ByteArray {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(8 * 1024)

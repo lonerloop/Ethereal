@@ -14,13 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/**
- * The durable half of scrobbling: what is kept, for how long, and for whom.
- *
- * Every test drives the real [ScrobbleOutbox] with a fake store, a fake clock
- * and a scripted service, because the bugs that matter here are all about
- * time and identity rather than about HTTP.
- */
 class ScrobbleOutboxTest {
     private class FakeStore(
         var text: String? = null,

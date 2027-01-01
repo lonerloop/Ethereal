@@ -23,80 +23,41 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.system.measureTimeMillis
 
-/**
- * Analyzes audio waveforms/energy envelopes to find the exact time alignment
- * offset between two versions of the same track (e.g. YouTube music video with intro
- * skit vs studio catalogue audio release).
- */
 @UnstableApi
 object VersionAudioAligner {
 
     private const val TAG = "VersionAudioAligner"
-    private const val HOP_MS = 10.0 // 100 frames per second (10ms resolution)
-    private const val WIN_MS = 40.0 // 40ms analysis window
-    private const val MAX_LAG_SECONDS = 40.0 // Search up to ±40s drift/intro
-    private const val MIN_CONFIDENCE = 0.40 // Minimum normalized correlation
+    private const val HOP_MS = 10.0
+    private const val WIN_MS = 40.0
+    private const val MAX_LAG_SECONDS = 40.0
+    private const val MIN_CONFIDENCE = 0.40
 
-    // Cache computed offsets so subsequent switches are instantaneous:
-    // (sourceVideoId, targetVideoId) -> offsetMs
     private val offsetCache = ConcurrentHashMap<Pair<String, String>, Long>()
 
-    /** How far a switch to the other cut has got; published for stats for nerds. */
     enum class CutPhase { FETCHING, MEASURING, ALIGNED, FAILED }
 
-    /**
-     * What the switch to the other cut currently knows — the three things a
-     * listener actually wants confirmation of: that the other version has been
-     * *fetched*, that it has been *measured*, and what shift the transition is
-     * going to apply.
-     *
-     * Kept after the swap lands rather than cleared with it, because the shift
-     * is only readable once the cut it describes is the one playing. Scoped to
-     * the pair: [NowPlayingScreen] ignores a record naming a track the player
-     * is nowhere near, so yesterday's measurement never describes today's song.
-     */
     data class AlignmentStatus(
-        /** The cut playing when the switch started. */
+
         val sourceId: String,
-        /** The cut being switched to. */
+
         val targetId: String,
         val phase: CutPhase,
-        /** The shift that will be — or was — applied, once it is known. */
+
         val offsetMs: Long? = null,
-        /** True when the figure came out of the cache instead of a fresh pass. */
+
         val fromCache: Boolean = false,
     )
 
     val status = MutableStateFlow<AlignmentStatus?>(null)
 
-    /**
-     * Names one run of a switch, so the phases that follow can be told apart
-     * from the next switch's.
-     *
-     * A switch is cancelled the moment a second one outranks it, but only at
-     * its next suspension point — the statement a cancelled pass is standing on
-     * when the new one takes over still runs. Without this, the pass that had
-     * already lost would publish [CutPhase.MEASURING] on top of the
-     * replacement's [CutPhase.FETCHING], and the status would describe two
-     * switches at once.
-     */
     private val attempt = AtomicLong()
 
-    /** Opens a switch's status and reports where it starts: fetching. */
     fun beginAttempt(sourceId: String, targetId: String): Long {
         val token = attempt.incrementAndGet()
         status.value = AlignmentStatus(sourceId, targetId, CutPhase.FETCHING)
         return token
     }
 
-    /**
-     * Moves the attempt named by [token] on to [phase], and does nothing if a
-     * later attempt has taken over since — see [attempt].
-     *
-     * Non-suspending for the same reason: this is called from a coroutine that
-     * can already be cancelled, and a suspending publish would have to survive
-     * that to record a phase.
-     */
     fun publishPhase(
         token: Long,
         phase: CutPhase,
@@ -108,25 +69,11 @@ object VersionAudioAligner {
         status.value = current.copy(phase = phase, offsetMs = offsetMs, fromCache = fromCache)
     }
 
-    /**
-     * Returns cached offset in milliseconds if already computed, or null if unknown.
-     */
     fun getCachedOffsetMs(sourceVideoId: String, targetVideoId: String): Long? {
         if (sourceVideoId == targetVideoId) return 0L
         return offsetCache[sourceVideoId to targetVideoId]
     }
 
-    /**
-     * Calculates or retrieves the time offset (in milliseconds) from [sourceSong] to [targetSong].
-     * Target timestamp = (source timestamp + offsetMs).
-     *
-     * **null means it could not be measured** — no bytes on disk, a container
-     * the decoder would not open, a correlation too weak to believe. Callers
-     * must not fold that into `0`, which is a real answer meaning the two cuts
-     * open on the same second; a silent zero is how a thirty-second difference
-     * ends up as a swap that lands exactly where the other version left it,
-     * with nothing on screen to say the measurement never happened.
-     */
     suspend fun findOffsetMs(
         context: Context,
         sourceSong: Song,
@@ -152,13 +99,7 @@ object VersionAudioAligner {
         }
 
         try {
-            // Both decodes at once rather than one after the other, and every
-            // phase timed: the measurement runs against a deadline (see
-            // [PlaybackService]'s ALIGNMENT_MEASURE_TIMEOUT_MS), and a result
-            // arriving past it is discarded as if it had never happened — the
-            // swap then goes out with no shift even though the offset was
-            // computed. The field log caught exactly that race, with the
-            // correlation succeeding 10 ms over a tighter budget.
+
             var decodes: Pair<Pair<AudioDecoder.Pcm, Double>?, Pair<AudioDecoder.Pcm, Double>?> =
                 null to null
             val decodeMs = measureTimeMillis {
@@ -210,13 +151,7 @@ object VersionAudioAligner {
             )
 
             if (confidence >= MIN_CONFIDENCE) {
-                // A peak sitting on the edge of what the window could search
-                // means the true lag is further out than these bytes reach —
-                // which is what a truncated head looks like from here. The
-                // eight-second head that a half-finished fetch leaves decodes
-                // to a five-second range, finds its best match pinned to it,
-                // and would report that as measured: a swap landing a handful
-                // of seconds off while claiming thirty. Refuse instead.
+
                 val floor = correlation.floor
                 val ceiling = correlation.ceiling
                 if (bestLagFrames == floor || bestLagFrames == ceiling) {
@@ -252,21 +187,6 @@ object VersionAudioAligner {
         null
     }
 
-    /**
-     * Opens the copy of [song] worth measuring: the largest same-source
-     * opening on disk, and only a substitute (`#alt`) when nothing else is
-     * there at all.
-     *
-     * Ordered by bytes rather than by whichever URI answers first, because
-     * neither URI names a particular copy — the live one resolves to whatever
-     * rendition the player is streaming *now*, and the analysis copy under the
-     * plain id can be a stale stub while a sibling key holds the whole
-     * opening. A stub hands the decoder a second of audio, and a second of
-     * audio can only correlate to garbage, which is how every switch measured
-     * against one came out "failed". [AudioCache] asks the same question in
-     * the same order when it declares the head ready, so what the wait calls
-     * ready is what gets opened here.
-     */
     private fun openDataSource(context: Context, song: Song): MediaDataSource? {
         song.localUri?.let { local ->
             val uri = Uri.parse(local)
@@ -295,9 +215,6 @@ object VersionAudioAligner {
         }
     }
 
-    /**
-     * Computes RMS energy envelope over sliding windows.
-     */
     private fun computeEnergyEnvelope(
         samples: FloatArray,
         sampleRate: Double,
@@ -323,27 +240,8 @@ object VersionAudioAligner {
         return env
     }
 
-    /**
-     * A peak found by [crossCorrelate], together with the range it was found in.
-     *
-     * [floor] and [ceiling] are carried out of the search rather than left
-     * there because they are the only way to tell a measured lag from a lag the
-     * window was too small to move past — see [findOffsetMs].
-     */
     data class Correlation(val lagFrames: Int, val confidence: Double, val floor: Int, val ceiling: Int)
 
-    /**
-     * Normalized cross-correlation between source envelope and target envelope.
-     * Returns the best lag in frames, its confidence, and the lag range searched.
-     * Positive lag means target event occurs later than source event (target = source + lag).
-     *
-     * Same numbers as the brute-force double loop this replaced — per-lag
-     * means and variances from prefix sums, cross terms from one FFT pass —
-     * but the cost drops from ~70M multiply-adds per pair of 45 s windows
-     * (which on a cold device ran long enough for the measurement to blow its
-     * whole deadline *after* finding the answer) to two O(n log n) transforms
-     * and a linear scan over the lags.
-     */
     fun crossCorrelate(
         sourceEnv: FloatArray,
         targetEnv: FloatArray,
@@ -353,12 +251,11 @@ object VersionAudioAligner {
         if (sourceEnv.isEmpty() || targetEnv.isEmpty()) return Correlation(0, 0.0, 0, 0)
 
         val maxLagFrames = (maxLagSec * 1000.0 / hopMs).toInt()
-        val minOverlapFrames = (3.0 * 1000.0 / hopMs).toInt() // At least 3 seconds overlap
+        val minOverlapFrames = (3.0 * 1000.0 / hopMs).toInt()
 
         var bestLag = 0
         var bestCorrelation = -1.0
 
-        // lag d means targetEnv[i + d] corresponds to sourceEnv[i]
         val minLag = max(-maxLagFrames, -(sourceEnv.size - minOverlapFrames))
         val maxLag = min(maxLagFrames, targetEnv.size - minOverlapFrames)
 
@@ -390,10 +287,6 @@ object VersionAudioAligner {
             val sumSrcSq = srcSqPrefix[srcStart + overlapLen] - srcSqPrefix[srcStart]
             val sumTgtSq = tgtSqPrefix[tgtStart + overlapLen] - tgtSqPrefix[tgtStart]
 
-            // The FFT hands back the raw Σx·y; the numerator the denominator's
-            // variances expect is the centered one:
-            // Σ(x−x̄)(y−ȳ) = Σxy − (Σx)(Σy)/n. Without this the confidence is
-            // uncentered and can exceed 1 — a meaningless threshold.
             val num = crossTerms[lag + sourceEnv.size - 1] - sumSrc * sumTgt / overlapLen
             val denSrc = sumSrcSq - sumSrc * sumSrc / overlapLen
             val denTgt = sumTgtSq - sumTgt * sumTgt / overlapLen
@@ -411,16 +304,6 @@ object VersionAudioAligner {
         return Correlation(bestLag, bestCorrelation, minLag, maxLag)
     }
 
-    /**
-     * Σ source[i]·target[i+lag] for every lag the search may ask about,
-     * indexed as `result[lag + source.size - 1]`.
-     *
-     * One zero-padded FFT pair does what the inner loop used to: the
-     * cross-correlation theorem turns the per-lag sums into
-     * `IFFT(conj(FFT(source)) · FFT(target))`, and padding to at least
-     * source + target samples keeps the circular wrap out of the linear range
-     * −(n−1)…(m−1), which covers any windowed lag with overlap.
-     */
     private fun crossTermsByLag(source: FloatArray, target: FloatArray): DoubleArray {
         val n = source.size
         val m = target.size
@@ -437,8 +320,6 @@ object VersionAudioAligner {
         fft(srcRe, srcIm)
         fft(tgtRe, tgtIm)
 
-        // conj(X) · Y — the transform of the cross-correlation rather than the
-        // convolution: the conjugate is what keeps the lag sign as written.
         for (i in 0 until fftLen) {
             val a = srcRe[i]
             val b = -srcIm[i]
@@ -457,10 +338,6 @@ object VersionAudioAligner {
         return result
     }
 
-    /**
-     * In-place iterative radix-2 FFT; the arrays' length must be a power of
-     * two. [inverse] divides by the length on the way out.
-     */
     private fun fft(re: DoubleArray, im: DoubleArray, inverse: Boolean = false) {
         val n = re.size
 

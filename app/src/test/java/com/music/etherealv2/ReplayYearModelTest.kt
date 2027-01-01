@@ -20,7 +20,6 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Pins how the Replay year story plans its run of cards and their songs. */
 class ReplayYearModelTest {
 
     private fun hours(vararg at: Pair<Int, Long>): List<Long> =
@@ -127,7 +126,7 @@ class ReplayYearModelTest {
             }
         }
         assertEquals(top, full.clips[YearSlide.SONG_REVEAL]?.videoId)
-        // The top artist's card plays their best song that isn't the number one.
+
         assertEquals("aaaaaaaaaa2", full.clips[YearSlide.ARTIST_REVEAL]?.videoId)
     }
 
@@ -149,10 +148,10 @@ class ReplayYearModelTest {
                 assertNotNull("$slide was left silent", song)
             }
         }
-        // And each of those cards a different song.
+
         val others = full.clips.filterKeys { it !in aboutTheTop }.values.map { it?.videoId }
         assertEquals(others.size, others.toSet().size)
-        // The top-songs card plays from the rest of the five.
+
         assertTrue(full.clips[YearSlide.TOP_SONGS]?.videoId in top)
     }
 

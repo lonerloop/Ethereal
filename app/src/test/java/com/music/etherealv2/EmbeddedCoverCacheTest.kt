@@ -9,7 +9,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** The cover inside a file opened from a file manager, kept where the player can load it (#1352). */
 class EmbeddedCoverCacheTest {
 
     private val dir = Files.createTempDirectory("embedded_art").toFile()

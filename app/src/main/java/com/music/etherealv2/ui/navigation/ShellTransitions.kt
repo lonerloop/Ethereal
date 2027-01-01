@@ -28,7 +28,7 @@ internal fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     val initial = initialState
     val target = targetState
     if (initial is AppDestination.Tab && target is AppDestination.Tab) {
-        // Both tabs are rendered in RetainedTab; AnimatedContent only holds Unit here.
+
         return ContentTransform(
             targetContentEnter = EnterTransition.None,
             initialContentExit = ExitTransition.None,

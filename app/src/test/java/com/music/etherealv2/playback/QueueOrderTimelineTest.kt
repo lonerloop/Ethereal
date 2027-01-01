@@ -9,11 +9,6 @@ import org.junit.Test
 
 class QueueOrderTimelineTest {
 
-    /**
-     * Three windows whose *shuffled* order is 2, 0, 1 — standing in for
-     * ExoPlayer's unused random shuffle order while the app's own shuffle
-     * (which reorders the queue itself) is reported as on.
-     */
     private class ShuffledTimeline : Timeline() {
         private val shuffled = intArrayOf(2, 0, 1)
 
@@ -52,7 +47,7 @@ class QueueOrderTimelineTest {
     @Test
     fun `next and previous follow the queue order even with shuffle reported on`() {
         val raw = ShuffledTimeline()
-        // The raw timeline would say window 2 has a next (0) and window 1 has none.
+
         assertEquals(0, raw.getNextWindowIndex(2, Player.REPEAT_MODE_OFF, true))
         assertEquals(C.INDEX_UNSET, raw.getNextWindowIndex(1, Player.REPEAT_MODE_OFF, true))
 

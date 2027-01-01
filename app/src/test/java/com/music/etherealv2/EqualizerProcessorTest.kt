@@ -20,23 +20,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * What the equaliser actually does to a signal.
- *
- * The risk this covers is not that the code throws — it is that a filter is
- * quietly the wrong shape. A state-variable section with a mistyped output mix
- * still runs, still sounds like *something*, and is indistinguishable by ear
- * from one that is correct until you go looking for the decibels you asked for.
- * So every test here measures: a sine goes in, its amplitude is read out of the
- * result by correlation at the frequency it was generated at, and the gain is
- * compared against what the curve promised.
- */
 class EqualizerProcessorTest {
 
     @Test
     fun `a band lifts its own centre by the decibels it was given`() {
-        // The five interior bands are bells, and a bell's gain at its centre is
-        // the gain it was set to.
+
         for (band in 1 until EqLayout.MANUAL_COUNT - 1) {
             val gain = measureBand(band, BOOST_DB)
             assertEquals("band $band at +$BOOST_DB dB", BOOST_DB.toDouble(), gain, TOLERANCE_DB)
@@ -51,12 +39,6 @@ class EqualizerProcessorTest {
         }
     }
 
-    /**
-     * The two end bands are shelves, not bells — see [com.music.etherealv2.playback.FilterKind].
-     * A shelf's labelled frequency is its corner, which is the half-way point of
-     * its travel, so 60 Hz reads +3 dB when the slider says +6 and the full +6
-     * arrives below it.
-     */
     @Test
     fun `the end bands are shelves, half way up at their corner and all the way past it`() {
         val low = EqLayout.MANUAL_BANDS_HZ[0].toDouble()
@@ -68,7 +50,6 @@ class EqualizerProcessorTest {
         assertEquals("14 kHz corner", BOOST_DB / 2.0, measureBand(top, BOOST_DB, high), TOLERANCE_DB)
     }
 
-    /** The pad's horizontal axis: left warm, right bright, by equal amounts. */
     @Test
     fun `the tone pad tilts the spectrum without moving its middle`() {
         val bright = toneCurve(x = EqLayout.TONE_STEPS, y = 0, focused = false)
@@ -83,7 +64,6 @@ class EqualizerProcessorTest {
         assertEquals("treble lifted at x=+5", corner.toDouble(), highEnd, TILT_TOLERANCE_DB)
     }
 
-    /** And its vertical one, which only ever touches the middle. */
     @Test
     fun `the tone pad's contour moves the mids and leaves the ends alone`() {
         val forward = toneCurve(x = 0, y = EqLayout.TONE_STEPS, focused = true)

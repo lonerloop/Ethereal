@@ -81,11 +81,6 @@ fun orderedQuickSwitchEntries(
     return all.sortedWith(compareBy { rank[it.key] ?: Int.MAX_VALUE })
 }
 
-/**
- * Compact quick-switch modal shown when tapping the top-bar PFP.
- * Shows up to 2 accounts (ordered by [AppSettings.accountQuickSwitchOrder])
- * with a separator in between, followed by the Settings row.
- */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun AccountProfileSelector(
@@ -179,11 +174,6 @@ fun AccountProfileSelector(
     }
 }
 
-/**
- * Full account management modal opened from Account Settings:
- * lets the user switch accounts/profiles, add an account, sign out individual
- * accounts, and reorder accounts with #1 and #2 badges for the PFP quick switcher.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManageAccountsModal(

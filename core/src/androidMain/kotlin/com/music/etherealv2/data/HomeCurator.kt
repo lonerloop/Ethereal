@@ -7,18 +7,6 @@ import com.music.etherealv2.data.model.Song
 import com.music.etherealv2.data.model.normalizedArtistName
 import java.util.Locale
 
-/**
- * Cleans and progressively personalizes the Home feed.
- *
- * Two responsibilities live together here so Home's shelves are shaped by one pass:
- * 1. **AI-slop & dislike filtering**: drops clearly AI-generated uploads, known generator
- *    imprints, synthetic noise/frequency dumps, and explicitly disliked tracks from Home
- *    recommendations.
- * 2. **Progressive taste curation**: starts neutral when the listener has little history, then
- *    increasingly promotes artists, genres, and releases matching their listening stats, likes,
- *    and searches—both inside multi-artist shelves (such as New Releases or Quick Picks) and
- *    in shelf ordering below Recently Played.
- */
 object HomeCurator {
 
     data class WeightedArtist(
@@ -37,12 +25,11 @@ object HomeCurator {
         val recentVideoIds: Set<String> = emptySet(),
         val signalCount: Int = 0,
     ) {
-        /** Scales from 0 (fresh user) to 1 (established listener at ~40+ signals). */
+
         val maturity: Float
             get() = (signalCount / MATURITY_TARGET).coerceIn(0f, 1f)
     }
 
-    /** Builds a combined [TasteProfile] from local Replay stats, library, likes, history, and searches. */
     fun buildTasteProfile(
         monthArtists: List<WeightedArtist> = emptyList(),
         allTimeArtists: List<WeightedArtist> = emptyList(),
@@ -65,7 +52,6 @@ object HomeCurator {
             if (!browseId.isNullOrBlank()) browseIds += browseId
         }
 
-        // Split multi-artist credit strings cleanly while preserving single names too.
         fun addCreditLine(rawLine: String, totalWeight: Double, browseId: String? = null) {
             addArtist(rawLine, totalWeight, browseId)
             val parts = splitArtists(rawLine)
@@ -146,25 +132,18 @@ object HomeCurator {
         )
     }
 
-    /** Returns true when [item] looks like AI-generated music slop or synthetic noise spam. */
     fun isAiSlop(item: ShelfItem): Boolean =
         isAiSlopText(item.title) || isAiSlopText(item.subtitle)
 
-    /** Returns true when [song] looks like AI-generated music slop or synthetic noise spam. */
     fun isAiSlop(song: Song): Boolean =
         isAiSlopText(song.title) || isAiSlopText(song.artist) || (!song.albumName.isNullOrBlank() && isAiSlopText(song.albumName))
 
-    /** Checks arbitrary track/artist/album text for AI music slop signatures without matching normal words. */
     fun isAiSlopText(raw: String): Boolean {
         if (raw.isBlank()) return false
         val text = raw.lowercase(Locale.ROOT)
         return AI_PATTERNS.any { it.containsMatchIn(text) }
     }
 
-    /**
-     * Filters out AI slop and disliked items, then progressively tailors item order and
-     * shelf placement to [taste].
-     */
     fun curateShelves(
         shelves: List<HomeShelf>,
         taste: TasteProfile,
@@ -174,7 +153,7 @@ object HomeCurator {
         val curated = shelves.mapNotNull { shelf ->
             val titleKey = shelf.title.trim().lowercase(Locale.ROOT)
             if (titleKey == RECENT_TITLE_LOWER) {
-                // Keep playback history faithful so the user always sees what actually played.
+
                 return@mapNotNull shelf
             }
             val cleanItems = shelf.items.filterNot { item ->
@@ -216,7 +195,7 @@ object HomeCurator {
         return items.withIndex()
             .sortedByDescending { (idx, item) ->
                 val tasteScore = scoreItem(item, taste, discoveryShelf, shelfBonus) * taste.maturity
-                // Blend taste score with original server rank so clean recommendations still surface progressively.
+
                 tasteScore - (idx * 0.015 * (1.0 - 0.35 * taste.maturity))
             }
             .map { it.value }
@@ -242,7 +221,7 @@ object HomeCurator {
         if (matchesGenreOrSearch(item.title, taste) || matchesGenreOrSearch(item.subtitle, taste)) {
             score += 1.3
         }
-        // On discovery shelves (e.g. New releases / Explore), slightly prefer tracks not just re-played.
+
         if (discoveryShelf && artistMatch > 0.0 && item.videoId != null && item.videoId !in taste.recentVideoIds) {
             score += 0.9
         }
@@ -329,18 +308,17 @@ object HomeCurator {
         "moods and genres",
     )
 
-    /** Word-boundary rules matching AI-slop music and utility dumps without hitting normal titles. */
     private val AI_PATTERNS = listOf(
-        // Bracketed or parenthetical AI markers: "(AI)", "[AI Cover]", "(AI Generated)"
+
         Regex("""[\(\[\{][^\)\]\}]*\bai\b[^\)\]\}]*[\)\]\}]"""),
-        // Direct AI music terms with boundaries
+
         Regex("""\bai[- ]+(generated|cover|covers|version|music|song|songs|track|tracks|artist|artists|singer|voice|vocal|vocals|remix|mashup|soundtrack|lofi|beats?)\b"""),
         Regex("""\b(made|created|generated|powered|written|composed|sung)\s+(by|with|via|using)\s+ai\b"""),
         Regex("""\b(100%|fully|all)\s+ai\b"""),
         Regex("""\broyalty[- ]free\s+ai\b"""),
-        // Known AI music generation platforms / generator credits
+
         Regex("""\b(suno(\s+ai|\.com)?|udio(\s+ai|\.com)?|riffusion|boomy|mubert|soundraw|beatoven(\.ai)?|musicgen|audiocraft|stable\s+audio|voicify|kits\.ai|loudly\s+ai|aiva\s+ai)\b"""),
-        // Synthetic / ambient clickbait spam farms
+
         Regex("""\b(10\s*hours?|8\s*hours?|12\s*hours?)\b"""),
         Regex("""\b(binaural\s+beats|solfeggio(\s+frequenc(y|ies))?|(deep\s+)?(sleep|healing|manifestation|meditation|focus)\s+frequenc(y|ies)|brainwave\s+(music|beats)|white\s+noise|brown\s+noise|pink\s+noise)\b"""),
     )

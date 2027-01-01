@@ -12,13 +12,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The two manifest switches an addon can set — `allowDownloads` and
- * `checkValidLossless` — and the output test the second one is gated on.
- */
 class AddonPolicyTest {
 
-    // Configured like the client's own, which is the one that reads manifests.
     private val json = Json {
         isLenient = true
         ignoreUnknownKeys = true
@@ -98,7 +93,7 @@ class AddonPolicyTest {
     @Test
     fun `bluetooth qualifies on LDAC, LHDC, aptx lossless and samsung UHQ`() {
         val a2dp = setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
-        // High-bitrate codecs keep checkValidLossless addons available.
+
         for (codec in listOf("aptX Lossless", "LDAC", "LHDC V5", "LHDC V3", "SSC UHQ", "Samsung UHQ")) {
             val state = LosslessOutput.decide(a2dp, codec, 96_000, bluetoothActive = true)
             assertTrue(codec, state.capable)
@@ -114,12 +109,12 @@ class AddonPolicyTest {
     @Test
     fun `samsung family names count only in UHQ territory`() {
         val a2dp = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
-        // Named for the family alone: UHQ is the only Samsung mode at 88.2 kHz+.
+
         for (codec in listOf("SSC", "Samsung Seamless Codec", "Samsung Scalable")) {
             assertTrue(codec, LosslessOutput.decide(a2dp, codec, 96_000, bluetoothActive = true).capable)
             assertFalse(codec, LosslessOutput.decide(a2dp, codec, 48_000, bluetoothActive = true).capable)
         }
-        // A high rate alone proves nothing for anyone else's lossy codec.
+
         assertFalse(LosslessOutput.decide(a2dp, "aptX Adaptive", 96_000, bluetoothActive = true).capable)
     }
 

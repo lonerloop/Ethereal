@@ -39,32 +39,17 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Whether the Santa cap is worn: 1 December to 6 January. */
 fun isHolidaySeason(today: LocalDate = LocalDate.now()): Boolean =
     today.month == Month.DECEMBER || (today.month == Month.JANUARY && today.dayOfMonth <= 6)
 
-/**
- * The cap's drawing space. Everything in [drawCap] is in these units, the
- * pompom and the shadow it casts included, so the bitmap holds all of it.
- */
 const val CAP_UNITS_W = 108f
 const val CAP_UNITS_H = 108f
 
-/** The middle of the fur brim's lower edge, as fractions of the cap's box: the point it rests on. */
 const val CAP_BRIM_X = 50f / CAP_UNITS_W
 const val CAP_BRIM_Y = 95.5f / CAP_UNITS_H
 
-/** The brim's width as a fraction of the cap's box, for sizing it to what it sits on. */
 const val CAP_BRIM_WIDTH = 84f / CAP_UNITS_W
 
-/**
- * A Santa cap: velvet cloth that flops over to a pompom, on a fur brim.
- *
- * Drawn once into a bitmap the size of the layout and then only blitted, so
- * the couple of hundred gradient tufts that make the fur cost nothing while the
- * page scrolls or the cap is wobbled through its layer. Rebuilt only when the
- * size changes. Give it the aspect [CAP_UNITS_W] : [CAP_UNITS_H].
- */
 @Composable
 fun SantaCap(modifier: Modifier = Modifier) {
     Spacer(
@@ -75,7 +60,6 @@ fun SantaCap(modifier: Modifier = Modifier) {
     )
 }
 
-/** [block] painted once into a bitmap of [size], or null for an empty size. */
 private fun CacheDrawScope.rasterize(size: Size, block: DrawScope.() -> Unit): ImageBitmap? {
     val w = ceil(size.width).toInt()
     val h = ceil(size.height).toInt()
@@ -96,11 +80,9 @@ private fun quad(t: Float, a: Float, b: Float, c: Float): Float {
     return u * u * a + 2 * u * t * b + t * t * c
 }
 
-/** The brim's top and bottom edges, as quadratic curves: start, control, end. */
 private const val BRIM_L = 8f
 private const val BRIM_R = 92f
-// The brim sags in the middle, as a band round a head does seen from a little
-// above, and as the wordmark's top stroke it rests on does.
+
 private const val BRIM_TOP_Y = 70f
 private const val BRIM_TOP_CTRL = 84f
 private const val BRIM_BOT_Y = 88f
@@ -116,7 +98,6 @@ private val FurShade = Color(0xFFC9C3BA)
 private fun DrawScope.drawCap() {
     val all = Size(CAP_UNITS_W + 4, CAP_UNITS_H + 4)
 
-    // Its shadow on whatever it sits on.
     scale(1f, 0.22f, pivot = Offset(50f, 97f)) {
         drawCircle(
             radial(50f, 97f, 46f, 0f to Color.Black.copy(alpha = 0.28f), 1f to Color.Transparent),
@@ -125,7 +106,6 @@ private fun DrawScope.drawCap() {
         )
     }
 
-    // The cloth, lit from the upper left.
     val body = Path().apply {
         moveTo(10f, 80f)
         cubicTo(12f, 52f, 28f, 22f, 56f, 11f)
@@ -143,9 +123,9 @@ private fun DrawScope.drawCap() {
         ),
     )
     clipPath(body) {
-        // The flop's underside and the right flank in shade.
+
         drawRect(linear(96f, 30f, 58f, 46f, 0f to Color(0x8C280000), 1f to Color.Transparent), size = all)
-        // The crease where the tip folds over.
+
         drawPath(
             Path().apply {
                 moveTo(71.5f, 28f)
@@ -154,16 +134,15 @@ private fun DrawScope.drawCap() {
             Color(0x73320000),
             style = Stroke(width = 2.4f, cap = StrokeCap.Round),
         )
-        // Velvet's sheen: broad and soft, never a hard highlight.
+
         drawRect(radial(30f, 44f, 26f, 0f to Color(0x52FF7869), 1f to Color.Transparent), size = all)
         drawRect(radial(50f, 18f, 14f, 0f to Color(0x38FF9687), 1f to Color.Transparent), size = all)
-        // The brim's shadow on the cloth.
+
         drawRect(linear(0f, 58f, 0f, 74f, 0f to Color.Transparent, 1f to Color(0x801E0000)), size = all)
     }
 
-    // The fur brim: a base band, dents of shade, then soft tufts over it.
     val brim = Path().apply {
-        // Quadratic edges written as cubics: control = end + 2/3 (ctrl - end).
+
         moveTo(BRIM_L, BRIM_TOP_Y)
         cubicTo(36f, 79.33f, 64f, 79.33f, BRIM_R, BRIM_TOP_Y)
         cubicTo(98.5f, 71.5f, 98.5f, 87f, BRIM_R, BRIM_BOT_Y)
@@ -204,7 +183,6 @@ private fun DrawScope.drawCap() {
         )
     }
 
-    // The pompom, with its own shadow on the cloth.
     drawCircle(radial(96f, 49f, 10f, 0f to Color(0x40000000), 1f to Color.Transparent), radius = 10f, center = Offset(95f, 48f))
     drawCircle(
         radial(90.5f, 41.5f, 10.5f, 0f to FurLit, 0.55f to FurMid, 1f to Color(0xFFBDB6AC)),
@@ -224,7 +202,6 @@ private fun DrawScope.drawCap() {
     }
 }
 
-/** A tuft of fur: a soft bright puff, lit from the upper left. */
 private fun DrawScope.tuft(x: Float, y: Float, r: Float) {
     drawCircle(
         radial(
@@ -238,7 +215,6 @@ private fun DrawScope.tuft(x: Float, y: Float, r: Float) {
     )
 }
 
-/** A hollow between tufts. */
 private fun DrawScope.dent(x: Float, y: Float, r: Float) {
     drawCircle(
         radial(x, y, r, 0f to Color(0x61968C80), 1f to Color(0x00968C80)),
@@ -247,28 +223,15 @@ private fun DrawScope.dent(x: Float, y: Float, r: Float) {
     )
 }
 
-/* ------------------------------------------------------------------------ */
-
-/** How long one flurry lasts, its last [SNOW_FADE] seconds fading out. */
 private const val SNOW_SECONDS = 9f
 private const val SNOW_FADE = 1.4f
 private const val FLAKES = 72
-/** The sprites' side, in px: big enough for the largest flake on a dense screen. */
+
 private const val SPRITE_PX = 64
 
-/**
- * A flurry of snow over [modifier]'s bounds, started each time [burst] changes
- * to a new non-zero value; zero is no snow.
- *
- * Built to sit over a page while a song is starting: nothing here recomposes
- * per frame. The clock is a float state read only in the draw phase, so a frame
- * is one redraw of this layer — FLAKES bitmap blits from two sprites painted
- * once, no allocation. When the flurry ends the layer leaves composition, and
- * touches pass straight through it while it runs.
- */
 @Composable
 fun Snowfall(burst: Int, modifier: Modifier = Modifier) {
-    // Seconds into the flurry, or -1 when there is none.
+
     val clock = remember { mutableFloatStateOf(-1f) }
     LaunchedEffect(burst) {
         if (burst == 0) return@LaunchedEffect
@@ -289,7 +252,6 @@ fun Snowfall(burst: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** Each flake's fixed character, as parallel arrays so a frame touches no objects. */
 private class Flakes(r: Random) {
     val x = FloatArray(FLAKES)
     val delay = FloatArray(FLAKES)
@@ -304,17 +266,17 @@ private class Flakes(r: Random) {
 
     init {
         for (i in 0 until FLAKES) {
-            // Mostly far, small and slow; a few near, big and quick.
+
             val depth = r.nextFloat().pow(1.4f)
             x[i] = r.nextFloat()
             delay[i] = r.nextFloat() * 2.6f
             crystal[i] = depth > 0.4f && r.nextFloat() < 0.75f
-            size[i] = if (crystal[i]) 7f + depth * 11f else 3f + depth * 6f // dp
-            speed[i] = 70f + depth * 150f + r.nextFloat() * 30f // dp / s
-            sway[i] = 6f + r.nextFloat() * 18f // dp
+            size[i] = if (crystal[i]) 7f + depth * 11f else 3f + depth * 6f
+            speed[i] = 70f + depth * 150f + r.nextFloat() * 30f
+            sway[i] = 6f + r.nextFloat() * 18f
             swayRate[i] = (0.25f + r.nextFloat() * 0.45f) * 2 * PI.toFloat()
             phase[i] = r.nextFloat() * 2 * PI.toFloat()
-            spin[i] = (r.nextFloat() - 0.5f) * 90f // degrees / s
+            spin[i] = (r.nextFloat() - 0.5f) * 90f
             alpha[i] = 0.55f + depth * 0.45f
         }
     }
@@ -352,7 +314,6 @@ private fun CacheDrawScope.snow(flakes: Flakes, time: () -> Float): DrawResult {
     }
 }
 
-/** A distant flake: a soft round blur. */
 private fun DrawScope.softFlake() {
     val c = center
     drawCircle(
@@ -368,7 +329,6 @@ private fun DrawScope.softFlake() {
     )
 }
 
-/** A near flake: six branched arms over a faint glow. */
 private fun DrawScope.crystalFlake() {
     val c = center
     val r = size.minDimension / 2

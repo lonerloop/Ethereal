@@ -97,15 +97,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** UIAlertController's own metrics: fixed narrow width, 14pt corner, 44pt rows. */
 internal val ALERT_WIDTH = 270.dp
 internal val ALERT_CORNER = 14.dp
 internal val ACTION_HEIGHT = 44.dp
 
-/**
- * The dim behind alerts and overlays. Flat on purpose — the glass is the card,
- * and blurring the backdrop *behind* it leaves nothing for the glass to sample.
- */
 internal val SCRIM_COLOR = Color.Black.copy(alpha = 0.28f)
 
 private val SHEET_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -116,14 +111,6 @@ private const val STILL_WAIT_MS = 150L
 private val DOWNLOAD_ROW_HEIGHT = 5.dp
 private val NOTES_MAX_HEIGHT = 200.dp
 
-/**
- * Frosted glass bottom sheet for the built-in app updater.
- *
- * Uses the exact same glass surface pipeline as [IosMenuPopover] and the
- * player's drawers ([menuBackdropFrost] with Liquid Glass, [optimizedHazeEffect]
- * fallback, solid surface under Reduce dynamic blur), anchored at the bottom
- * with drag-down-to-dismiss and live check / download / install controls.
- */
 @Composable
 fun UpdateBottomSheet(
     checkState: AppUpdateChecker.CheckState,
@@ -255,7 +242,7 @@ fun UpdateBottomSheet(
                         .padding(horizontal = 20.dp)
                         .padding(top = 10.dp, bottom = 20.dp),
                 ) {
-                // Drag handle
+
                 Box(
                     Modifier
                         .align(Alignment.CenterHorizontally)
@@ -265,7 +252,6 @@ fun UpdateBottomSheet(
                         .background(colors.label.copy(alpha = 0.24f)),
                 )
 
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -681,16 +667,6 @@ internal fun SheetOutlinedButton(
 private fun formatMegabytes(bytes: Long): String =
     String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 
-/**
- * Full-bleed action row. Tinted rather than filled, so the two read as equals
- * in weight and only the font differentiates the default action — the alert's
- * whole point is that neither choice is a trap.
- *
- * [destructive] is the one exception to that: an action that deletes something
- * is red in this lineage, because the point there *is* to break the symmetry.
- * It stays a plain row rather than a filled button, so it reads as a warning
- * and not as the thing to press.
- */
 @Composable
 internal fun AlertAction(
     label: String,
@@ -706,7 +682,7 @@ internal fun AlertAction(
             .fillMaxWidth()
             .height(ACTION_HEIGHT)
             .pressScale(interactionSource, enabled = enabled)
-            // iOS washes the whole row instead of drawing a ripple inside it.
+
             .background(
                 if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else Color.Transparent,
             )
@@ -730,7 +706,6 @@ internal fun AlertAction(
     }
 }
 
-/** Hairline separator — [HorizontalDivider][androidx.compose.material3.HorizontalDivider]'s 1dp reads as a bar at this scale. */
 @Composable
 internal fun AlertRule(modifier: Modifier = Modifier) {
     RoundedHorizontalDivider(

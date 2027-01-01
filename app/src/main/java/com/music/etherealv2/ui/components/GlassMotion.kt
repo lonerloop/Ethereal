@@ -1,15 +1,5 @@
-/*
- * Navigation glass capture clock adapted from Auris by OreoMuncher45.
- * Original concept: Auris auris-2.3, GlassMotion.kt.
- * Copyright (C) 2026 BitChord / Auris contributors
- */
 package com.music.etherealv2.ui.components
 
-/**
- * A monotonic, unobservable clock for a short-lived glass freeze.
- * Draw nodes poll this clock without triggering Compose recompositions.
- * The deadline prevents a canceled transition from freezing indefinitely.
- */
 class GlassMotionClock(
     private val freezeWindowNs: Long = 500_000_000L,
     private val now: () -> Long = System::nanoTime,
@@ -31,7 +21,6 @@ class GlassMotionClock(
     }
 }
 
-/** Separate clocks prevent a finished navigation animation from thawing an ongoing scroll. */
 object GlassMotion {
     val nav = GlassMotionClock()
     val scroll = GlassMotionClock()

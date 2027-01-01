@@ -18,11 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 
 internal fun uptimeMillis(): Long = SystemClock.uptimeMillis()
 
-// RenderEffect, API 31+; `Modifier.blur` is a no-op below it.
 internal val renderEffectBlurSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** Playback-synced marquee for the Android player lyrics strip. */
 internal val supportsLyricStripMarquee: Boolean = true
 
 internal fun posterPlatformTextStyle(): androidx.compose.ui.text.PlatformTextStyle? = null
@@ -44,23 +42,6 @@ internal fun appLanguageTag(): String {
         ?: context.resources.configuration.locales.get(0).toLanguageTag()
 }
 
-/**
- * Back goes to [onBack] while [enabled], ahead of the sheet the player is drawn
- * in.
- *
- * The BackHandler can't do that on its own. The player is a ModalBottomSheet,
- * and from API 33 the sheet puts its own dismiss straight onto the window's
- * OnBackInvokedDispatcher at PRIORITY_DEFAULT — which is also where the dialog
- * dispatcher that every BackHandler feeds ends up, and at equal priority the
- * platform picks whichever registered last: the sheet's, every time. So on 33+
- * this outranks it with an overlay-priority callback for as long as [enabled]
- * holds, and only that long — otherwise the sheet keeps its own back handling
- * and its predictive-back shrink. Below 33 there is no window dispatcher to
- * outrank and the BackHandler is already the newest callback on the dialog's.
- *
- * Call order is priority order among these: a later call is the one back
- * reaches first while both are enabled.
- */
 @Composable
 fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit) {
     BackHandler(enabled = enabled, onBack = onBack)
@@ -73,21 +54,9 @@ fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit) {
     }
 }
 
-/**
- * A back callback that outranks whatever else the window has registered —
- * here, the sheet the player is drawn in. See the call site in
- * [NowPlayingScreen] for why it takes that.
- *
- * Everything that names an `android.window` type lives in this object so those
- * classes, which don't exist below API 33, are only ever *loaded* on a device
- * that has them: the callback comes back as [Any] rather than as the platform
- * interface for the same reason. Gating the calls on [Build.VERSION.SDK_INT]
- * is very likely enough by itself; this way it can't come down to how eagerly
- * a particular runtime resolves a reference it is never going to use.
- */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private object OverlayBack {
-    /** The registered callback, to hand back to [unregister]; null if it couldn't be. */
+
     fun register(view: View, onBack: () -> Unit): Any? {
         val dispatcher = view.findOnBackInvokedDispatcher() ?: return null
         val callback = OnBackInvokedCallback { onBack() }
@@ -104,11 +73,6 @@ private object OverlayBack {
     }
 }
 
-/**
- * A touch drag is the only thing that can move this platform's drawer, and a
- * drag is also how the list inside it scrolls — so a finger that runs out of
- * list has to take the drawer with it. See [PlayerDrawer].
- */
 internal fun DrawScope.clipShiftedDown(
     left: Float,
     top: Float,

@@ -25,24 +25,11 @@ import com.music.etherealv2.data.backup.RemoteDevice
 import com.music.etherealv2.ui.icons.SfIcons
 import kotlinx.coroutines.launch
 
-/**
- * Settings → Backup and Restore → Google Drive backup → which device this phone is.
- *
- * Asked once, when an account with devices in it is connected, and again
- * whenever the listener wants to restore: back up as a **new device**, whose
- * listening adds to every other device's in the Replay, or **restore as** one
- * already in Drive, which this phone then becomes — its listening and settings
- * come down, and this phone carries on writing them.
- *
- * A page of its own on the app's navigator, so Back leaves it like any other;
- * restoring is confirmed in the app's frosted alert, raised to
- * [com.music.etherealv2.MainActivity] through [onConfirmRestore].
- */
 @Composable
 fun DriveDevicesScreen(
     contentPadding: PaddingValues,
     onConfirmRestore: (RemoteDevice) -> Unit,
-    /** Leaves the page: the choice is made. */
+
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

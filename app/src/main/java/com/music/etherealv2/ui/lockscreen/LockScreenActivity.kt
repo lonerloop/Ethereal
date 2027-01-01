@@ -32,18 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.etherealv2.data.settings.AppSettings
 import com.music.etherealv2.ui.theme.EtherealTheme
 
-/**
- * The lock screen player's window: drawn over the keyguard
- * (`showWhenLocked`), never in place of it.
- *
- * Its own task, out of Recents, and never a way into the rest of the app: the
- * library stays behind the lock. It closes itself the moment the phone is
- * unlocked by any route — the swipe, a fingerprint, a face — and Back puts the
- * system lock screen back on top for the rest of this lock.
- */
 class LockScreenActivity : ComponentActivity() {
 
-    /** Bumped when an unlock that was asked for is called off, so the player settles back down. */
     private var unlockCancels by mutableIntStateOf(0)
 
     private var torchOn by mutableStateOf(false)
@@ -78,15 +68,12 @@ class LockScreenActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
         window.setBackgroundDrawableResource(android.R.color.black)
-        // The player draws its own home indicator, as the lock screen it is
-        // modelled on does; the system's bar comes back with an edge swipe.
+
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.navigationBars())
         }
 
-        // Already unlocked by the time it got here (a lock that waits a few
-        // seconds, or a fast fingerprint): nothing to stand over.
         if (!keyguardLocked()) {
             finishQuietly()
             return
@@ -157,19 +144,8 @@ class LockScreenActivity : ComponentActivity() {
     private fun keyguardLocked(): Boolean =
         (getSystemService(KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
 
-    /**
-     * The swipe up: asks the keyguard to step aside. A secure lock brings up
-     * its own PIN, pattern or biometric prompt; a swipe lock just opens. The
-     * player only goes once the keyguard says it has — called off, it settles
-     * back into place and stays.
-     */
     private fun requestUnlock() = requestUnlock(then = null)
 
-    /**
-     * The BitChord button: unlocks as the swipe does, then opens the app.
-     * Where the keyguard won't step aside for this window, the app is started
-     * anyway — it waits behind the system lock screen until that is unlocked.
-     */
     private fun openApp() {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -198,8 +174,7 @@ class LockScreenActivity : ComponentActivity() {
                 }
 
                 override fun onDismissError() {
-                    // Some ROMs refuse to dismiss from an activity over the
-                    // keyguard at all. Their own lock screen is the way in.
+
                     then?.invoke()
                     dismissToSystemLockScreen()
                 }

@@ -4,13 +4,8 @@ import com.music.etherealv2.playback.autoplaySectionStart
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Where the queue's AutoPlay section begins — the index the heading is drawn
- * at, and the one a track queued by hand is inserted at.
- */
 class QueueSectionsTest {
 
-    /** `.` is a track the user queued, `~` one AutoPlay did. */
     private fun start(queue: String, currentIndex: Int) =
         autoplaySectionStart(queue.map { it == '~' }, currentIndex)
 

@@ -8,16 +8,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The lyrics tab answers two different payloads depending on the client it is
- * asked as: the web client gets a plain description shelf, the phone gets
- * `timedLyricsModel`. Both shapes below are captured from the real endpoint.
- */
 class YouTubeMusicLyricsTest {
 
     private fun page(json: String) = Json.parseToJsonElement(json).jsonObject
 
-    /** `browse` as `ANDROID_MUSIC 7.21.50`, trimmed to two lines. */
     private val timed = page(
         """
         {
@@ -59,7 +53,6 @@ class YouTubeMusicLyricsTest {
         """.trimIndent(),
     )
 
-    /** The same page as `WEB_REMIX`, which never carries timings. */
     private val plain = page(
         """
         {
@@ -89,7 +82,7 @@ class YouTubeMusicLyricsTest {
         assertEquals(2_210L, lines[0].timeMs)
         assertEquals(7_440L, lines[0].sungUntilMs)
         assertEquals(9_000L, lines[1].sungUntilMs)
-        // Line-level only: YouTube Music does not publish word timings here.
+
         assertFalse(lines[0].isWordSynced)
         assertTrue(lines.all { it.timeMs > 0 })
     }

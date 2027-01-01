@@ -61,7 +61,7 @@ fun SpotifyCanvasAuthScreen(
                         )
                     }
                 },
-                // Kept clear of the status bar even while the player has it hidden.
+
                 windowInsets = stableStatusBarInsets(),
             )
         }
@@ -104,7 +104,7 @@ fun SpotifyCanvasAuthScreen(
                 onCheckedChange = AppSettings::setPrioritizeSpotifyCanvas,
                 enabled = !disableSpotify,
             )
-            
+
             Text(
                 text = stringResource(R.string.spotify_canvas_setup_steps),
                 style = MaterialTheme.typography.bodyMedium,
@@ -120,7 +120,7 @@ fun SpotifyCanvasAuthScreen(
             )
 
             Button(
-                onClick = { 
+                onClick = {
                     AppSettings.setSpotifySpdcToken(tokenInput.trim())
                     onNavigateUp()
                 },

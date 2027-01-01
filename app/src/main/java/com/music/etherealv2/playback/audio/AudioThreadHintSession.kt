@@ -6,17 +6,6 @@ import android.os.PerformanceHintManager
 import android.os.Process
 import androidx.annotation.RequiresApi
 
-/**
- * Best-effort Android 12+ (API 31+) ADPF [PerformanceHintManager.Session] for the
- * ExoPlayer audio playback thread.
- *
- * Keeps OEM PowerHAL / screen-off CPU frequency schedulers (notably MediaTek and
- * Android 14 background quotas) from starving the audio playback thread when the
- * screen locks, which otherwise causes `AudioTrack` ring-buffer underrun loops.
- *
- * All API 31+ `PerformanceHintManager` references are isolated inside [Api31Delegate]
- * so ART never verifies or loads them on Android 8-11 (API 26-30).
- */
 internal class AudioThreadHintSession(
     appContext: Context,
 ) {
@@ -104,11 +93,6 @@ internal class AudioThreadHintSession(
         internal const val STALL_GAP_NS = 80_000_000L
         private const val PULSE_INTERVAL_NS = 250_000_000L
 
-        /**
-         * Reports healthy sub-target work during steady playback so clocks stay
-         * efficient, and over-target work when a buffer gap exceeds [STALL_GAP_NS]
-         * so PowerHAL lifts the audio thread out of screen-off throttling.
-         */
         internal fun computeWorkNs(gapNs: Long): Long =
             if (gapNs > STALL_GAP_NS) BOOST_WORK_NS else STEADY_WORK_NS
     }

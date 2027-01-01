@@ -68,7 +68,7 @@ class PartySecretStoreTest {
         var removed = false
         val store = PartySecretStore(
             readSecure = { null },
-            writeSecureVerified = { false }, // commit succeeded but readback mismatch is modelled here
+            writeSecureVerified = { false },
             readLegacy = { "legacy-key" },
             removeLegacy = { removed = true },
         )

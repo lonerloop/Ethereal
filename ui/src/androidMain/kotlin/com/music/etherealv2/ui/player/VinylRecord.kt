@@ -1,8 +1,3 @@
-/*
- * Vinyl (black) skin concept inspired by Mochy Music by @realidkroo
- * (https://github.com/realidkroo/Mochy-Music, GPL-3.0).
- * Licensed under the GNU General Public License v3.0 (see LICENSE and NOTICE).
- */
 package com.music.etherealv2.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -88,7 +83,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-// Keep the latest phases on the UI thread when the player leaves composition for Appearance.
 private val lastRecordPhases = object : LinkedHashMap<String, Float>(8, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Float>?): Boolean = size > 8
 }
@@ -101,7 +95,7 @@ internal class RecordGeometry(
     mountTopInset: Int = 0,
     maxDiscBottom: Float? = null,
     landscape: Boolean = false,
-    /** Keeps all of a portrait disc and its arm on screen, for previews. */
+
     wholeDisc: Boolean = false,
 ) {
     private val beside = (landscape && wholeDisc) || (!landscape && wholeDisc)
@@ -128,8 +122,7 @@ internal class RecordGeometry(
                 (center.y - radius * 0.62f).coerceAtLeast(unit * 0.13f),
             )
         } else if (landscape) {
-            // Portrait-style cropped close-up disc in landscape with the natural
-            // 1.24x tonearm reach anchored in the top-right corner of the vinyl pane.
+
             pivot = Offset(
                 size.width * 0.89f,
                 maxOf(size.height * 0.14f, mountTopInset + unit * 0.088f).coerceAtMost(size.height * 0.35f),
@@ -315,13 +308,13 @@ internal fun VinylDisc(
     landscape: Boolean = false,
     dropElevation: () -> Float = { 0f },
     wholeDisc: Boolean = false,
-    /** Set in the Tape Deck layout: draw this song's tape instead of a record. */
+
     tapeDeck: com.music.etherealv2.data.model.Song? = null,
-    /** In the Tape Deck and Speaker layouts: whether this is the playing song's reel set (it plays the reload). */
+
     tapeDeckCurrent: Boolean = false,
-    /** Set in the Speaker layout: draw a speaker driver instead of a record. */
+
     speaker: Boolean = false,
-    /** In the Speaker layout: the colour the background is showing, for the playing song's speaker. */
+
     speakerTone: (() -> Color)? = null,
 ) {
     var rotation by remember(trackKey) { mutableFloatStateOf(lastRecordPhases[trackKey] ?: 0f) }
@@ -357,11 +350,9 @@ internal fun VinylDisc(
     val darkTint = colors.darkTint
     val accentColor = colors.accent
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // Lock the pattern seed per track so async metadata backfills never regenerate the wax pattern.
+
     val stableSeed = remember(trackKey) { albumKey }
 
-    // Flatten textured/patterned wax into a single 640x640 ImageBitmap off the UI thread so
-    // rotating a textured vinyl draws 1 single GPU quad (zero vector DisplayList replay!).
     val waxKey = remember(style.finish, stableSeed, base, tint, darkTint, accentColor, picture && artwork != null) {
         if (staticPlatter || (picture && artwork != null)) null else WaxBitmapKey(
             finish = style.finish,
@@ -400,8 +391,7 @@ internal fun VinylDisc(
         val at = Modifier.offset(x = left, y = top)
             .wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(radius * 2)
         val label = radius * 0.516f
-        // Soft drop shadow behind the disc: dynamically softens, widens, and offsets while the
-        // vinyl is dropping down onto the platter, then tightens right underneath as it lands.
+
         Box(Modifier.fillMaxSize().drawWithCache {
             val g = RecordGeometry(size, mountTopInset, maxDiscBottom, landscape, wholeDisc)
             val baseShadowAt = g.center + Offset(g.radius * 0.024f, g.radius * 0.057f)
@@ -429,8 +419,7 @@ internal fun VinylDisc(
                 }
             }
         })
-        // Single unbounded disc-sized container (2*radius x 2*radius) holds the drop-in transform
-        // directly (always 100% solid alpha so the drop shadow behind it never bleeds through).
+
         Box(
             at.graphicsLayer {
                 val elev = dropElevation().coerceIn(0f, 1f)
@@ -460,7 +449,7 @@ internal fun VinylDisc(
                 }
             }
             if (staticPlatter) {
-                // Radially symmetric finishes: wax + grooves flattened into ONE static Offscreen layer.
+
                 Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     Box(Modifier.fillMaxSize().drawWithCache {
                         val r = size.minDimension / 2f
@@ -484,7 +473,7 @@ internal fun VinylDisc(
                     })
                 }
             } else {
-                // Patterned/textured finishes: rotate ONE flat 640x640 ImageBitmap quad!
+
                 if (!pictureCover) {
                     Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation }) {
                         Canvas(Modifier.fillMaxSize()) {
@@ -501,7 +490,7 @@ internal fun VinylDisc(
                         }
                     }
                 }
-                // Static grooves in ONE disc-sized Offscreen layer above the rotating flat wax image.
+
                 Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     Box(Modifier.fillMaxSize().drawWithCache {
                         val r = size.minDimension / 2f
@@ -543,8 +532,7 @@ internal fun VinylDisc(
                 }
             }
         }
-        // Lightweight dynamic needle-tip highlight arc (decoupled from the static groove layer so
-        // 500ms progress ticks never invalidate or redraw the vinyl grooves).
+
         Box(Modifier.fillMaxSize().drawWithCache {
             val g = RecordGeometry(size, mountTopInset, maxDiscBottom, landscape, wholeDisc)
             val c = g.center
@@ -933,7 +921,6 @@ private fun DrawScope.drawGrooveOverlay(
     drawCircle(cache.rimSheen, r * 0.985f, c, style = Stroke(r * 0.014f))
 }
 
-/** Mini circular vinyl preview used in the revamped Vinyl Appearance Studio. */
 @Composable
 internal fun VinylFinishSwatch(
     appearance: VinylAppearance,
@@ -995,9 +982,9 @@ internal fun VinylTonearm(
     recordLanded: Boolean = true,
     onNeedleSeated: (Boolean) -> Unit = {},
     wholeDisc: Boolean = false,
-    /** Set in the Tape Deck layout: scrub across the tape window instead of drawing an arm. */
+
     tapeDeck: Boolean = false,
-    /** Set in the Speaker layout: draw the seek arc round the speaker instead of an arm. */
+
     speaker: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
@@ -1043,13 +1030,13 @@ internal fun VinylTonearm(
                 start.lift = lastDrawn.lift
                 trip.snapTo(0f)
                 traveling = true
-                // Lift needle and clear to outer resting edge immediately.
+
                 trip.animateTo(0.2f, tween(80, easing = LinearEasing))
             } else {
                 traveling = true
             }
         } else if (traveling || trip.value < 1f) {
-            // Record just landed on the platter: finish clearing if mid-lift, then glide to groove & lower needle.
+
             if (trip.value < 0.2f) {
                 val remMs = (((0.2f - trip.value) / 0.2f) * 70f).roundToInt().coerceAtLeast(16)
                 trip.animateTo(0.2f, tween(remMs, easing = LinearEasing))
@@ -1090,9 +1077,7 @@ internal fun VinylTonearm(
             val g = RecordGeometry(bounds, mountTopInset, maxDiscBottom, landscape, wholeDisc)
             val tip = g.tip(fraction)
             val armDir = tip - g.pivot
-            // Restrict seek touch hitbox strictly to the headshell + stylus tip
-            // (0.84f..1.0f) with a ~40dp halo across all Vinyl layouts so
-            // disc track-swipes and upper shaft touches never misfire.
+
             val headStart = g.pivot + armDir * 0.84f
             val head = tip - headStart
             val delta = down - headStart
@@ -1112,8 +1097,7 @@ internal fun VinylTonearm(
         onDragging = { seeking = it; onSeeking(it) },
     )
     Box(modifier) {
-        // Static plinth mount, cue lever, and gimbal base: cached brushes with zero offscreen GPU texture,
-        // smooth machined shading with zero harsh stroke outlines.
+
         Box(Modifier.fillMaxSize().drawWithCache {
             val g = RecordGeometry(size, mountTopInset, maxDiscBottom, landscape, wholeDisc)
             val u = g.unit
@@ -1179,7 +1163,7 @@ internal fun VinylTonearm(
             val swing = degrees(g.angle(arm))
             val dim = if (blurReduced) 0.20f else 0.28f
             val shift = u * (0.014f + 0.018f * raised)
-            // Soft, zero-blur layered shadow (no half-screen GPU BlurEffect buffer).
+
             val shadowPasses = if (blurReduced) 1 else 3
             val passAlpha = ((dim - raised * 0.06f).coerceIn(0.10f, 0.30f)) / shadowPasses
             for (i in 0 until shadowPasses) {
@@ -1229,7 +1213,6 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
     val shaftWidth = unit * 0.020f
     val shaftAt = pivot.y - unit * 0.045f
 
-    // Rear counterweight stub in brushed silver (smooth cylindrical gradient, zero outline borders).
     val stubEnd = pivot.x - unit * 0.125f
     val stubBrush = if (shadow != null) {
         Brush.linearGradient(listOf(shadow, shadow))
@@ -1251,7 +1234,6 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         StrokeCap.Round,
     )
 
-    // Machined brushed-silver cylindrical counterweight (no outer white box outline).
     val cwWidth = unit * 0.068f
     val cwHeight = unit * 0.052f
     val cwPos = Offset(pivot.x - unit * 0.118f, shaftAt - cwHeight * 0.5f)
@@ -1271,7 +1253,7 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         cwCorner,
     )
     if (shadow == null) {
-        // Subtle matte-black tracking-force calibration ring on front of counterweight.
+
         val dialX = cwPos.x + cwWidth * 0.72f
         drawRect(
             Brush.verticalGradient(
@@ -1291,7 +1273,6 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         )
     }
 
-    // Seamless brushed-silver cylindrical arm tube (continuous metallic gradient, zero stacked stripe borders).
     val tube = Path().apply {
         moveTo(pivot.x, shaftAt)
         lineTo(tangent.x - unit * 0.02f, shaftAt)
@@ -1314,7 +1295,7 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
             tileMode = TileMode.Clamp,
         )
         drawPath(tube, silverTubeBrush, style = tubeStroke)
-        // Soft specular sheen along the upper curvature of the bend.
+
         if (tubeBottom > tubeTop) {
             drawPath(
                 tube,
@@ -1324,7 +1305,6 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         }
     }
 
-    // Machined brushed-silver gimbal yoke & recessed dark pivot screw (zero rectangular white outline).
     val bearing = Size(unit * 0.104f, unit * 0.084f)
     val bearingAt = pivot - Offset(bearing.width * 0.5f, bearing.height * 0.64f)
     drawRoundRect(
@@ -1348,7 +1328,7 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
     }
 
     rotate(bend, tip) {
-        // Brushed-silver locking collar joining the silver arm tube to the matte-black headshell.
+
         val collarAt = tip - Offset(unit * 0.138f, unit * 0.015f)
         val collarSize = Size(unit * 0.040f, unit * 0.030f)
         drawRoundRect(
@@ -1377,7 +1357,6 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         val height = unit * 0.048f
         val nose = left + Offset(headLength, height * 0.14f)
 
-        // Sleek curved metallic finger lift (clean gradient, zero dark outline border).
         val liftPath = Path().apply {
             moveTo(left.x + headLength * 0.56f, left.y + height * 0.85f)
             quadraticTo(
@@ -1414,7 +1393,7 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
             quadraticTo(left.x, left.y, left.x + unit * 0.01f, left.y)
             close()
         }
-        // Fine silver cantilever + diamond stylus tip glint at the groove contact point.
+
         drawLine(
             shadow ?: Color(0xFFD5DCE5), tip - Offset(unit * 0.024f, -unit * 0.005f), tip,
             unit * 0.0046f, StrokeCap.Round,
@@ -1422,12 +1401,12 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
         if (shadow == null) {
             drawCircle(Color(0xFFF8FAFC), unit * 0.0036f, tip)
         }
-        // Matte-black cartridge body beneath the headshell.
+
         drawRoundRect(
             shadow ?: Color(0xFF0E1014), tip - Offset(unit * 0.075f, unit * 0.014f),
             Size(unit * 0.064f, unit * 0.033f), CornerRadius(unit * 0.005f),
         )
-        // Satin matte-black headshell with soft overhead light sheen and ZERO perimeter stroke border.
+
         if (shadow != null) {
             drawPath(shell, shadow)
         } else {
@@ -1442,7 +1421,7 @@ private fun DrawScope.drawArm(pivot: Offset, length: Float, unit: Float, shadow:
                     endY = left.y + height,
                 ),
             )
-            // Subtle machined silver cartridge mounting screws recessed on top of the black headshell.
+
             for (row in listOf(0.32f, 0.64f)) {
                 val fastener = left + Offset(headLength * 0.44f, height * row)
                 drawCircle(Color(0xFF9EA6B2), unit * 0.0038f, fastener)

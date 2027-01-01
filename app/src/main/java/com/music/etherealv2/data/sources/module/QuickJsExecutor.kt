@@ -21,105 +21,28 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import java.util.Locale
 
-/**
- * Sandboxed QuickJS engine pool for executing module JS.
- *
- * Modules commonly stash session/auth state in top-level variables set up
- * once at load time (e.g. an eager token pre-fetch). The old one-shot
- * executor re-evaluated the whole script on every function call, so that
- * state never survived from `searchTracks()` to `getStreamUrl()` — each
- * ran in its own throwaway VM. Keeping one engine alive per loaded module,
- * reused across calls, is what a normal module host does and what these
- * modules assume. LRU-capped at [MAX_MODULES]; least-recently-used is
- * evicted to make room rather than refusing to load past the cap.
- *
- * ### Why a module gets several engines and not one
- *
- * A QuickJS VM is a single-threaded interpreter and [callExport] drives it
- * across two `evaluate` calls with the answer parked in a global in between.
- * Both of those make one engine strictly one call at a time: two callers
- * sharing it would interleave their `evaluate`s inside the interpreter, and
- * even if they didn't, the second would overwrite `__spine_resolved_json`
- * before the first had read it — so one track's download would quietly receive
- * another track's stream URL. That was survivable while downloads drained one
- * at a time and playback asked for one track at a time; it is not survivable
- * with several downloads in flight.
- *
- * Serialising on a single engine would be correct and would also give all the
- * concurrency back, since a module's own HTTP fetches happen *inside* the VM
- * and hold it for their whole duration — measured at 7.7s for one module on
- * one query. So each module gets a small pool instead: [ENGINES_PER_MODULE]
- * independent VMs, each handed to one caller at a time, growing lazily so a
- * module nobody is hammering still costs exactly one.
- *
- * Ported from Convx's `QuickJsExecutor`, with the pool added.
- */
 internal object QuickJsExecutor {
 
     private const val TAG = "Ethereal"
 
-    /**
-     * How many modules stay resident.
-     *
-     * Has to cover a whole index, not a working set. A search fans out to
-     * *every* module at once, so a cap below the index size means each search
-     * evicts engines the same search is still using — and the eviction is
-     * invisible to [ModuleManager], which caches the load separately and goes
-     * on reporting a hit for an engine that is gone. What that produced was
-     * `Module … is not loaded` on the stream call for whichever modules lost
-     * the race, one wasted attempt per track, on every track. Four was the
-     * ported default and is below the size of a real index.
-     */
     private const val MAX_MODULES = 12
 
-    /**
-     * How many callers one module can serve at once.
-     *
-     * Each is a whole interpreter with the module's script evaluated into it,
-     * so this is not free — and each costs whatever the module does at load
-     * time, which for several of them is an eager token fetch. Three is sized
-     * against the download queue's own width: enough that the workers are not
-     * queueing behind each other on the one slow module in the index, few
-     * enough that a three-module index is nine VMs and not thirty.
-     */
     private const val ENGINES_PER_MODULE = 3
 
-    /**
-     * One module's interpreters, and the source to make more from.
-     *
-     * [free] is the ones nobody is inside right now. It is unbounded and only
-     * ever holds engines this pool made, so a send to it cannot fail or block;
-     * a receive is a caller waiting its turn.
-     */
     private class Pool(val jsCode: String, val fetchBase: String) {
         val free = Channel<QuickJs>(Channel.UNLIMITED)
         val lock = Mutex()
-        /** Engines made or being made — the claim that stops two callers both growing the pool. */
+
         var started = 0
-        /** Engines actually made, for closing them on unload. Guarded by [lock]. */
+
         val made = mutableListOf<QuickJs>()
 
-        /**
-         * Callers inside one of [made] right now.
-         *
-         * Read by eviction before anything is closed. An interpreter in the
-         * middle of a call is running somebody's track: closing it under them
-         * is a native crash at best and another track's answer at worst, so a
-         * busy module is never a candidate.
-         */
         val inUse = java.util.concurrent.atomic.AtomicInteger()
     }
 
-    /** Whether [moduleId] still has a live pool, i.e. hasn't been evicted. */
     fun isLoaded(moduleId: String): Boolean =
         synchronized(engineLock) { pools.containsKey(moduleId) }
 
-    /**
-     * The module fetch client. Redirects are *not* followed here: OkHttp's
-     * default would chase a public URL's 302 to `http://192.168.1.1/` (and
-     * downgrade to plain HTTP on the way) before [fetchUrlSync]'s policy check
-     * ever saw it. That loop follows them by hand instead.
-     */
     private val syncHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
@@ -129,12 +52,10 @@ internal object QuickJsExecutor {
             .build()
     }
 
-    /** Remote modules: every resolved address is checked; private ones are refused. */
     private val remoteModuleClient by lazy {
         syncHttpClient.newBuilder().dns(SandboxDns(allowPrivate = false)).build()
     }
 
-    /** Modules served from a private literal or localhost keep LAN access; link-local is still refused. */
     private val localModuleClient by lazy {
         syncHttpClient.newBuilder().dns(SandboxDns(allowPrivate = true)).build()
     }
@@ -144,15 +65,6 @@ internal object QuickJsExecutor {
 
     private val engineLock = Any()
 
-    /**
-     * Which modules may be closed to make room, oldest used first.
-     *
-     * A busy module is skipped rather than waited for: the caller asking for
-     * room is itself a search, and blocking it until another module's request
-     * comes back would turn parallel lookups into a queue — the exact latency
-     * the pool exists to remove. [excess] is how many slots are wanted; fewer
-     * are returned when fewer are idle, including none.
-     */
     internal fun evictionVictims(
         lruOrder: List<String>,
         inUse: (String) -> Int,
@@ -162,10 +74,7 @@ internal object QuickJsExecutor {
         return lruOrder.filter { inUse(it) == 0 }.take(excess)
     }
 
-    /** LRU map: access-ordered so the oldest-used entry is first. */
     private val pools = LinkedHashMap<String, Pool>(16, 0.75f, true)
-
-    // ── Load ─────────────────────────────────────────────────────────────
 
     suspend fun loadModule(moduleId: String, jsCode: String, fetchBase: String = ""): Result<Unit> {
         val evicted = synchronized(engineLock) {
@@ -174,10 +83,7 @@ internal object QuickJsExecutor {
                 return Result.success(Unit)
             }
             buildList {
-                // Only a pool nobody is inside may be closed. When every one
-                // is busy the cap is briefly exceeded instead of violated: the
-                // work in flight is what bounds it, and it drains. Evicting
-                // blindly is what closed an interpreter mid-call.
+
                 if (pools.size >= MAX_MODULES) {
                     val victims = evictionVictims(
                         lruOrder = pools.keys.toList(),
@@ -197,9 +103,7 @@ internal object QuickJsExecutor {
         return withContext(Dispatchers.Default) {
             runCatching { newEngine(jsCode, fetchBase) }
                 .onSuccess { qjs ->
-                    // The pool starts at one and grows only if two callers ever
-                    // want this module at the same moment. A module that is
-                    // never contended never pays for a second interpreter.
+
                     val pool = Pool(jsCode, fetchBase)
                     pool.started = 1
                     pool.made += qjs
@@ -211,13 +115,10 @@ internal object QuickJsExecutor {
         }
     }
 
-    /** A fresh interpreter with [jsCode] evaluated into it, or a throw saying why not. */
     private suspend fun newEngine(jsCode: String, fetchBase: String): QuickJs {
         val qjs = QuickJs.create(Dispatchers.Default)
         qjs.maxStackSize = 512 * 1024L
-        // A module is untrusted code. Bound both the heap it can allocate and
-        // the wall clock a single evaluation may consume; a coroutine timeout
-        // alone cannot stop native JavaScript that ignores cancellation.
+
         qjs.memoryLimit = ModuleSandboxPolicy.MEMORY_LIMIT_BYTES
         qjs.evaluationTimeoutMillis = ModuleSandboxPolicy.EVALUATION_TIMEOUT_MS
         try {
@@ -261,17 +162,6 @@ internal object QuickJsExecutor {
         }
     }
 
-    // ── Pool ─────────────────────────────────────────────────────────────
-
-    /**
-     * An interpreter of [moduleId]'s, exclusively, until it is given back.
-     *
-     * Takes a free one if there is one, makes another if the pool has room, and
-     * otherwise waits for whoever is using one to finish. The claim on a new
-     * engine is taken *before* it is built and released if building throws, so
-     * a module whose script fails to evaluate cannot permanently consume a slot
-     * in the pool it never joined.
-     */
     private suspend fun acquire(moduleId: String, pool: Pool): QuickJs {
         pool.free.tryReceive().getOrNull()?.let { return it }
 
@@ -292,8 +182,6 @@ internal object QuickJsExecutor {
         }
     }
 
-    // ── Call ─────────────────────────────────────────────────────────────
-
     suspend fun callExport(moduleId: String, functionName: String, args: List<String>): Result<String> {
         val pool = synchronized(engineLock) { pools[moduleId] }
             ?: return Result.failure(IllegalStateException("Module $moduleId is not loaded"))
@@ -306,8 +194,7 @@ internal object QuickJsExecutor {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 return@withContext Result.failure(e)
             }
-            // Marked busy for as long as the engine is out, so eviction can
-            // see that this module is not a candidate for closing.
+
             pool.inUse.incrementAndGet()
             val cancellation = kotlinx.coroutines.currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
                 if (cause is kotlinx.coroutines.CancellationException) {
@@ -319,9 +206,7 @@ internal object QuickJsExecutor {
             } finally {
                 cancellation?.dispose()
                 pool.inUse.decrementAndGet()
-                // Back into circulation on every path, including a throw: an
-                // engine that is never returned is a slot the pool can never
-                // hand out again, and three of those would deadlock the module.
+
                 pool.free.trySend(qjs)
             }
         }
@@ -342,9 +227,6 @@ internal object QuickJsExecutor {
 
                 val argsStr = args.joinToString(",")
 
-                // evaluate() converts a Promise via toString() instead of awaiting it.
-                // Workaround: store the resolved JSON in a global var inside the async
-                // IIFE, then read it in a second evaluate() call.
                 qjs.evaluate<String>(
                     """
                     var __spine_resolved_json = undefined;
@@ -368,15 +250,11 @@ internal object QuickJsExecutor {
                 TrackLog.d(TAG, "  callExport result (${rawResult.length} chars): ${rawResult.take(500)}")
                 rawResult
             }.onFailure { failure ->
-                // runCatching also catches cancellation. Re-throw it so the
-                // caller's deadline/coroutine cancellation actually stops the
-                // evaluation instead of being reported as a module error.
+
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 TrackLog.e(TAG, "  ✗ callExport FAILED for $moduleId.$functionName: ${failure.message}", failure)
             }
         }
-
-    // ── Unload ───────────────────────────────────────────────────────────
 
     fun unload(moduleId: String) {
         val closing = synchronized(engineLock) { pools.remove(moduleId) }?.made.orEmpty()
@@ -394,15 +272,6 @@ internal object QuickJsExecutor {
         TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
     }
 
-    // ── Code pre-processing ──────────────────────────────────────────────
-
-    /**
-     * Strips ES-module `export` keywords so the code runs inside an IIFE
-     * that wraps it in a CommonJS-style `module.exports` object.
-     *
-     * Also handles the template-literal export format some Spine sources use:
-     * `export const x = \`…actual JS…\``
-     */
     private fun preprocessModuleCode(jsCode: String): String {
         val code = jsCode.trim()
 
@@ -428,8 +297,6 @@ internal object QuickJsExecutor {
         return result
     }
 
-    // ── Console binding ──────────────────────────────────────────────────
-
     private fun bindConsole(qjs: QuickJs) {
         qjs.define("console") {
             function("log", object : FunctionBinding<Unit> {
@@ -454,8 +321,6 @@ internal object QuickJsExecutor {
             })
         }
     }
-
-    // ── Fetch binding ────────────────────────────────────────────────────
 
     private suspend fun bindAsyncFetch(qjs: QuickJs, fetchBase: String) {
         qjs.define("__spine") {
@@ -492,7 +357,6 @@ internal object QuickJsExecutor {
             })
         }
 
-        // Expose a web-compatible fetch() surface over the native binding.
         qjs.evaluate<Unit>(
             """
             var fetch = async function(url, options) {
@@ -538,8 +402,6 @@ internal object QuickJsExecutor {
             """.trimIndent()
         )
     }
-
-    // ── URL resolution ───────────────────────────────────────────────────
 
     private fun resolveUrl(url: String, base: String): String {
         if (url.startsWith("http://") || url.startsWith("https://")) return url
@@ -614,8 +476,6 @@ internal object QuickJsExecutor {
             "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
-
-    // ── Polyfills ────────────────────────────────────────────────────────
 
     private const val POLYFILLS = """
         if (typeof AbortController === 'undefined') {

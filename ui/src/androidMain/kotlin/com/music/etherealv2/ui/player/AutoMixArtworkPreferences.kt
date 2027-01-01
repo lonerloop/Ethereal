@@ -4,9 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** Saved choices plus in-memory fences for mixes interrupted by a preference change. */
 data class AutoMixArtworkPreferences(
-    // Both off until the listener turns them on: AutoMix audio does not depend on them.
+
     val artTransition: Boolean = false,
     val miniPlayerTransition: Boolean = false,
     val skipArtworkThrough: Long = 0L,

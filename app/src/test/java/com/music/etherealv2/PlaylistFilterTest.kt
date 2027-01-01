@@ -4,7 +4,6 @@ import com.music.etherealv2.ui.components.filterPlaylists
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Add to playlist's Find a playlist box. */
 class PlaylistFilterTest {
     private val names = listOf("Nepali Rock", "Road Trip", "rock classics", "Beyoncé mix")
     private fun find(query: String) = filterPlaylists(names, query) { it }

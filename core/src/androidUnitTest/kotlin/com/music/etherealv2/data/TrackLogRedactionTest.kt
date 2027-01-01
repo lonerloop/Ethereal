@@ -30,7 +30,7 @@ class TrackLogRedactionTest {
     @Test
     fun `ordinary diagnostics are untouched`() {
         assertEquals("resolve: 3 candidates", redactSensitive("resolve: 3 candidates"))
-        // A parameter that merely ends in a sensitive word is not one.
+
         assertEquals("a?monkey=1&mode=2", redactSensitive("a?monkey=1&mode=2"))
     }
 

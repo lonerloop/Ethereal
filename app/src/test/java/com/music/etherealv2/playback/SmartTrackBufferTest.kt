@@ -24,10 +24,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * The storage and lifecycle half of Smart Track Buffering: what is kept, what
- * is thrown away, and when a copy may be spliced into playback.
- */
 class SmartTrackBufferTest {
 
     private lateinit var server: MockWebServer
@@ -95,7 +91,6 @@ class SmartTrackBufferTest {
         pinned(mediaId, url)
         SmartTrackBuffer.download(mediaId, playbackUri, SmartTrackBuffer.Stream(url))
 
-        // Playback has since been pinned to a different server.
         pinned(mediaId, "https://elsewhere.example/stream")
 
         assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
@@ -124,7 +119,6 @@ class SmartTrackBufferTest {
         pinned(mediaId, url)
         val file = SmartTrackBuffer.download(mediaId, playbackUri, SmartTrackBuffer.Stream(url))!!
 
-        // The OS reclaimed part of the cache, or something truncated it.
         java.io.FileOutputStream(file, false).close()
 
         assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
@@ -169,16 +163,14 @@ class SmartTrackBufferTest {
 
     @Test
     fun `a buffer follows the stream the player actually resolved`() = runBlocking {
-        // The shape from the device report: the copy job starts before the
-        // player has opened its source, Unified then answers with a Tidal FLAC,
-        // and the copy must follow that stream rather than a second resolve.
+
         val playbackUri = "ethereal://watch?v=NAkQVL61BRI"
         val tidal = SmartTrackBuffer.Stream(
             url = "https://sp-ad-fa.audio.tidal.com/mediatracks/blob/0.mp4?token=exp~sig",
             headers = mapOf("User-Agent" to "test"),
         )
         launch {
-            // The player opens its source a moment after the copy job starts.
+
             delay(150)
             SmartTrackBuffer.recordResolvedStream(playbackUri, tidal.url, tidal.headers)
         }
@@ -198,7 +190,7 @@ class SmartTrackBufferTest {
         )
         assertTrue("new track", SmartTrackBuffer.bufferTargetChanged("video-11", uriA, "video-12", uriA))
         assertTrue("track left", SmartTrackBuffer.bufferTargetChanged("video-11", uriA, null, null))
-        // An unknown current URI still compares by track id only.
+
         assertFalse(SmartTrackBuffer.bufferTargetChanged("video-11", uriA, "video-11", null))
     }
 
@@ -237,7 +229,7 @@ class SmartTrackBufferTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val range = request.getHeader("Range")
                 if (range == null) {
-                    // Whole-body request (no clen hint)
+
                     return MockResponse().setResponseCode(200)
                         .setHeader("Content-Length", segmentBytes.size.toString())
                         .setBody(Buffer().write(segmentBytes))
@@ -253,8 +245,7 @@ class SmartTrackBufferTest {
         }
         val segmentUrl = server.url("/segment1.mp4?clen=${segmentBytes.size}&token=abc").toString()
         val mediaId = "dash-track-1"
-        // Simulate the resolver seam recording the segment URL, as it does in
-        // production for every DataSource.open call.
+
         SmartTrackBuffer.recordResolvedStream(segmentUrl, segmentUrl, emptyMap())
 
         val file = SmartTrackBuffer.downloadSegment(
@@ -268,7 +259,6 @@ class SmartTrackBufferTest {
         assertTrue(file!!.exists())
         assertArrayEquals(segmentBytes, file.readBytes())
 
-        // The segment is available via acquirePlaybackBuffer using its URI.
         val view = SmartTrackBuffer.acquirePlaybackBuffer(segmentUrl)
         assertNotNull(view)
         try {
@@ -300,7 +290,7 @@ class SmartTrackBufferTest {
         )
 
         assertNull(file)
-        // No usable copy should be available.
+
         val view = SmartTrackBuffer.acquirePlaybackBuffer(segmentUrl)
         assertNull(view)
     }
@@ -351,7 +341,6 @@ class SmartTrackBufferTest {
         assertTrue(seg1Served)
         assertTrue(seg2Served)
 
-        // Both segments are independently available.
         val v1 = SmartTrackBuffer.acquirePlaybackBuffer(seg1Url)
         assertNotNull(v1)
         try {
@@ -369,7 +358,6 @@ class SmartTrackBufferTest {
             v2!!.close()
         }
 
-        // Forgetting the mediaId removes both segment records.
         SmartTrackBuffer.forget(mediaId)
         assertNull(SmartTrackBuffer.acquirePlaybackBuffer(seg1Url))
         assertNull(SmartTrackBuffer.acquirePlaybackBuffer(seg2Url))
@@ -420,8 +408,6 @@ class SmartTrackBufferTest {
         assertEquals(1, calls.get())
         assertArrayEquals(segmentBytes, firstFile!!.readBytes())
 
-        // A duplicate call after completion is served from the complete record
-        // and must not start another download or overwrite the file.
         val third = SmartTrackBuffer.downloadSegment(segmentUrl, "dash-dedupe", stream, fetcher = fetcher)
         assertEquals(firstFile, third)
         assertEquals(1, calls.get())
@@ -445,9 +431,6 @@ class SmartTrackBufferTest {
         )
         assertNotNull(file)
 
-        // Evict the segment URL from the resolver seam's LRU and point the
-        // track-level StreamChoice at unrelated bytes. Segment authority must
-        // not consult either.
         repeat(200) { index ->
             SmartTrackBuffer.recordResolvedStream(
                 "https://elsewhere.example/stream-$index",
@@ -525,7 +508,6 @@ class SmartTrackBufferTest {
         assertEquals(16, SmartTrackBuffer.tokenFor("video-1").length)
     }
 
-    /** Pins [mediaId] to [url], as the player's resolver would. */
     private fun pinned(mediaId: String, url: String) {
         StreamChoice.remember(mediaId, SourceStream(url), substituted = false)
     }

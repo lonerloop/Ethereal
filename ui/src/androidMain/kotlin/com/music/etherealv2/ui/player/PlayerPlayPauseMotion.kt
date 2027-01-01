@@ -35,33 +35,27 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Geometry precision, not Apple animation parameters. No optical recentering. */
 private object MorphGeometry {
-    // Dense enough to resolve the ~1-unit rounded corners at ~0.03 viewport
-    // units per sample (well under 0.2px at mini-player size) before each
-    // outer chain is resampled to OuterChainSamples. 4096 was 4x the work.
+
     const val OutlineSamples = 1024
     const val OuterChainSamples = 256
     const val SplitFraction = 0.5f
-    // Facing straight edges, verified in custom pause.xml and Material 1.7.3
-    // rounded/Pause.kt: y280..680 / 960, or y7..17 / 24 respectively.
+
     const val FaceTop = 7f / 24f
     const val FaceBottom = 17f / 24f
 }
 
-/** Pulse numbers are APPROX fits; the footage does not isolate scale from blur. */
 private object PlayPauseMotionSpec {
     const val Threshold = 0.0001f
-    // Same spring as NowPlayingScreen's artScale; artwork itself is untouched.
+
     const val MorphDamping = Spring.DampingRatioLowBouncy
     const val MorphStiffness = Spring.StiffnessLow
-    // The clip pinches almost to a point, not merely to 80% size. Its tiny,
-    // blurred frames cannot establish an exact minimum; 0.12 is an APPROX fit.
+
     const val DipScale = 0.12f
     const val DipStiffness = 2500f
     const val DipDamping = 1f
     const val DipReturnThreshold = 0.03f
-    // response ~0.35s; extra damping keeps this deeper pinch's peak near 1.05.
+
     const val ReturnStiffness = 322f
     const val ReturnDamping = 0.68f
     const val CircleRemaining = 0.20f
@@ -86,7 +80,6 @@ class PlayerPlayPauseMotion internal constructor(
     fun onTap() { taps++ }
 }
 
-/** No local playback Boolean: both target and semantics come from the caller. */
 @Composable
 fun rememberPlayerPlayPauseMotion(
     isPlaying: Boolean,
@@ -123,8 +116,7 @@ fun rememberPlayerPlayPauseMotion(
                     motion.morphVelocity = 0f
                 }
                 launch {
-                    // A second animateTo captures velocity BEFORE Animatable
-                    // cancels the dip. Never snap the scale, even on rapid reversal.
+
                     launch {
                         motion.pulse.animateTo(PlayPauseMotionSpec.DipScale,
                             spring(PlayPauseMotionSpec.DipDamping, PlayPauseMotionSpec.DipStiffness,
@@ -151,7 +143,6 @@ fun rememberPlayerPlayPauseMotion(
     return motion
 }
 
-/** Original painter at exact endpoints; one compound, genuinely morphing fill between them. */
 @Composable
 fun PlayerPlayPauseGlyph(
     motion: PlayerPlayPauseMotion,
@@ -163,8 +154,7 @@ fun PlayerPlayPauseGlyph(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    // Resource vectors may be empty until loaded. Do not cache that placeholder
-    // as geometry, or replace today's loading/empty-vector behavior with a crash.
+
     val geometry = remember(play, pause) {
         if (play.root.size == 0 || pause.root.size == 0) null else morphContours(play, pause)
     }
@@ -187,8 +177,7 @@ fun PlayerPlayPauseGlyph(
                         if ((p == 1f) == motion.playing.value) {
                             this@onDrawWithContent.drawContent()
                         } else {
-                            // During reversal, an endpoint can still be the
-                            // outgoing state. Never draw the target icon there.
+
                             with(if (p == 0f) playPainter else pausePainter) {
                                 draw(size = size, colorFilter = ColorFilter.tint(tint))
                             }
@@ -232,7 +221,7 @@ internal fun Modifier.playerPlayPausePressCircle(
     glyphSize = glyphSize,
     diameter = diameter,
     minimumHoldMs = PlayPauseMotionSpec.CircleHoldMs,
-    hasMotion = { false }, // External playback changes never synthesize a press.
+    hasMotion = { false },
     settled = {
         val target = if (motion.playing.value) 1f else 0f
         abs(motion.morph.value - target) <=
@@ -240,23 +229,12 @@ internal fun Modifier.playerPlayPausePressCircle(
     },
 )
 
-/**
- * The contours depend only on the two vectors, which every caller passes as the
- * same Material singletons. Sampling them is thousands of PathMeasure calls, so
- * build them once per process instead of once per MiniPlayer/glass-bar instance
- * (each of which re-enters composition as the bar density changes).
- */
 private val morphContourCache =
     java.util.concurrent.ConcurrentHashMap<Pair<ImageVector, ImageVector>, List<Pair<FloatArray, FloatArray>>>()
 
 private fun morphContours(play: ImageVector, pause: ImageVector): List<Pair<FloatArray, FloatArray>> =
     morphContourCache.getOrPut(Pair(play, pause)) { buildMorphContours(play, pause) }
 
-/**
- * Anchor the cut's endpoints, not an arbitrary full-perimeter starting vertex.
- * Left outer chain is bottom -> top; right is top -> bottom. Closing each chain
- * makes the inner edge open linearly into the original Pause gap, without a twist.
- */
 private fun buildMorphContours(play: ImageVector, pause: ImageVector): List<Pair<FloatArray, FloatArray>> {
     val triangle = sampleOutline((play.root[0] as VectorPath).pathData.toPath())
     var left = triangle[0].x
@@ -303,7 +281,7 @@ private fun sampleOutline(path: Path): List<Offset> {
         val b = points[(i + 1) % points.size]
         area += a.x * b.y - a.y * b.x
     }
-    // Material Pause has opposite winding to the custom player vectors.
+
     return if (area < 0f) points.asReversed() else points
 }
 

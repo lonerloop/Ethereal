@@ -3,13 +3,6 @@ package com.music.etherealv2.data.webdav
 import com.music.etherealv2.data.model.Song
 import java.util.Locale
 
-/**
- * WebDAV music library configuration and mapping.
- *
- * A WebDAV server is treated as a remote folder of audio files: tracks are
- * listed with PROPFIND, streamed over plain HTTPS with Basic auth, and shown
- * in the same Songs / Artists / Albums view as on-device files.
- */
 object WebDavConfig {
 
     const val BROWSE_ID = "local:webdav"
@@ -30,12 +23,6 @@ object WebDavConfig {
         }
     }
 
-    /**
-     * When this build's network policy blocks cleartext, reject `http://`
-     * explicitly with an actionable message instead of letting every request
-     * fail as an unexplained connection error. See [cleartextPermitted] for
-     * where `cleartextAllowed` comes from.
-     */
     fun cleartextRefusal(url: String, cleartextAllowed: Boolean): String? {
         val normalized = normalizeUrl(url)
         if (!cleartextAllowed && normalized.startsWith("http://", ignoreCase = true)) {
@@ -51,8 +38,7 @@ object WebDavConfig {
         ) {
             return false
         }
-        // "not a url" normalizes to "https://not a url" — only a parseable
-        // host counts as configured.
+
         return hostOf(normalized) != null
     }
 
@@ -73,10 +59,6 @@ object WebDavConfig {
         return ext in audioExtensions
     }
 
-    /**
-     * Stable track id for a remote file. Prefixed so it never collides with a
-     * YouTube id, a MediaStore content URI, or a module source key.
-     */
     fun idFor(fileUrl: String): String = "webdav:$fileUrl"
 
     fun isWebDavId(videoId: String): Boolean = videoId.startsWith("webdav:")
@@ -84,11 +66,6 @@ object WebDavConfig {
     fun fileUrlOf(videoId: String): String? =
         videoId.removePrefix("webdav:").takeIf { isWebDavId(videoId) && it.startsWith("http") }
 
-    /**
-     * A row for a remote file. Title/artist come from the filename —
-     * "Artist - Title.ext" splits, anything else is a title by an unknown
-     * artist — and the parent folder names the album when there is one.
-     */
     fun songFor(fileUrl: String, albumName: String? = null): Song {
         val decoded = runCatching {
             java.net.URLDecoder.decode(fileUrl.substringAfterLast('/'), "UTF-8")
@@ -104,6 +81,5 @@ object WebDavConfig {
     }
 }
 
-/** Publishes the saved server's credentials to the shared HTTP client. */
 fun WebDavAuth.update(url: String, username: String, password: String) =
     update(WebDavConfig.hostOf(url), WebDavConfig.basicAuthHeader(username, password))

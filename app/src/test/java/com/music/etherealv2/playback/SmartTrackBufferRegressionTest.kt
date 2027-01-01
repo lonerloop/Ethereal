@@ -31,17 +31,6 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Regression coverage for Smart Track Buffering: every supported quality,
- * current-track-only buffering, offline/partial disconnect behaviour, seamless
- * handover at exact offsets, lifecycle cleanup, rapid switching, cancellation,
- * retries and providers without Range support.
- *
- * These run on the JVM with real HTTP responses and real files. The handover
- * engine exercised here is the same one [SmartTrackBuffer.DataSourceFactory]
- * wraps for Media3; no unit test substitutes faking a completed copy for an
- * actual verified download.
- */
 class SmartTrackBufferRegressionTest {
 
     private lateinit var server: MockWebServer
@@ -64,8 +53,6 @@ class SmartTrackBufferRegressionTest {
         runCatching { server.shutdown() }
         directory.deleteRecursively()
     }
-
-    // ── 1. Every supported quality ─────────────────────────────────────────
 
     @Test
     fun `all supported audio qualities download completely with their headers`() = runBlocking {
@@ -139,8 +126,6 @@ class SmartTrackBufferRegressionTest {
         }
     }
 
-    // ── 2 & 3. Current track only, no upcoming-track buffering ─────────────
-
     @Test
     fun `only the current playing track is buffered and holds bandwidth while filling`() = runBlocking {
         AppSettings.smartTrackBuffering.value = true
@@ -211,7 +196,7 @@ class SmartTrackBufferRegressionTest {
         val mediaId = "upgrade-row"
         val playbackUri = "ethereal://watch?v=$mediaId&q=hifi&source=tidal"
         val url = server.url("/upgrade-row").toString()
-        // A stale direct pin points elsewhere; the resolver seam record wins.
+
         StreamChoice.remember(mediaId, SourceStream("https://stale.example/other"), substituted = false)
         SmartTrackBuffer.recordResolvedStream(playbackUri, url, mapOf("X-Upgrade" to "1"))
 
@@ -228,14 +213,10 @@ class SmartTrackBufferRegressionTest {
         assertNull(SmartTrackBuffer.copyForPlayback("ethereal://watch?v=$mediaId"))
         assertEquals(url, SmartTrackBuffer.resolvedStreamOf(playbackUri)?.url)
 
-        // If playback later resolves this URI to another stream, the old copy
-        // is no longer the rendition being played and must not be handed over.
         SmartTrackBuffer.recordResolvedStream(playbackUri, "https://other.example/new", emptyMap())
         assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
         assertFalse(SmartTrackBuffer.hasCopy(mediaId))
 
-        // A new download of the same track and URI replaces the stale file
-        // only once the new rendition is whole, then retires the old one.
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 MockResponse().setResponseCode(200).setBody(Buffer().write(bytes))
@@ -257,8 +238,6 @@ class SmartTrackBufferRegressionTest {
         assertFalse(replacement!!.exists())
     }
 
-    // ── 4. Full download + offline playback ────────────────────────────────
-
     @Test
     fun `a fully buffered track plays offline from its copy without the network`() = runBlocking {
         val bytes = makePayload(200_000)
@@ -276,8 +255,6 @@ class SmartTrackBufferRegressionTest {
             retryDelayMs = 1L,
         )!!
 
-        // The server going away is the offline condition: playback must not
-        // need it after the complete copy is handed over.
         server.shutdown()
         val tracker = Tracker().apply { networkAvailable = false }
         val engine = engine(tracker)
@@ -296,8 +273,6 @@ class SmartTrackBufferRegressionTest {
         assertEquals(1, tracker.localClosed)
         assertFalse(file.exists())
     }
-
-    // ── 5. Disconnect during partial buffering ─────────────────────────────
 
     @Test
     fun `a disconnect during partial buffering keeps the prefix and resumes`() = runBlocking {
@@ -351,9 +326,7 @@ class SmartTrackBufferRegressionTest {
         )
 
         assertNull(file)
-        // The failed copy is not complete, but the bytes it did download stay
-        // readable: a player that lost its connection can still seek inside
-        // them and finish the track from disk once it is whole.
+
         assertEquals(SmartTrackBuffer.State.PARTIALLY_BUFFERED, SmartTrackBuffer.status.value.state)
         assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
         val view = SmartTrackBuffer.acquirePlaybackBuffer(playbackUri)
@@ -370,8 +343,6 @@ class SmartTrackBufferRegressionTest {
         assertTrue(directory.listFiles()?.isEmpty() == true)
     }
 
-    // ── 6. Disconnect after full buffering ─────────────────────────────────
-
     @Test
     fun `handover continues offline after the copy completes mid-stream`() = runBlocking {
         val bytes = payload
@@ -382,13 +353,12 @@ class SmartTrackBufferRegressionTest {
         val tracker = Tracker()
         val engine = engine(tracker)
         try {
-            // Playback starts on the network before any copy exists.
+
             engine.open(HandoverRequest(playbackUri, 0L, -1L, FakePayload(bytes, tracker)))
             val prefix = engine.readExact(HandoverEngine.HANDOVER_CHECK_EVERY_BYTES.toInt())
             assertArrayEquals(bytes.copyOfRange(0, prefix.size), prefix)
             assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
 
-            // While it streams the first 256 KiB, the whole copy completes.
             SmartTrackBuffer.recordResolvedStream(playbackUri, url, emptyMap())
             val file = SmartTrackBuffer.download(
                 mediaId = mediaId,
@@ -399,7 +369,6 @@ class SmartTrackBufferRegressionTest {
             )
             assertNotNull(file)
 
-            // The connection can now go away; handover and the rest must use disk.
             server.shutdown()
             tracker.networkAvailable = false
             val rest = engine.readToEnd()
@@ -414,8 +383,6 @@ class SmartTrackBufferRegressionTest {
             SmartTrackBuffer.forget(mediaId)
         }
     }
-
-    // ── 7. Seamless handover at different offsets ──────────────────────────
 
     @Test
     fun `handover starts at the exact requested offset for bounded and unbounded opens`() = runBlocking {
@@ -460,8 +427,7 @@ class SmartTrackBufferRegressionTest {
         assertEquals(cases.size, tracker.localOpened)
         assertEquals(cases.size, tracker.localClosed)
         assertEquals(0, tracker.upstreamCreated)
-        // Reopening from the same engine never reused the old local source;
-        // each open was a fresh local source at the requested position.
+
         SmartTrackBuffer.forget(mediaId)
         assertFalse(file.exists())
     }
@@ -492,7 +458,7 @@ class SmartTrackBufferRegressionTest {
             assertEquals(0, tracker.localClosed)
             assertEquals(1, tracker.upstreamCreated)
             assertEquals(1, tracker.upstreamOpened)
-            // The failed local open must not retain its reader pin.
+
             SmartTrackBuffer.forget(mediaId)
             assertFalse("unused copy must be deletable after failed open", file.exists())
         } finally {
@@ -500,8 +466,6 @@ class SmartTrackBufferRegressionTest {
             SmartTrackBuffer.forget(mediaId)
         }
     }
-
-    // ── 8. Track switching / temp-file cleanup ─────────────────────────────
 
     @Test
     fun `switching tracks retires only the old copy and never deletes a file in use`() = runBlocking {
@@ -530,14 +494,12 @@ class SmartTrackBufferRegressionTest {
         val first = engine.readExact(100)
         assertArrayEquals(bytes.copyOfRange(0, 100), first)
 
-        // The queue moves on from A to B: only A's file goes.
         SmartTrackBuffer.forget("track-a")
         assertFalse(fileA.exists())
         assertTrue(fileB.exists())
         assertNull(SmartTrackBuffer.copyForPlayback(uriA))
         assertNotNull(SmartTrackBuffer.copyForPlayback(uriB))
 
-        // The queue moves on again while a crossfade is still reading B.
         SmartTrackBuffer.forget("track-b")
         assertNull(SmartTrackBuffer.copyForPlayback(uriB))
         assertFalse(SmartTrackBuffer.hasCopy("track-b"))
@@ -550,8 +512,6 @@ class SmartTrackBufferRegressionTest {
         assertFalse("retired file is removed once its last reader closes", fileB.exists())
         assertTrue(directory.listFiles()?.isEmpty() == true)
     }
-
-    // ── 9. Rapid consecutive track changes ─────────────────────────────────
 
     @Test
     fun `rapid track changes cancel old jobs and stale runs cannot publish or register`() = runBlocking {
@@ -590,7 +550,6 @@ class SmartTrackBufferRegressionTest {
         )
         assertNotNull(finalFile)
 
-        // Let every cancelled run wake up after the final track is published.
         stale.forEach { (gated, _) -> gated.gate.complete(Unit) }
         stale.forEach { (_, job) -> job.join() }
 
@@ -611,8 +570,6 @@ class SmartTrackBufferRegressionTest {
         assertTrue(files.none { it.extension == "part" })
         SmartTrackBuffer.forget(finalId)
     }
-
-    // ── 10. Cancellation and retry ─────────────────────────────────────────
 
     @Test
     fun `cancelling a download removes its partial file and never publishes it`() = runBlocking {
@@ -692,7 +649,7 @@ class SmartTrackBufferRegressionTest {
         )
 
         assertNull(file)
-        // A 410 is a verdict, not a flaky connection: one request, no retries.
+
         assertEquals(1, server.requestCount)
         assertEquals(SmartTrackBuffer.State.BUFFERING_FAILED, SmartTrackBuffer.status.value.state)
         assertNull(SmartTrackBuffer.copyForPlayback(playbackUri))
@@ -721,8 +678,6 @@ class SmartTrackBufferRegressionTest {
         assertTrue(directory.listFiles()?.isEmpty() == true)
     }
 
-    // ── 11. Providers without Range support (HTTP response shapes) ─────────
-
     @Test
     fun `a provider that ignores Range is accepted as a whole verified body`() = runBlocking {
         val bytes = makePayload(90_000)
@@ -748,8 +703,6 @@ class SmartTrackBufferRegressionTest {
         assertEquals(SmartTrackBuffer.State.FULLY_BUFFERED, SmartTrackBuffer.status.value.state)
     }
 
-    // Helpers ───────────────────────────────────────────────────────────────
-
     private fun makePayload(size: Int) = ByteArray(size) { index ->
         when {
             index < 4 -> "fLaC"[index].code.toByte()
@@ -771,7 +724,7 @@ class SmartTrackBufferRegressionTest {
             .setBody(Buffer().write(bytes))
         val value = range.removePrefix("bytes=")
         val start = value.substringBefore('-').toLong()
-        // Open-ended range (e.g. "bytes=0-"): serve from start to end of resource.
+
         val endPart = value.substringAfter('-')
         val requestedEnd = if (endPart.isEmpty()) Long.MAX_VALUE else endPart.toLong()
         if (start >= bytes.size) return MockResponse().setResponseCode(416)
@@ -929,11 +882,6 @@ class SmartTrackBufferRegressionTest {
         }
     }
 
-    /**
-     * Writes a full valid part, publishes progress, then waits on [gate].
-     * With [nonCancellable] the wait survives job cancellation, proving a stale
-     * run that eventually returns still cannot commit or publish.
-     */
     private class GatedFetcher(
         private val bytes: ByteArray,
         private val nonCancellable: Boolean = false,

@@ -53,7 +53,6 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Personal library actions; none edits the playback queue or enters Undo history. */
 enum class QueueBulkAction { PLAYLIST, DOWNLOAD }
 
 internal val QueueTracks.rows: List<QueueTrack>
@@ -84,7 +83,6 @@ private fun selectedQueueEntryIdentities(
     }
 }
 
-/** Owned by the player, not lazy rows, so scrolling never disposes the selection. */
 internal class QueueSelectionState {
     var active by mutableStateOf(false)
         private set
@@ -147,7 +145,7 @@ internal fun QueueSelectionBar(
     ) {
         val selected = selection.selected(rows)
         val enabled = selected.isNotEmpty() && !selection.busy
-        // One action at a time; a selection closed or restarted meanwhile is left alone.
+
         fun run(block: suspend () -> Boolean) {
             if (!enabled || !selection.active) return
             val generation = selection.generation
@@ -170,7 +168,7 @@ internal fun QueueSelectionBar(
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            // Capped so the three actions stay grouped on tablets and unfolded foldables.
+
             Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BulkActionButton(EtherealIcons.Plus, stringResource(Res.string.queue_add_to_playlist), enabled) {
                     run { onAction(songs, QueueBulkAction.PLAYLIST) }
@@ -201,7 +199,7 @@ private fun RowScope.BulkActionButton(icon: ImageVector, label: String, enabled:
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-        // One line on every width and font scale: shrinks a little before it ever ellipsizes.
+
         BasicText(
             text = label,
             style = labelStyle.copy(color = Color.White, textAlign = TextAlign.Center),

@@ -7,9 +7,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The decisions Smart Track Buffering makes, without a player or a network.
- */
 class SmartBufferProtocolTest {
 
     @Test
@@ -43,8 +40,7 @@ class SmartBufferProtocolTest {
         assertNull(SmartBufferProtocol.parseContentRange("items 0-1/2"))
         assertNull(SmartBufferProtocol.parseContentRange("bytes 5-2/10"))
         assertNull(SmartBufferProtocol.parseContentRange("bytes 0-1/*"))
-        // The last byte is total - 1; a range ending at or past the total
-        // cannot be appended.
+
         assertEquals(
             SmartBufferProtocol.ContentRange(0, 9, 10),
             SmartBufferProtocol.parseContentRange("bytes 0-9/10"),
@@ -59,7 +55,7 @@ class SmartBufferProtocolTest {
         assertEquals(SmartTrackBuffer.State.BUFFERING, SmartBufferProtocol.stateOf(0, 100))
         assertEquals(SmartTrackBuffer.State.PARTIALLY_BUFFERED, SmartBufferProtocol.stateOf(40, 100))
         assertEquals(SmartTrackBuffer.State.FULLY_BUFFERED, SmartBufferProtocol.stateOf(100, 100))
-        // A provider that stated no total can never be called complete.
+
         assertEquals(SmartTrackBuffer.State.PARTIALLY_BUFFERED, SmartBufferProtocol.stateOf(40, 0))
     }
 
@@ -72,18 +68,17 @@ class SmartBufferProtocolTest {
 
     @Test
     fun `a window grows while throughput keeps up and collapses when it drops`() {
-        // First measurement sets the bar.
+
         assertEquals(1, SmartBufferProtocol.nextWindow(1, 100.0, 0.0, max = 4))
-        // Keeping up with the best grows it, one at a time, up to the ceiling.
+
         assertEquals(2, SmartBufferProtocol.nextWindow(1, 100.0, 100.0, max = 4))
         assertEquals(4, SmartBufferProtocol.nextWindow(3, 90.0, 100.0, max = 4))
         assertEquals(4, SmartBufferProtocol.nextWindow(4, 90.0, 100.0, max = 4))
-        // A rate that has fallen well behind is a fluctuating connection: back
-        // to one request so playback keeps the bandwidth.
+
         assertEquals(1, SmartBufferProtocol.nextWindow(4, 20.0, 100.0, max = 4))
-        // In between: hold.
+
         assertEquals(2, SmartBufferProtocol.nextWindow(2, 60.0, 100.0, max = 4))
-        // Never below one.
+
         assertEquals(1, SmartBufferProtocol.nextWindow(1, 1.0, 100.0, max = 4))
     }
 
@@ -92,7 +87,7 @@ class SmartBufferProtocolTest {
         assertFalse(SmartBufferProtocol.swapSafe(120_000, 15_000, crossfading = true))
         assertFalse(SmartBufferProtocol.swapSafe(10_000, 15_000, crossfading = false))
         assertTrue(SmartBufferProtocol.swapSafe(120_000, 15_000, crossfading = false))
-        // An unknown duration is not a reason to withhold a copy already on disk.
+
         assertTrue(SmartBufferProtocol.swapSafe(-1, 15_000, crossfading = false))
     }
 
@@ -132,8 +127,6 @@ class SmartBufferProtocolTest {
         assertEquals(2, SmartBufferProtocol.maxParallelRanges(hires, hires.chunkBytes, hardMax = 4))
         assertEquals(256L * 1024, SmartBufferProtocol.handoverCheckBytes(hires, 256L * 1024))
 
-        // Lossless metadata without an explicit bitrate uses an uncompressed
-        // stereo upper bound (not a file extension guess).
         val cd = SmartBufferProtocol.profileFor(
             format = StreamFormat(codec = "flac", sampleRateHz = 44_100, bitDepth = 16),
             durationSec = null,
@@ -171,12 +164,12 @@ class SmartBufferProtocolTest {
         assertEquals("dsf", SmartBufferProtocol.containerExtension("DSD ".toBytes()))
         assertEquals("dff", SmartBufferProtocol.containerExtension("FRM8".toBytes()))
         assertEquals("aac", SmartBufferProtocol.containerExtension("ID3\u0004".toBytes(), codecHint = "aac"))
-        // ADTS sync (layer bits zero) must not be labelled MP3.
+
         assertEquals(
             "aac",
             SmartBufferProtocol.containerExtension(byteArrayOf(0xFF.toByte(), 0xF1.toByte(), 0, 0)),
         )
-        // MPEG-2 ADTS (ID=1, layer=00).
+
         assertEquals(
             "aac",
             SmartBufferProtocol.containerExtension(byteArrayOf(0xFF.toByte(), 0xF9.toByte(), 0, 0)),
@@ -210,32 +203,27 @@ class SmartBufferProtocolTest {
 
     @Test
     fun `format from url uses extension hint only when a query string is present`() {
-        // Container extensions never name a codec: Tidal serves both AAC and
-        // FLAC inside .mp4 segments, so the manifest must decide.
+
         assertNull(
             SmartBufferProtocol.formatFromUrl(
                 "https://sp-ad-fa.audio.tidal.com/mediatracks/blob/0.mp4?token=abc123",
             ),
         )
 
-        // An unambiguous audio extension with a token query can supply a hint.
         val segment = SmartBufferProtocol.formatFromUrl(
             "https://sp-ad-fa.audio.tidal.com/mediatracks/blob/0.flac?token=abc123",
         )
         assertEquals("flac", segment?.codec)
 
-        // Vanity URL with extension but no query: extension alone is not enough.
         assertNull(
             SmartBufferProtocol.formatFromUrl("https://cdn.example/audio.flac"),
         )
 
-        // Query with mime= still takes precedence over extension.
         val mimeFirst = SmartBufferProtocol.formatFromUrl(
             "https://example.com/stream.xyz?mime=audio%2Fflac",
         )
         assertEquals("flac", mimeFirst?.codec)
 
-        // No query, no extension: null.
         assertNull(
             SmartBufferProtocol.formatFromUrl("https://cdn.example/stream"),
         )
@@ -244,6 +232,5 @@ class SmartBufferProtocolTest {
         )
     }
 
-    /** Latin-1 so every byte in the string is one byte on disk. */
     private fun String.toBytes() = toByteArray(Charsets.ISO_8859_1)
 }

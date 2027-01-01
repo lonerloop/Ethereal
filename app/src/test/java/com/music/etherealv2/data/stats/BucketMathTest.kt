@@ -5,10 +5,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The arithmetic multi-device sync rests on: months add up exactly, and an
- * earlier copy of a month taken away leaves exactly what was played since.
- */
 class BucketMathTest {
 
     private fun track(id: String, ms: Long, plays: Int, day: String = "2026-11-03") = TrackEntry(
@@ -89,10 +85,6 @@ class BucketMathTest {
         assertTrue(BucketMath.isEmpty(delta))
     }
 
-    /**
-     * Restoring as a device onto a phone that already holds an older copy of
-     * that same device (Android's own backup) must not double it.
-     */
     @Test
     fun foldingAnOlderCopyOfTheSameDevice_doesNotDoubleIt() {
         val older = bucket(track("a", 1_000, 1))

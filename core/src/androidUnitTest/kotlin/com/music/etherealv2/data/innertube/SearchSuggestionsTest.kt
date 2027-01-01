@@ -7,7 +7,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Shapes trimmed from a `music/get_search_suggestions` response for "radiohead". */
 class SearchSuggestionsTest {
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject

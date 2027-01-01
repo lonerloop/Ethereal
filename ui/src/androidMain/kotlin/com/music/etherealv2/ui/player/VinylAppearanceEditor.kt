@@ -1,8 +1,3 @@
-/*
- * Vinyl skin concept inspired by Mochy Music by @realidkroo
- * (https://github.com/realidkroo/Mochy-Music, GPL-3.0).
- * Licensed under the GNU General Public License v3.0 (see LICENSE and NOTICE).
- */
 package com.music.etherealv2.ui.player
 
 import androidx.compose.foundation.background
@@ -82,7 +77,7 @@ fun VinylAppearanceEditor(
     val usesAccent = value.finish != VinylFinish.PLAIN && value.finish != VinylFinish.TRANSLUCENT
 
     val showcaseCard: @Composable (Modifier) -> Unit = { cardModifier ->
-        // Live spinning showcase card on an ambient dark platter backdrop.
+
         Box(
             cardModifier
                 .clip(RoundedCornerShape(22.dp))
@@ -93,7 +88,7 @@ fun VinylAppearanceEditor(
             Box(
                 Modifier
                     .padding(10.dp)
-                    // Wide enough for the whole disc with its arm beside it.
+
                     .aspectRatio(1.15f),
             ) {
                 VinylArtwork(
@@ -245,7 +240,7 @@ fun VinylAppearanceEditor(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                // Visual grid of mini vinyl previews (adapts column count to available width).
+
                 val rows = remember(finishColumns) { VinylFinish.entries.chunked(finishColumns) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     rows.forEach { rowItems ->
@@ -316,7 +311,7 @@ fun VinylAppearanceEditor(
         val bounded = maxHeight != androidx.compose.ui.unit.Dp.Infinity
         val height = if (bounded) maxHeight else availableHeight ?: 520.dp
         val useWideLandscape = maxWidth >= 520.dp && maxWidth > height
-        // The preview stays put; only the options scroll.
+
         if (useWideLandscape) {
             val rightCols = ((maxWidth * 0.56f) / 98.dp).toInt().coerceIn(3, 5)
             Row(

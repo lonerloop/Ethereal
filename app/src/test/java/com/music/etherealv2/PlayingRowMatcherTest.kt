@@ -15,7 +15,6 @@ class PlayingRowMatcherTest {
         return rows.filter(matches).map { it.videoId }
     }
 
-    /** A song and its music video share a name; only the one tapped lights. */
     @Test
     fun `only the played row lights when namesakes share the list`() {
         val track = song("track")
@@ -24,7 +23,6 @@ class PlayingRowMatcherTest {
         assertEquals(listOf("track"), lit(listOf(track, video), track))
     }
 
-    /** An addon's stereo and Atmos rows are two ids under one name. */
     @Test
     fun `an addon's stereo row lights alone when it is the one playing`() {
         val stereo = song("src:a::tidal:1")

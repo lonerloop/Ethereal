@@ -1,10 +1,5 @@
 package com.music.etherealv2.data.innertube.potoken
 
-/**
- * The page a PoToken browser loads: the BgUtils-style BotGuard client whose
- * `runBotGuard`, `createPoTokenMinter` and `obtainPoToken` the minter drives.
- * One copy for the phone's WebView and the desktop's JavaFX WebView alike.
- */
 const val PO_TOKEN_HTML = """<!DOCTYPE html>
 <html lang="en"><head><title></title><script>
     /**

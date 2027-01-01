@@ -9,7 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** When a tapped detail list may hand playback the page snapshot instead (#1141). */
 class InPageOrderTest {
 
     private val page = List(5) { i ->

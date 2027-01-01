@@ -10,14 +10,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Values handed to module JavaScript are quoted, not concatenated.
- *
- * Module functions are invoked by assembling source text, so an unescaped quote
- * in a search query closes the literal and everything after it is evaluated as
- * code. These tests pin the quoting: a literal must survive a round trip
- * unchanged and must contain no character that can end it early.
- */
 class JsLiteralTest {
 
     private val hostile = listOf(
@@ -52,7 +44,7 @@ class JsLiteralTest {
         for (value in hostile) {
             val literal = JsLiteral.encode(value)
             assertTrue("must be quoted: $literal", literal.startsWith("\"") && literal.endsWith("\""))
-            // Only the two quotes the encoder added may be unescaped.
+
             val inner = literal.substring(1, literal.length - 1)
             var index = 0
             var unescapedQuotes = 0
@@ -80,8 +72,6 @@ class JsLiteralTest {
 
         val context = settingsContextArg(settings)
 
-        // Parseable as JSON is the property that matters: an object literal that
-        // parses cannot have been broken out of by a quote in a key or value.
         val parsed = Json.parseToJsonElement(context)
         val values = parsed.jsonObject.getValue("settings").jsonObject
         assertEquals(

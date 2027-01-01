@@ -4,10 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/**
- * What counts as an invite. Anything that is not the public URL shape must be refused outright
- * rather than half-parsed: a join is an action taken on someone else's behalf.
- */
 class JamInviteTest {
 
     @Test
@@ -22,8 +18,7 @@ class JamInviteTest {
 
     @Test
     fun `the scheme and host may be in any case`() {
-        // QR codes often carry URLs upper-cased; this used to fall through and
-        // the desktop field kept the first six letters, "HTTPSB".
+
         assertEquals("ABC123", JamInvite.parse("HTTPS://ETHEREAL-ZETA-TWO.VERCEL.APP/INVITE/ABC123"))
         assertEquals("ABC123", JamInvite.parse("Https://Ethereal-Zeta-Two.vercel.app/invite/abc123"))
     }

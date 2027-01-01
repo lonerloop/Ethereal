@@ -29,13 +29,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Reproduces Media3's reused-DataSource lifecycle for a DASH track: the same
- * DataSource instance opens the initialization segment, is closed, then opens
- * media segments. The persistent segment scope and manifest-driven prefetch
- * must keep running across these closes and then serve every segment locally
- * with the network disabled.
- */
 class SmartTrackBufferSegmentLifecycleTest {
 
     private lateinit var server: MockWebServer
@@ -93,7 +86,7 @@ class SmartTrackBufferSegmentLifecycleTest {
                     .setHeader("Content-Range", "bytes $start-${bytes.size - 1}/${bytes.size}")
                     .setHeader("Content-Length", count.toString())
                     .setBody(Buffer().write(bytes, start.toInt(), count))
-                // Keep the media prefetch in flight across DataSource.close().
+
                 if (flacMediaPaths.any { path == it }) {
                     response.setBodyDelay(300, TimeUnit.MILLISECONDS)
                 }
@@ -136,8 +129,6 @@ class SmartTrackBufferSegmentLifecycleTest {
         dataSource.close()
         assertArrayEquals(segments[flacInitPath], initBytes)
 
-        // Wait until prefetch for a media segment is in flight, then close the
-        // reused DataSource while the persistent scope still owns those jobs.
         assertTrue("media prefetch did not start", mediaRequests.await(8, TimeUnit.SECONDS))
         dataSource.close()
         awaitCompleteSegments(allUrls)
@@ -160,13 +151,12 @@ class SmartTrackBufferSegmentLifecycleTest {
             assertEquals("flac", identity.codec)
             assertEquals(renditionKey, identity.renditionKey)
         }
-        // Only the active representation is prefetched.
+
         assertNull(SmartTrackBuffer.segmentIdentityFor(segmentUrl(heaacInitPath)))
         heaacMediaPaths.forEach { path ->
             assertNull(SmartTrackBuffer.segmentIdentityFor(segmentUrl(path)))
         }
-        // Once the plan is known, a URL it does not list (another track's
-        // read-ahead through the same factory) is not filed under this track.
+
         assertTrue(SmartTrackBuffer.shouldCacheSegment(mediaId, renditionKey, mediaUrls.first()))
         assertFalse(
             SmartTrackBuffer.shouldCacheSegment(mediaId, renditionKey, "https://elsewhere.example/next/1.mp4"),
@@ -175,13 +165,10 @@ class SmartTrackBufferSegmentLifecycleTest {
             SmartTrackBuffer.shouldCacheSegment(mediaId, renditionKey, segmentUrl(heaacMediaPaths.first())),
         )
 
-        // Network is now completely unavailable: neither the segment fetcher
-        // nor the upstream DataSource can reach anything.
         runCatching { server.shutdown() }
         upstream.offline = true
         val upstreamOpensBeforeOffline = upstream.opens.get()
 
-        // The same reused DataSource reads every completed segment locally.
         allUrls.forEachIndexed { index, url ->
             val expected = if (index == 0) segments[flacInitPath] else segments[flacMediaPaths[index - 1]]
             val declared = openAt(dataSource, url)
@@ -190,7 +177,6 @@ class SmartTrackBufferSegmentLifecycleTest {
             assertArrayEquals("local bytes for $url", expected, bytes)
         }
 
-        // Seeking into a segment is served from local storage as well.
         val seekUrl = mediaUrls[1]
         val seekPosition = 1_234L
         val seekLength = 500L
@@ -212,7 +198,6 @@ class SmartTrackBufferSegmentLifecycleTest {
             slice,
         )
 
-        // Local opens and reads never touched upstream while offline.
         assertEquals(upstreamOpensBeforeOffline, upstream.opens.get())
     }
 
@@ -242,7 +227,7 @@ class SmartTrackBufferSegmentLifecycleTest {
             renditionKey = newRenditionKey,
             manifest = SmartTrackBuffer.Stream(manifestUrl),
         )
-        // Old rendition copies and identities are gone, never reused.
+
         flacAll.forEach { url ->
             assertNull(SmartTrackBuffer.acquirePlaybackBuffer(url))
             assertNull(SmartTrackBuffer.segmentIdentityFor(url))

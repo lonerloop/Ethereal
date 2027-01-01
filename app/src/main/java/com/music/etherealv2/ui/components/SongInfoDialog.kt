@@ -31,19 +31,6 @@ import com.music.etherealv2.data.model.Song
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 
-// Body height adapts to the 5 standard rows (measured), so it fits any phone/font like before.
-
-/**
- * Drawn as the same UIAlertController-style card as [AlertScaffold] — centred
- * title, hairline [AlertRule]s, full-width [AlertAction]s — rather than a
- * Material [AlertDialog], so it reads as one of the app's own alerts.
- *
- * Kept in a window [Dialog] because it opens from the song actions menu, which
- * can sit inside the player's own window; an in-tree overlay would be drawn
- * underneath it. A
- * separate window can't sample the app's haze, so the card takes the plain
- * surface the other alerts fall back to under "reduce dynamic blur".
- */
 @Composable
 internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     var retry by remember(song.videoId) { mutableIntStateOf(0) }
@@ -177,7 +164,6 @@ private fun SongInfoStandardRows(info: SongInfo?, song: Song) {
     }
 }
 
-/** Label on the left, value on the right; a small spinner stands in for the value while it loads. */
 @Composable
 private fun SongInfoRow(label: String, value: String?) {
     val onSurface = MaterialTheme.colorScheme.onSurface

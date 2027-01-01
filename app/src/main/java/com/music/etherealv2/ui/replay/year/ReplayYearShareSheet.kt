@@ -54,15 +54,6 @@ import com.music.etherealv2.ui.replay.sendIntent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Sharing a card of the year story: the card itself, as it stood when it had
- * finished playing, not one of the ordinary Replay's posters.
- *
- * The card is laid out at full story size and drawn into a layer that the
- * preview shows scaled down, and once its artwork has had a moment to arrive
- * that layer is read back as the picture. So what is sent is what was seen,
- * at the phone's own resolution, with nothing drawn twice by hand.
- */
 @Composable
 fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -72,8 +63,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     var saved by remember { mutableStateOf(false) }
 
     LaunchedEffect(year, slide) {
-        // The covers on the card come from the image cache, but a frame or
-        // two late; read back too soon and they are blank tiles.
+
         delay(SETTLE_MS)
         picture = runCatching {
             layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
@@ -119,8 +109,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                // The card at full size, shrunk to the preview; the layer it is
-                // recorded into sits inside the shrinking, so it keeps every pixel.
+
                 val scale = maxWidth / CARD_WIDTH.dp
                 YearCardStill(
                     year = year,
@@ -175,7 +164,6 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     }
 }
 
-/** The card's size as the picture is drawn, in dp: a phone's width, at the story's 9:16. */
 private const val CARD_WIDTH = 405f
 private const val CARD_HEIGHT = 720f
 

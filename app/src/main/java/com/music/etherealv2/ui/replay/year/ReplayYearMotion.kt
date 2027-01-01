@@ -30,26 +30,13 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * The time on the card being shown, in ms since it arrived.
- *
- * Every animation on a card is a function of this one number rather than an
- * animation of its own. That is what lets holding the card freeze the whole
- * scene at once, and the reason it reads as a read of [elapsed] inside layer
- * and draw lambdas: those run again on a new frame without composing anything,
- * so a card full of moving parts costs one invalidated layer per part.
- */
 class SlideClock(
     val elapsed: () -> Float,
     val reduceMotion: Boolean,
-    /** Where this card's haptics are written down; null on a card that is leaving. */
+
     val beats: HapticBeats? = null,
 ) {
-    /**
-     * Asks for [haptic] at [atMs] into the card. Called by each animation as it
-     * is set up, with the moment its own movement lands, so the hand feels
-     * exactly what the eye sees and nothing is timed twice.
-     */
+
     fun beat(atMs: Long, haptic: Haptic) {
         beats?.add(atMs, haptic)
     }
@@ -57,14 +44,6 @@ class SlideClock(
 
 val LocalSlideClock = compositionLocalOf { SlideClock({ Float.MAX_VALUE }, reduceMotion = true) }
 
-/**
- * One card's haptics: what to strike, and when, in ms into the card.
- *
- * Filled in while the card composes, by the animations themselves, and played
- * by the story as the card's clock passes each one. Two things landing at the
- * same moment are one beat, the stronger of the two; composing again writes
- * the same beats again, which changes nothing. Main thread only.
- */
 class HapticBeats {
     private val at = java.util.TreeMap<Long, Haptic>()
 
@@ -73,11 +52,6 @@ class HapticBeats {
         if (had == null || weight(haptic) > weight(had)) at[atMs] = haptic
     }
 
-    /**
-     * The strongest beat after [afterMs] up to and including [untilMs]: the one
-     * to play for a frame that covered that stretch. Several in one frame are
-     * closer together than the motor can tell apart anyway.
-     */
     fun strongestBetween(afterMs: Float, untilMs: Float): Haptic? {
         if (untilMs <= afterMs) return null
         val from = kotlin.math.floor(afterMs).toLong() + 1
@@ -93,9 +67,6 @@ class HapticBeats {
     }
 }
 
-// ── Curves ──────────────────────────────────────────────────────────────────
-
-/** How far through [start]..[start]+[duration] the time [t] is, 0..1. */
 fun window(t: Float, start: Long, duration: Long): Float =
     ((t - start) / duration.coerceAtLeast(1)).coerceIn(0f, 1f)
 
@@ -104,20 +75,12 @@ fun easeOutCubic(x: Float): Float = 1f - (1f - x).let { it * it * it }
 fun easeInOutCubic(x: Float): Float =
     if (x < 0.5f) 4f * x * x * x else 1f - (-2f * x + 2f).let { it * it * it } / 2f
 
-/** Past the end and back: the spring-like overshoot the entrances land with. */
 fun easeOutBack(x: Float, overshoot: Float = 1.70158f): Float {
     val c3 = overshoot + 1f
     val y = x - 1f
     return 1f + c3 * y * y * y + overshoot * y * y
 }
 
-// ── Entrances ───────────────────────────────────────────────────────────────
-
-/**
- * Arrives at [start]: rises from [fromY] (or slides from [fromX]), grows from
- * [fromScale], turns from [fromRotation], and lands with a small overshoot.
- * With motion reduced it only fades.
- */
 fun Modifier.enter(
     clock: SlideClock,
     start: Long,
@@ -128,8 +91,7 @@ fun Modifier.enter(
     fromRotation: Float = 0f,
     haptic: Haptic? = Haptic.Tick,
 ): Modifier {
-    // Felt as it lands: the overshoot curve first reaches its place a little
-    // under halfway through.
+
     if (haptic != null) clock.beat(start + duration * 45 / 100, haptic)
     return enterLayer(clock, start, duration, fromY, fromX, fromScale, fromRotation)
 }
@@ -155,12 +117,8 @@ private fun Modifier.enterLayer(
     rotationZ = fromRotation * (1f - e)
 }
 
-/**
- * The big reveal: drops in from far too big, lands hard, and shakes the frame
- * for a moment as it hits.
- */
 fun Modifier.slam(clock: SlideClock, start: Long, duration: Long = 480, from: Float = 2.6f): Modifier {
-    // The thud lands when it first hits full size, the moment the shake starts from.
+
     clock.beat(start + duration * 6 / 10, Haptic.Slam)
     return slamLayer(clock, start, duration, from)
 }
@@ -181,7 +139,6 @@ private fun Modifier.slamLayer(clock: SlideClock, start: Long, duration: Long, f
     }
 }
 
-/** The whole card jolts as a [slam] lands under it. */
 fun Modifier.shake(clock: SlideClock, at: Long): Modifier = graphicsLayer {
     if (clock.reduceMotion) return@graphicsLayer
     val after = clock.elapsed() - at
@@ -192,7 +149,6 @@ fun Modifier.shake(clock: SlideClock, at: Long): Modifier = graphicsLayer {
     }
 }
 
-/** A slow swell once [start] has passed, so nothing on a card is ever quite still. */
 fun Modifier.breathe(clock: SlideClock, start: Long, amount: Float = 0.025f, periodMs: Float = 2_600f): Modifier =
     graphicsLayer {
         if (clock.reduceMotion) return@graphicsLayer
@@ -204,14 +160,6 @@ fun Modifier.breathe(clock: SlideClock, start: Long, amount: Float = 0.025f, per
         scaleY = s
     }
 
-// ── Words ───────────────────────────────────────────────────────────────────
-
-/**
- * A sentence that arrives a word at a time, each word rising and turning into
- * place a beat after the one before it. The emphasised runs are set heavy and
- * the rest light, as on the ordinary Replay story, so the number is still the
- * loud part of an ordinary sentence.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KineticText(
@@ -229,8 +177,7 @@ fun KineticText(
             run.text.split(' ').filter { it.isNotEmpty() }.map { it to run.bold }
         }
     }
-    // Each word is its own text, carrying its side bearings into the gap, so the
-    // gap is set well under a typed space to read as one.
+
     val gap = style.fontSize.value.dp * 0.16f
     FlowRow(
         modifier = modifier,
@@ -253,11 +200,6 @@ fun KineticText(
     }
 }
 
-/**
- * A number running up to [target] between [start] and [start]+[duration],
- * fast at first and settling onto the figure. Only this text recomposes as it
- * runs, and only when the shown figure changes.
- */
 @Composable
 fun CountUp(
     target: Long,
@@ -269,8 +211,7 @@ fun CountUp(
     format: (Long) -> String,
 ) {
     val clock = LocalSlideClock.current
-    // Ticks that slow down as the figure does: one each time it passes another
-    // fourteenth of the way, on the same curve it counts on, then a tap as it lands.
+
     for (k in 1 until COUNT_TICKS) {
         val p = 1.0 - Math.cbrt(1.0 - k.toDouble() / COUNT_TICKS)
         clock.beat(start + (duration * p).toLong(), Haptic.Tick)
@@ -285,14 +226,6 @@ fun CountUp(
     Text(text = format(shown), style = style, color = color, modifier = modifier)
 }
 
-// ── Decoration ──────────────────────────────────────────────────────────────
-
-/**
- * A burst of confetti from the middle of its box at [at]: flecks and dots in
- * [colors] flung out, falling, turning and fading over a second and a half.
- * Drawn in one layer from arrays made once, so the burst allocates nothing per
- * frame. Nothing at all with motion reduced.
- */
 @Composable
 fun Burst(at: Long, colors: List<Color>, modifier: Modifier = Modifier, count: Int = 56, seed: Int = 7) {
     val clock = LocalSlideClock.current
@@ -301,11 +234,11 @@ fun Burst(at: Long, colors: List<Color>, modifier: Modifier = Modifier, count: I
         val random = Random(seed)
         FloatArray(count * 5) { i ->
             when (i % 5) {
-                0 -> random.nextFloat() * 2f * PI.toFloat() // direction
-                1 -> 0.45f + random.nextFloat() * 0.75f // speed, in box half-widths per second
-                2 -> random.nextFloat() * 360f // spin
-                3 -> 4f + random.nextFloat() * 7f // size, dp
-                else -> random.nextFloat() // colour pick and shape
+                0 -> random.nextFloat() * 2f * PI.toFloat()
+                1 -> 0.45f + random.nextFloat() * 0.75f
+                2 -> random.nextFloat() * 360f
+                3 -> 4f + random.nextFloat() * 7f
+                else -> random.nextFloat()
             }
         }
     }
@@ -338,11 +271,6 @@ fun Burst(at: Long, colors: List<Color>, modifier: Modifier = Modifier, count: I
     )
 }
 
-/**
- * Slow rings turning behind a card's subject: the colour of the card, drawn
- * thin, so the space around the artwork has some life without competing
- * with it.
- */
 @Composable
 fun OrbitRings(start: Long, color: Color, modifier: Modifier = Modifier) {
     val clock = LocalSlideClock.current

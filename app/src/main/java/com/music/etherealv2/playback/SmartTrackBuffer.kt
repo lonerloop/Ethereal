@@ -38,43 +38,6 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.coroutineContext
 
-/**
- * Smart Track Buffering's storage, lifecycle and seekable handover.
- *
- * The playing track is copied into a private, disposable file while it streams.
- * Playback reads that file through [BufferedPlayback], a random-access view at
- * absolute byte offsets: seeking is simply another open at the target offset,
- * whether the copy is still filling or already whole. When the target byte has
- * not been downloaded, the active copy job is asked for that exact range and
- * upstream is opened at the same offset meanwhile; once the range or the full
- * file is ready, reads move to the local file without rebuilding the player's
- * source.
- *
- * ## Why a file of its own
- *
- * [AudioCache]'s whole-track fetch cannot be pointed at the track that is
- * playing: Media3 locks a cache entry to one writer, and the player holds that
- * lock for as long as it is streaming the entry (see `AudioCache.fetchWhole`).
- * A second writer is either refused or silently uncached. A separate file is
- * also the only way to keep the copy of a *long* track whole: the player's own
- * read-ahead stops at `FAR_BUFFER_BYTES`, so a hi-res or unusually long track
- * never fills its cache entry by streaming alone.
- *
- * ## What makes a copy safe to read
- *
- * A byte is served only up to the contiguous prefix the fetcher has committed
- * (or a verified seek range fetched separately), and a copy is whole only when
- * its exact length, audio header and authoritative stream all check out. The
- * authoritative stream comes from the resolver seam, with [StreamChoice] as the
- * fallback for direct callers. Files are never deleted under a reader: a
- * [BufferedPlayback] pins its record (including the file across the part→final
- * rename), and deletion is deferred until the last pin closes. Unique per-run
- * filenames plus run-generation guards keep a cancelled job from writing to a
- * newer run's file or publishing a stale track.
- *
- * If the process dies, nothing here survives: [init] wipes the directory on the
- * next start, and an open that finds no copy simply streams as usual.
- */
 object SmartTrackBuffer {
 
     enum class State { IDLE, BUFFERING, PARTIALLY_BUFFERED, FULLY_BUFFERED, BUFFERING_FAILED }
@@ -89,7 +52,6 @@ object SmartTrackBuffer {
             get() = if (totalBytes > 0) (writtenBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
     }
 
-    /** The stream to copy, as playback resolved it. */
     data class Stream(
         val url: String,
         val headers: Map<String, String> = emptyMap(),
@@ -97,7 +59,6 @@ object SmartTrackBuffer {
         val durationSec: Int? = null,
     )
 
-    /** A whole copy on disk, and the playback URI it belongs to. */
     data class BufferedCopy(
         val mediaId: String,
         val playbackUri: String,
@@ -108,19 +69,12 @@ object SmartTrackBuffer {
         internal var pin: TrackRecord? = null
     }
 
-    /** What role a DASH/HLS segment plays in its manifest. */
     internal enum class SegmentKind(val label: String) {
         INITIALIZATION("init"),
         MEDIA("media"),
         UNKNOWN("unknown"),
     }
 
-    /**
-     * The exact identity a cached segment belongs to: the track, its active
-     * rendition/manifest, the full signed segment URL, and its role/timing from
-     * the manifest when one has been parsed. Segment authority checks this
-     * directly instead of consulting the track-level resolved-stream LRU.
-     */
     internal data class SegmentIdentity(
         val mediaId: String,
         val renditionKey: String,
@@ -132,7 +86,6 @@ object SmartTrackBuffer {
         val codec: String? = null,
     )
 
-    /** Manifest-derived metadata for one segment URL. */
     internal data class SegmentDescriptor(
         val url: String,
         val kind: SegmentKind,
@@ -188,13 +141,11 @@ object SmartTrackBuffer {
         @Volatile var complete: Boolean,
         @Volatile var failed: Boolean = false,
     ) {
-        /** All paths belonging to this run (part, then final). Guarded by [lock]. */
+
         val files = LinkedHashSet<File>()
 
-        /** Reader pins: a record with pins > 0 is never deleted or truncated. */
         var pins = 0
 
-        /** Removed from the live maps; files are deleted once pins reaches zero. */
         var retired = false
 
         var scope: CoroutineScope? = null
@@ -202,14 +153,11 @@ object SmartTrackBuffer {
         @Volatile
         var profile: SmartBufferProtocol.BufferProfile = SmartBufferProtocol.BufferProfile()
 
-        /** Verified seek-ahead ranges, bounded in count and bytes. */
         val segments = LinkedHashMap<Long, ByteArray>()
         var segmentBytes = 0L
 
-        /** Starts of priority range fetches currently in flight -> requested end. */
         val inFlight = HashMap<Long, Long>()
 
-        /** Set only for DASH/HLS segment records; null for whole-track copies. */
         @Volatile
         var segment: SegmentIdentity? = null
 
@@ -236,46 +184,31 @@ object SmartTrackBuffer {
     private const val MIN_PRIORITY_FETCH_BYTES = 256L * 1024
     private const val MAX_PRIORITY_FETCH_BYTES = 2L * 1024 * 1024
 
-    /** At most this many segment downloads may run at once, per buffer instance. */
     internal const val MAX_CONCURRENT_SEGMENTS = 4
-    /** A segment is given up after this many failed attempts. */
+
     private const val SEGMENT_MAX_ATTEMPTS = 3
-    /** No segment may exceed this size — guards against a runaway manifest. */
+
     internal const val MAX_SEGMENT_BYTES = 64L * 1024 * 1024
 
     private val _status = MutableStateFlow(Status(null, State.IDLE, 0, 0))
     val status: StateFlow<Status> = _status.asStateFlow()
 
-    /** Guards records, pins and run publication. */
     private val lock = Any()
 
-    /**
-     * Owns every background segment download and DASH prefetch job. Closing a
-     * [HandoverDataSource] must never cancel this scope: Media3 closes its
-     * DataSource after every initialization/media chunk even when it reuses the
-     * same instance for the rest of the track. Jobs are cancelled by [forget],
-     * a rendition/target change, or [release] instead.
-     */
     private var segmentScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val segmentSemaphore = Semaphore(MAX_CONCURRENT_SEGMENTS)
     private val segmentCounter = AtomicLong()
 
-    /** Live copies (partial or complete), keyed by exact playback URI. */
     private val recordsByUri = HashMap<String, TrackRecord>()
 
-    /** Which URI each track's record is filed under, so a track can be forgotten by id. */
     private val uriByMediaId = HashMap<String, String>()
 
-    /** In-flight segment downloads, keyed by exact signed segment URL. */
     private val segmentJobsByUrl = HashMap<String, SegmentJob>()
 
-    /** Last decoded representation target per track, from the service or resolver seam. */
     private val activeSegmentRenditions = HashMap<String, ActiveSegmentTarget>()
 
-    /** DASH manifest state and prefetch jobs per active track. */
     private val manifestsByMediaId = HashMap<String, ManifestState>()
 
-    /** Authoritative resolved stream per exact playback URI, from the resolver seam. */
     private val resolvedStreams = LinkedHashMap<String, Stream>(16, 0.75f, true)
 
     private val runCounter = AtomicLong()
@@ -286,26 +219,12 @@ object SmartTrackBuffer {
     @Volatile
     private var activeRunMediaId: String? = null
 
-    /**
-     * Set while playback itself is starving.
-     *
-     * The fetcher reads it between ranges and starts nothing new (or at most
-     * one bounded range after its hold limit) while it is set: the copy is the
-     * optional work, the song is not.
-     */
     @Volatile
     private var holding = false
 
     @Volatile
     private var root: File? = null
 
-    /**
-     * Media ids whose resolved stream is a DASH or HLS manifest. Their audio
-     * lives in individual segment files opened through separate
-     * [DataSource.open] calls, not in the manifest URL itself. Segments for
-     * these tracks are cached on first read and served locally thereafter,
-     * including after network loss.
-     */
     @Volatile
     private var manifestTracked = mutableSetOf<String>()
 
@@ -313,21 +232,8 @@ object SmartTrackBuffer {
         holding = value
     }
 
-    /**
-     * Whether [mediaId]'s resolved stream is a manifest whose segments are
-     * eligible for segment-level caching.
-     */
     internal fun isManifestTracked(mediaId: String): Boolean = mediaId in manifestTracked
 
-    /**
-     * Whether an opened HTTP(S) URL should be treated as a manifest segment.
-     *
-     * [mediaId] is the track being buffered, not necessarily the track whose
-     * source is opening (a crossfade's incoming player or a read-ahead opens
-     * through the same factory). Once this track's DASH manifest is parsed,
-     * only a URL it actually lists is one of its segments; anything else
-     * streams as usual instead of being downloaded under the wrong track.
-     */
     internal fun shouldCacheSegment(mediaId: String, renditionKey: String?, url: String? = null): Boolean {
         if (mediaId.isEmpty()) return false
         synchronized(lock) {
@@ -349,16 +255,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /**
-     * Marks [mediaId] as manifest-based so its segments are cached on first
-     * read rather than the manifest being downloaded as an audio file.
-     *
-     * [renditionKey] identifies the active rendition (the item's playback URI)
-     * and [manifest] supplies the signed manifest URL/headers used to parse
-     * the DASH representation actually opened. A different rendition or
-     * manifest invalidates the previous target's cached segments and jobs so
-     * an old quality can never be reused.
-     */
     internal fun markManifestTracked(
         mediaId: String,
         renditionKey: String? = null,
@@ -395,7 +291,7 @@ object SmartTrackBuffer {
             if (manifest != null) {
                 val current = manifestsByMediaId[mediaId]
                 if (current != null && current.renditionKey == key && current.manifestUrl == manifest.url) {
-                    // Already loading or loaded for this exact target.
+
                 } else {
                     if (current != null) clearManifestStateLocked(mediaId, current, "manifest target changed")
                     val dash = isDashManifest(manifest.url)
@@ -423,10 +319,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /**
-     * Removes [mediaId] from manifest tracking, for example when the track is
-     * no longer playing.
-     */
     internal fun unmarkManifestTracked(mediaId: String) {
         manifestTracked -= mediaId
     }
@@ -449,7 +341,6 @@ object SmartTrackBuffer {
         )
     }
 
-    /** Wipes anything a previous process left and claims a fresh directory. */
     fun init(context: Context) = prepare(File(context.cacheDir, DIR_NAME))
 
     internal fun prepare(directory: File) {
@@ -484,22 +375,14 @@ object SmartTrackBuffer {
 
     fun isEnabled(): Boolean = AppSettings.smartTrackBuffering.value
 
-    /**
-     * Whether the current track's buffer should have the connection to itself.
-     */
     fun holdsBandwidthForCurrentTrack(): Boolean {
         if (!isEnabled()) return false
         val state = _status.value.state
         if (state != State.BUFFERING && state != State.PARTIALLY_BUFFERED) return false
-        // A partial copy whose job has stopped (a dead connection, a refusal)
-        // still serves playback, but it is no longer spending bandwidth and
-        // must stop making read-ahead of the next track wait.
+
         return synchronized(lock) { recordsByUri.values.any { it.scope != null } }
     }
 
-    /**
-     * Records the URL the resolver really handed to the player for [playbackUri].
-     */
     fun recordResolvedStream(
         playbackUri: String,
         url: String,
@@ -522,22 +405,9 @@ object SmartTrackBuffer {
         }
     }
 
-    /** The stream the resolver served for [playbackUri], if it has been seen. */
     fun resolvedStreamOf(playbackUri: String): Stream? =
         synchronized(lock) { resolvedStreams[playbackUri] }
 
-    /**
-     * The stream the player has really opened for [playbackUri], waiting up to
-     * [timeoutMs] for the resolver seam to record it.
-     *
-     * The copy job can start before the player has opened its source (it is
-     * started when a track becomes current, and the source ladder may still
-     * be resolving a substitution). Resolving a second time from there races
-     * that ladder: it can land on a different rendition, or spend a timeout
-     * failing while the real stream plays, and the copy then belongs to
-     * neither. Waiting for the seam is what keeps the copy on the stream
-     * actually being heard.
-     */
     internal suspend fun awaitResolvedStream(
         playbackUri: String,
         timeoutMs: Long = RESOLVED_WAIT_MS,
@@ -550,17 +420,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /**
-     * Whether a running copy belongs to something playback is no longer on:
-     * another track, or another rendition of the same track after a quality
-     * substitution, upgrade or revert.
-     *
-     * A rendition change keeps the media id and changes the playback URI (the
-     * upgrade marker, the source row's own query), and the copy of the old
-     * rendition is not the bytes being played. Comparing ids alone missed it,
-     * so the old copy stayed registered, its job kept running and the new
-     * rendition never got a copy at all.
-     */
     internal fun bufferTargetChanged(
         bufferedMediaId: String?,
         bufferedUri: String?,
@@ -575,9 +434,6 @@ object SmartTrackBuffer {
     private fun authoritativeStreamUrlLocked(playbackUri: String, mediaId: String): String? =
         resolvedStreams[playbackUri]?.url ?: StreamChoice.of(mediaId)?.url
 
-    /**
-     * A whole, authoritative copy of the track [uri] is playing, if ready.
-     */
     fun copyForPlayback(uri: String): BufferedCopy? = synchronized(lock) {
         val record = recordsByUri[uri] ?: return@synchronized null
         if (!recordUsableLocked(record) || !isCompleteLocked(record)) return@synchronized null
@@ -592,10 +448,6 @@ object SmartTrackBuffer {
         totalBytes = totalBytes,
     )
 
-    /**
-     * Pins the whole copy for [uri] for one legacy/local handover reader.
-     * Partial buffers are exposed through [acquirePlaybackBuffer].
-     */
     internal fun acquireCopyForPlayback(uri: String): BufferedCopy? = synchronized(lock) {
         val record = recordsByUri[uri] ?: return@synchronized null
         if (!recordUsableLocked(record) || !isCompleteLocked(record)) return@synchronized null
@@ -603,20 +455,12 @@ object SmartTrackBuffer {
         record.toCopyLocked().also { it.pin = record }
     }
 
-    /** Releases one pin taken by [acquireCopyForPlayback]. */
     internal fun releaseCopy(copy: BufferedCopy) {
         val record = copy.pin ?: return
         copy.pin = null
         synchronized(lock) { unpinLocked(record) }
     }
 
-    /**
-     * Pins the active buffer for [uri] and opens a random-access view over it.
-     *
-     * Works while the copy is still partial as well as once it is complete:
-     * bytes already on disk are seekable immediately. A copy belonging to a
-     * different resolved stream than playback is now using is refused.
-     */
     internal fun acquirePlaybackBuffer(uri: String): BufferedPlayback? = synchronized(lock) {
         val record = recordsByUri[uri] ?: return@synchronized null
         if (!recordUsableLocked(record)) return@synchronized null
@@ -633,10 +477,7 @@ object SmartTrackBuffer {
         if (record.retired || record.failed) return false
         val segment = record.segment
         if (segment != null) {
-            // Segment authority is explicit and independent of the track-level
-            // resolved-stream LRU: the record must be the exact segment URL
-            // this track/rendition asked for, and the rendition target must
-            // still be the active one.
+
             if (record.mediaId != segment.mediaId) return false
             if (record.playbackUri != segment.url || record.streamUrl != segment.url) return false
             val active = activeSegmentRenditions[segment.mediaId] ?: return false
@@ -679,17 +520,10 @@ object SmartTrackBuffer {
 
     private fun currentAvailablePrefixLocked(record: TrackRecord): Long {
         if (record.complete) return record.totalBytes.coerceAtLeast(0)
-        // availablePrefix is published only after the bytes are written and
-        // flushed, so the streaming read path does not need a stat per read.
-        // An open/probe still verifies the file against it, and a local read
-        // that unexpectedly reaches EOF clamps it.
+
         return record.availablePrefix.coerceAtLeast(0)
     }
 
-    /**
-     * How many upstream bytes may be played before checking whether this
-     * track's local buffer can take over.
-     */
     internal fun handoverCheckBytesFor(playbackUri: String): Long = synchronized(lock) {
         val record = recordsByUri[playbackUri]
             ?: return@synchronized HandoverEngine.HANDOVER_CHECK_EVERY_BYTES
@@ -699,41 +533,24 @@ object SmartTrackBuffer {
         )
     }
 
-    /** How many bytes a seek-ahead range should request for this track. */
     internal fun seekAheadBytesFor(playbackUri: String, requested: Long): Long = synchronized(lock) {
         val record = recordsByUri[playbackUri] ?: return@synchronized requested
         SmartBufferProtocol.seekAheadBytesFor(record.profile, requested)
     }
 
-    /** Whether a whole, still-authoritative copy of [mediaId] is on disk. */
     fun hasCopy(mediaId: String): Boolean = synchronized(lock) {
         val uri = uriByMediaId[mediaId] ?: return@synchronized false
         val record = recordsByUri[uri] ?: return@synchronized false
         recordUsableLocked(record) && isCompleteLocked(record)
     }
 
-    /**
-     * Copies [stream] into the buffer directory, publishing progress and the
-     * partial file as soon as bytes are verified on disk.
-     *
-     * A failure is a state, not an exception: playback is already streaming and
-     * is not interrupted by a buffer that could not be built. An interruption
-     * on a provider that supports ranges keeps the bytes already on disk, and
-     * the next attempt resumes from them.
-     */
     internal suspend fun download(
         mediaId: String,
         playbackUri: String,
         stream: Stream,
         fetcher: SmartBufferFetcher = SmartBufferFetcher(Http.client),
         retryDelayMs: Long = RETRY_DELAY_MS,
-        /**
-         * How long a copy that keeps failing is retried in place. The job is
-         * per-track and cancelled when the queue moves on, so this is a share
-         * of one track's lifetime: long enough for a dropped connection to
-         * come back, short enough that a dead URL stops asking. Whatever was
-         * downloaded before the failures stays usable for playback either way.
-         */
+
         retryWindowMs: Long = RETRY_WINDOW_MS,
     ): File? {
         coroutineContext.ensureActive()
@@ -896,10 +713,7 @@ object SmartTrackBuffer {
                             ) {
                                 throw CancellationException("smart buffer run superseded")
                             }
-                            // The part was renamed to the candidate. Point
-                            // readers at the committed path now so the brief
-                            // interval before the final lock cannot look like
-                            // a truncated/missing partial file.
+
                             newRecord.file = candidate
                             candidate
                         }
@@ -943,14 +757,7 @@ object SmartTrackBuffer {
                         "buffer attempt $attempt for $mediaId failed: ${e.message}",
                         about = mediaId,
                     )
-                    // A refusal is the server saying this URL will not serve
-                    // these bytes; retrying the same URL cannot change that.
-                    // A network failure is different: the bytes on disk are
-                    // still good and the next attempt resumes from them, so a
-                    // copy with a prefix keeps trying in place until its
-                    // window runs out instead of throwing that prefix away.
-                    // A copy with nothing in it has nothing to protect and
-                    // keeps the old, short attempt budget.
+
                     val permanent = refusedCode != null
                     val hasPrefix = part.length() > 0
                     val expired = if (hasPrefix) {
@@ -976,8 +783,7 @@ object SmartTrackBuffer {
             }
         } catch (e: CancellationException) {
             readyCandidate?.let { candidate ->
-                // If a record exists its retirement below owns the candidate
-                // path (including deferring deletion behind a reader pin).
+
                 if (record == null) runCatching { candidate.delete() }
             }
             val rec = record
@@ -1006,28 +812,10 @@ object SmartTrackBuffer {
             }
             throw e
         } finally {
-            // On success the record stays published; on early returns (failed)
-            // failed() owns cleanup. A prepared-but-uncommitted final file is
-            // already in the record's file set and is removed when retired.
+
         }
     }
 
-    /**
-     * Downloads a single media segment (DASH/HLS) to disk for later local
-     * playback.
-     *
-     * Unlike [download], this does not manage [activeRun], does not touch
-     * [uriByMediaId], and does not verify the audio header — segments are raw
-     * media fragments, not standalone files. Each segment URI gets its own
-     * [TrackRecord], keyed by the exact segment URI and tagged with its
-     * [SegmentIdentity], so [acquirePlaybackBuffer] can serve it locally on
-     * subsequent reads, including after network loss.
-     *
-     * Downloads run on the persistent segment scope, are deduplicated per URL
-     * (and never overwrite a complete record), are bounded by a semaphore, and
-     * are limited to [MAX_SEGMENT_BYTES]. A segment that fails
-     * [SEGMENT_MAX_ATTEMPTS] times is given up and its part file removed.
-     */
     internal suspend fun downloadSegment(
         playbackUri: String,
         mediaId: String,
@@ -1053,12 +841,6 @@ object SmartTrackBuffer {
         return deferred.await()
     }
 
-    /**
-     * Called from [HandoverDataSource.open] for every HTTP(S) media segment.
-     * It records the active rendition, starts/continues the persistent
-     * download without blocking playback, and never cancels anything when the
-     * DataSource closes.
-     */
     internal fun onSegmentOpened(
         mediaId: String,
         renditionKey: String?,
@@ -1077,7 +859,6 @@ object SmartTrackBuffer {
         fromPrefetch = false,
     )?.identity
 
-    /** Diagnostic accessor used by tests and logs. */
     internal fun segmentIdentityFor(url: String): SegmentIdentity? = synchronized(lock) {
         recordsByUri[url]?.segment
     }
@@ -1290,8 +1071,7 @@ object SmartTrackBuffer {
             segmentJobsByUrl[segmentUrl] = SegmentJob(identity, deferred)
             deferred.start()
             if (!fromPrefetch && manifestState?.activePlan != null) {
-                // Start look-ahead only once this segment is registered, so the
-                // prefetch plan reuses this job instead of racing a duplicate.
+
                 ensurePrefetchLocked(manifestState)
             }
             logLine = "segment download queued for $mediaId rendition=${describeRendition(key)} " +
@@ -1839,7 +1619,6 @@ object SmartTrackBuffer {
         record.files.clear()
     }
 
-    /** Drops [mediaId]'s copies (track and cached segments) and cancels its jobs. */
     fun forget(mediaId: String?) {
         if (mediaId == null) return
         synchronized(lock) {
@@ -1895,9 +1674,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /**
-     * Says nothing is being buffered, without touching any file.
-     */
     fun idle() {
         synchronized(lock) {
             activeRun = runCounter.incrementAndGet()
@@ -1906,7 +1682,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /** Cancels nothing itself; callers own the job. Retires every copy safely. */
     fun release() {
         synchronized(lock) {
             activeRun = runCounter.incrementAndGet()
@@ -1988,14 +1763,6 @@ object SmartTrackBuffer {
         }
     }
 
-    /**
-     * Stops filling a copy but keeps what is already on disk usable.
-     *
-     * A connection that dies mid-track is not a reason to take the downloaded
-     * prefix away from the player: offline playback and seeks inside it read
-     * from it, and the record is retired when the queue moves on like any
-     * other. Only a copy with nothing in it is discarded outright.
-     */
     private fun stopKeepingBuffer(
         mediaId: String,
         run: Long,
@@ -2029,14 +1796,13 @@ object SmartTrackBuffer {
         val total = record.totalBytes
         if (total > 0 && position >= total) return
         val prefix = currentAvailablePrefixLocked(record)
-        // Sequential frontier is already being fetched by the main job.
+
         if (position <= prefix) return
         if (findSegmentLocked(record, position) != null) return
         val minFetchBytes = if (record.profile.seekAheadBytes > 0) {
             MIN_ADAPTIVE_PRIORITY_FETCH_BYTES
         } else {
-            // Unknown bitrate keeps the original 256 KiB floor so plain and
-            // unprofiled streams do not lose seek-ahead coverage.
+
             MIN_PRIORITY_FETCH_BYTES
         }
         val desired = if (length > 0) {
@@ -2126,9 +1892,7 @@ object SmartTrackBuffer {
         val entry = record.segments.entries
             .firstOrNull { position >= it.key && position < it.key + it.value.size }
             ?: return null
-        // Least-recently-used eviction: a range a reader is on is moved to the
-        // end so a burst of seek-ahead fetches cannot throw away the bytes
-        // being played (offline, they could not be fetched again).
+
         record.segments.remove(entry.key)
         record.segments[entry.key] = entry.value
         return Segment(entry.key, entry.value)
@@ -2234,32 +1998,18 @@ object SmartTrackBuffer {
 
     private class NotAudioException(message: String) : IOException(message)
 
-    /**
-     * Hands an open stream's reads over to the buffered copy once it can serve
-     * the current absolute offset, without rebuilding the player's source.
-     *
-     * [mediaIdProvider] supplies the active track's media id and
-     * [renditionKeyProvider] the active playback URI/rendition so segment
-     * downloads and manifest prefetch are filed under the exact track and
-     * rendition the player is using.
-     */
     @OptIn(UnstableApi::class)
     class DataSourceFactory(
         private val upstream: DataSource.Factory,
         private val mediaIdProvider: () -> String? = { null },
         private val renditionKeyProvider: () -> String? = { null },
-        /**
-         * Whether Smart Track Buffering is on. While it is off, an open with
-         * no copy on file goes straight to [upstream], so streaming is exactly
-         * what it was before this feature existed.
-         */
+
         private val enabled: () -> Boolean = { true },
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource =
             HandoverDataSource(upstream, mediaIdProvider, renditionKeyProvider, enabled)
     }
 
-    /** Whether any copy (whole track or segment) is filed under [playbackUri]. */
     private fun hasRecordFor(playbackUri: String): Boolean =
         playbackUri.isNotEmpty() && synchronized(lock) { recordsByUri.containsKey(playbackUri) }
 
@@ -2296,7 +2046,6 @@ object SmartTrackBuffer {
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<TransferListener>()
         private var openedSpec: DataSpec? = null
 
-        /** The plain upstream source used while buffering is off and nothing is on file. */
         private var direct: DataSource? = null
         private val engine = HandoverEngine<DataSpec>(
             createUpstream = { payload ->
@@ -2355,9 +2104,6 @@ object SmartTrackBuffer {
             val playbackUri = if (scheme == "file" || scheme == "content") "" else dataSpec.uri.toString()
             openedSpec = dataSpec
 
-            // Off, and nothing on file for this URI (a copy handed over before
-            // the switch was turned off still has to be read to its end): the
-            // engine has nothing to add, so it is not on the streaming path.
             if (!enabled() && !hasRecordFor(playbackUri)) {
                 val source = upstreamFactory.createDataSource()
                 listeners.forEach { runCatching { source.addTransferListener(it) } }
@@ -2368,11 +2114,6 @@ object SmartTrackBuffer {
             val mediaId = mediaIdProvider() ?: ""
             val renditionKey = renditionKeyProvider() ?: mediaId
 
-            // For HTTPS manifest media segment URLs (DASH/HLS), register the
-            // segment on the buffer's persistent scope so it is downloaded and
-            // cached independently of this DataSource's lifetime. Media3 closes
-            // its DataSource after every initialization/media chunk and reuses
-            // it for the next chunk, so close() below must never cancel this.
             if ((scheme == "https" || scheme == "http") &&
                 isMediaSegmentUrl(playbackUri) &&
                 shouldCacheSegment(mediaId, renditionKey, playbackUri)
@@ -2395,14 +2136,13 @@ object SmartTrackBuffer {
             )
         }
 
-        /** Whether [url] looks like a media segment rather than a manifest or document. */
         private fun isMediaSegmentUrl(url: String): Boolean {
             val path = url.substringBefore('?').substringBefore('#').lowercase(Locale.ROOT)
-            // Manifests and documents are never segments.
+
             if (path.contains("manifest") || path.endsWith(".mpd") || path.endsWith(".m3u8")) {
                 return false
             }
-            // Recognised media container extensions indicate a segment.
+
             return path.substringAfterLast('.').let { ext ->
                 ext.isNotEmpty() && ext in setOf("mp4", "m4a", "m4s", "m4v", "mp3", "flac", "webm", "ts", "ogg", "opus", "wav")
             }
@@ -2415,9 +2155,7 @@ object SmartTrackBuffer {
         }
 
         override fun close() {
-            // Deliberately does not cancel any segment download or prefetch job:
-            // Media3 closes this DataSource between chunks. Only engine.close()
-            // ends the currently open upstream/local handle.
+
             try {
                 closeDirect()
             } finally {

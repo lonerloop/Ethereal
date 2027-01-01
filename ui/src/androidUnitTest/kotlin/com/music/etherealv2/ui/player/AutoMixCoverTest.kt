@@ -145,11 +145,11 @@ class AutoMixCoverTest {
         fun reveal(candidate: AutoMixCoverFrames? = frames, size: IntSize = bounds) =
             tracks.outgoingStillBannerReveal(candidate, size, 0.42f) { 1f }
 
-        assertNull(reveal()) // Not mixed yet.
+        assertNull(reveal())
         tracks.started = true
         assertNull(reveal(size = IntSize.Zero))
         assertNull(reveal(AutoMixCoverFrames(frames.base, frames.incoming, visual.generation + 1)))
-        assertNull(reveal(AutoMixCoverFrames(frames.base))) // Already promoted or no destination.
+        assertNull(reveal(AutoMixCoverFrames(frames.base)))
         val selected = assertNotNull(reveal())
         assertEquals(visual.generation, selected.generation)
         assertEquals(bounds, selected.outgoingStill?.bounds)
@@ -157,13 +157,13 @@ class AutoMixCoverTest {
         tracks.incomingClip = CanvasArtwork("incoming.mp4")
         tracks.incomingReady = true
         tracks.sealIncoming()
-        assertNull(reveal()) // A live destination owns a different path.
+        assertNull(reveal())
     }
 
     @Test
     fun artworkPreferencesAreIndependentUnderTheAutoMixParent() {
         val defaults = AutoMixArtworkPreferences()
-        // Both artwork transitions are opt-in.
+
         assertFalse(defaults.gate(automix = true).allows(1L))
         assertFalse(defaults.gate(automix = true, mini = true).allows(1L))
         for (autoMix in listOf(false, true)) for (art in listOf(false, true)) for (mini in listOf(false, true)) {

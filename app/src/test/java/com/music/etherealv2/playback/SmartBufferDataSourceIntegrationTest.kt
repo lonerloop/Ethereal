@@ -23,14 +23,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * Drives the production [SmartTrackBuffer.DataSourceFactory] the way Media3
- * does: open at absolute byte positions, sequential reads, close and re-open
- * on a seek. The only test doubles are the upstream [DataSource] (a byte
- * array that can go offline) and a test-only [TestUri]; the handover engine,
- * the buffered playback view, the part-file writes and the range fetcher are
- * the real ones.
- */
 class SmartBufferDataSourceIntegrationTest {
 
     private lateinit var directory: File
@@ -92,11 +84,6 @@ class SmartBufferDataSourceIntegrationTest {
         return out.toByteArray()
     }
 
-    /**
-     * The copy job's fetcher over the same [FakeLink]: it writes [payload] in
-     * small steps, can be paused after a prefix, and fails like the network
-     * when the link is offline.
-     */
     private inner class LinkFetcher(
         private val step: Int = 16 * 1024,
         private val pauseAfter: Int = Int.MAX_VALUE,
@@ -250,8 +237,7 @@ class SmartBufferDataSourceIntegrationTest {
                     1 -> 1L
                     else -> 20_000L
                 }
-                // A range fetch for the seek target is gated, so most reads
-                // come from upstream while the copy stays at its prefix.
+
                 open(ds, uri, position, length)
                 val want = if (length < 0) {
                     minOf(16_384, payload.size - position.toInt())
@@ -291,7 +277,7 @@ class SmartBufferDataSourceIntegrationTest {
             open(b, uri, 150_000L)
             assertArrayEquals(payload.copyOfRange(0, 100_000), readExactly(a, 100_000))
             assertArrayEquals(payload.copyOfRange(150_000, 200_000), readExactly(b, 50_000))
-            // b seeks backward; a must keep its own cursor.
+
             open(b, uri, 10_000L)
             assertArrayEquals(payload.copyOfRange(10_000, 15_000), readExactly(b, 5_000))
             assertArrayEquals(payload.copyOfRange(100_000, 150_000), readExactly(a, 50_000))
@@ -321,8 +307,6 @@ class SmartBufferDataSourceIntegrationTest {
             val first = readExactly(ds, 150_000)
             assertArrayEquals(payload.copyOfRange(0, 150_000), first)
 
-            // The copy finishes and the part is renamed while this reader is
-            // pinned to the old path.
             fetcher.resume.complete(Unit)
             withTimeout(10_000) { job.join() }
             assertTrue(SmartTrackBuffer.hasCopy("rename"))
@@ -431,13 +415,11 @@ class SmartBufferDataSourceIntegrationTest {
             assertArrayEquals(payload.copyOfRange(0, 320_000), listened)
 
             // The network goes away; the copy's next request fails and its
-            // retry window runs out.
+
             link.offline.set(true)
             fetcher.resume.complete(Unit)
             withTimeout(10_000) { job.join() }
 
-            // The player recovers at the position it has reached. The bytes
-            // before the cut are on disk and must still be served from it.
             ds.close()
             open(ds, uri, 100_000L)
             val resumed = readExactly(ds, 50_000)
@@ -469,7 +451,6 @@ class SmartBufferDataSourceIntegrationTest {
         withTimeout(5_000) { fetcher.reached.await() }
         assertEquals(1, directory.listFiles().orEmpty().size)
 
-        // Drop the link and let the copy fail a few times, then bring it back.
         link.offline.set(true)
         fetcher.resume.complete(Unit)
         delay(100)

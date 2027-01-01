@@ -20,53 +20,14 @@ import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Pulls a resolved stream onto disk.
- *
- * Two things here are not obvious and both are load-bearing:
- *
- *  - **Bounded ranges, not one long GET.** googlevideo paces a continuous
- *    response down to roughly playback speed — about 15kB/s, against 5.7MB/s
- *    for the same bytes asked for as ranges. That is the difference between a
- *    four-minute track saving in a second and saving in four minutes, and it is
- *    the same finding [ChunkedDataSource][com.music.etherealv2.playback.ChunkedDataSource]
- *    exists for.
- *  - **The client's own headers.** googlevideo bakes the identity that minted a
- *    URL into it as `c=`/`cver=` and compares that against the headers of the
- *    request that comes back for the bytes. Fetching with anything else is a
- *    403 — so the fetch is dressed as whatever the URL says made it, which
- *    [PlayerClient.forStreamUrl] can recover from the URL alone.
- *
- * Sequential rather than parallel. Ranges are served at line rate, and a
- * typical AAC track is four megabytes: splitting that across connections buys
- * nothing a user could perceive and costs the temp files and reassembly that a
- * cancelled download would then have to clean up.
- *
- * None of the above is true of a stream from a configured source rather than
- * from YouTube, which is what [fetchDirect] is for.
- */
 object Downloader {
 
     private const val TAG = "Ethereal"
 
-    /** Matches the range size read-ahead settled on; large enough to amortise, small enough to cancel promptly. */
     private const val CHUNK_BYTES = 2L * 1024 * 1024
 
     private const val BUFFER_BYTES = 64 * 1024
 
-    /**
-     * Fetch all of [stream] into [sink].
-     *
-     * @param maxKbps the ceiling [stream] was resolved under, needed again for
-     *   the re-resolve below. Resolving at a different one would pick a
-     *   different rung of the selected audio ladder, and the length check that guards the
-     *   resume would then fail a retry that had nothing wrong with it.
-     * @param requireM4a whether a re-resolve must remain AAC-in-MP4 for an
-     *   exported Music-folder destination.
-     * @param onProgress called as bytes land, with the running total and the
-     *   full size. Never called with a total of zero.
-     * @return how many bytes were written.
-     */
     suspend fun fetch(
         videoId: String,
         stream: StreamResolver.Stream,
@@ -95,10 +56,6 @@ object Downloader {
                 throw e
             }
 
-            // A URL that served its opening and then refuses is the one failure
-            // worth a second attempt: it means the identity behind it has been
-            // stood down mid-download, not that the track is gone. Telling the
-            // resolver is what stops the next track failing the same way.
             if (response.code in REFUSAL_CODES) {
                 response.close()
                 StreamResolver.onPlaybackRefused(url, response.code)
@@ -106,11 +63,7 @@ object Downloader {
                 reresolved = true
                 Log.w(TAG, "re-resolving $videoId after HTTP ${response.code} at $position")
                 url = StreamResolver.resolveForDownload(videoId, maxKbps, requireM4a).url
-                // Resolving again re-runs the whole client walk, and a
-                // different client can answer with a different format. Resuming
-                // one stream into the middle of another produces a file that is
-                // the right length and unplayable, so a length that has moved
-                // is a failure rather than something to work around.
+
                 if (contentLength(url) != total) error("The stream changed mid-download — try again")
                 continue
             }
@@ -130,9 +83,7 @@ object Downloader {
                     position += read
                     onProgress(position, total)
                 }
-                // A range that stops short is not fatal on its own — the next
-                // pass simply asks for what is left — but one that yields
-                // nothing at all would loop here forever.
+
                 if (readForChunk == 0L) error("Download stalled at ${position}B")
             }
         }
@@ -141,34 +92,6 @@ object Downloader {
         position
     }
 
-    /**
-     * Fetch all of [url] into [sink], for a stream that isn't googlevideo's.
-     *
-     * Deliberately not a parameterised [fetch], on two counts that both matter:
-     *
-     *  - **One GET, not ranges.** The chunk loop above exists to defeat
-     *    googlevideo's pacing, and nothing else paces bytes that way. Worse, a
-     *    server that ignores `Range` answers 200 with the whole file rather
-     *    than 206 with the slice asked for — and that loop would then write the
-     *    opening of the file into the middle of the output and commit something
-     *    the right length and unplayable.
-     *  - **The source's own headers.** A source hands them over alongside the
-     *    URL — see [SourceStream.headers][com.music.etherealv2.data.sources.SourceStream.headers]
-     *    — and they are whatever that server binds its links to. The
-     *    [PlayerClient] identity [fetch] recovers from a googlevideo URL means
-     *    nothing here.
-     *
-     * There is no re-resolve on a refusal either. [fetch] has one because a
-     * googlevideo URL is minted against a session that can be stood down
-     * mid-download; a source's URL that stops working has a server behind it
-     * with its own reasons, and the caller falling back to YouTube is a better
-     * answer than asking again.
-     *
-     * @param onProgress called as bytes land, and only when the response stated
-     *   a length to measure against — an unstated one leaves the progress
-     *   indeterminate rather than dividing by zero.
-     * @return how many bytes were written.
-     */
     suspend fun fetchDirect(
         url: String,
         headers: Map<String, String>,
@@ -197,10 +120,6 @@ object Downloader {
             }
             sink.flush()
 
-            // A stated length that didn't all arrive is the one failure the
-            // pending-row dance cannot catch on its own: nothing threw, so
-            // committing would publish a file that looks whole and stops
-            // halfway through the song.
             if (total != null && written < total) {
                 error("Download stopped at ${written}B of $total — try again")
             }
@@ -210,22 +129,6 @@ object Downloader {
         }
     }
 
-    /**
-     * A container a source's file can be kept in, named for what its opening
-     * bytes say rather than for what the source called it.
-     *
-     * The bytes are the only witness worth believing here. Sources label
-     * loosely — `aac` for both raw ADTS and AAC-in-MP4, `flac` on an HLS
-     * playlist, nothing at all on an extensionless URL — and a download has to
-     * name the file before it is written. Filed under the wrong extension, a
-     * file either won't open or opens as the wrong thing.
-     *
-     * AIFF is deliberately absent: the player has no extractor for it, so a
-     * saved AIFF would be a download that can never be played back here.
-     *
-     * @param codec the codec this container settles on its own, or null when
-     *   it can carry several and only the source's own word can say which.
-     */
     internal enum class Container(val extension: String, val mimeType: String, val codec: String?) {
         FLAC("flac", "audio/flac", "flac"),
         WAV("wav", "audio/x-wav", "wav"),
@@ -236,30 +139,13 @@ object Downloader {
         WEBM("webm", "audio/webm", null),
     }
 
-    /** What [probe] found at the end of a source's URL. */
     internal sealed interface Probe {
-        /** Audio, in [container], [totalBytes] long when the server said. */
+
         data class File(val container: Container, val totalBytes: Long?) : Probe
 
-        /** An index of the audio rather than the audio — HLS, or DASH when [dash]. */
         data class Manifest(val dash: Boolean) : Probe
     }
 
-    /**
-     * Read the opening of a source URL and say what is there, or null when it
-     * is nothing a download can keep.
-     *
-     * Called on every candidate before it is allowed to win, not only on the
-     * winner. Some backends label an HLS playlist as FLAC (the reference addon
-     * serves one from an extensionless `/dash/{id}`), and fetched as a file
-     * that is a tiny `.flac` no player can open, reported as a success. A
-     * candidate that cannot be kept also must not win only to be thrown away,
-     * because that sends the download to YouTube past a copy that could have
-     * been kept.
-     *
-     * @param statedCodec what the source called it, which only breaks the tie
-     *   for an ID3-prefixed file. The bytes decide everything else.
-     */
     internal suspend fun probe(
         url: String,
         headers: Map<String, String>,
@@ -270,16 +156,13 @@ object Downloader {
                 .header("Range", "bytes=0-${PROBE_BYTES - 1}")
                 .apply { headers.forEach { (name, value) -> header(name, value) } }
                 .build()
-            // Awaited rather than executed: this runs inside the download
-            // lookup's race, which has a deadline to keep, and a blocking call
-            // would hold that race open past it on a server that stalled.
+
             Http.client.newCall(request).awaitResponse().use { response ->
                 if (response.code !in 200..299) {
                     Log.w(TAG, "probe refused (HTTP ${response.code})")
                     return@use null
                 }
-                // A 206 states the whole length after the slash; a 200 is a
-                // server that ignored the range and is sending all of it.
+
                 val total = if (response.code == 206) {
                     response.header("Content-Range")?.substringAfter('/', "")?.toLongOrNull()
                 } else {
@@ -296,7 +179,6 @@ object Downloader {
         }.getOrNull()
     }
 
-    /** [Call.execute], but given up on — and the call cancelled — when the coroutine is. */
     private suspend fun Call.awaitResponse(): Response = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
@@ -310,11 +192,9 @@ object Downloader {
         })
     }
 
-    /** [probe]'s judgement, apart from the request so it can be tested on bytes alone. */
     internal fun sniff(head: ByteArray, contentType: String, statedCodec: String?, totalBytes: Long?): Probe? {
         val type = contentType.lowercase()
-        // Read byte for byte, so a UTF-8 byte-order mark arrives as its three
-        // Latin-1 characters rather than as one.
+
         val text = String(head, Charsets.ISO_8859_1).removePrefix("ï»¿").trimStart()
         if ("mpegurl" in type || text.startsWith("#EXTM3U")) return Probe.Manifest(dash = false)
         if ("dash+xml" in type || "<MPD" in text) return Probe.Manifest(dash = true)
@@ -331,16 +211,14 @@ object Downloader {
             at(0, "OggS") -> Container.OGG
             head.size >= 4 && head[0] == 0x1A.toByte() && head[1] == 0x45.toByte() &&
                 head[2] == 0xDF.toByte() && head[3] == 0xA3.toByte() -> Container.WEBM
-            // An ID3 tag can run to megabytes of artwork, so what follows it is
-            // usually out of reach. MP3 is what nearly always sits behind one;
-            // a source that said AAC gets the benefit of the doubt.
+
             at(0, "ID3") -> if (statedCodec.equals("aac", ignoreCase = true)) Container.ADTS else Container.MP3
             head.size >= 2 && head[0] == 0xFF.toByte() -> {
                 val second = head[1].toInt() and 0xFF
                 when {
-                    // ADTS: twelve sync bits, then layer bits that are always zero.
+
                     second and 0xF6 == 0xF0 -> Container.ADTS
-                    // MPEG audio: eleven sync bits and a layer that isn't the reserved zero.
+
                     second and 0xE0 == 0xE0 && second and 0x06 != 0 -> Container.MP3
                     else -> null
                 }
@@ -349,7 +227,6 @@ object Downloader {
         }
     }
 
-    /** Enough to see past an XML prolog to an `<MPD`, and far more than any magic number needs. */
     private const val PROBE_BYTES = 512
 
     private fun open(url: String, position: Long, length: Long) = Http.client
@@ -365,14 +242,6 @@ object Downloader {
         )
         .execute()
 
-    /**
-     * How many bytes the whole track is.
-     *
-     * Every progressive googlevideo URL carries it as `clen`, which costs no
-     * request at all. The `bytes=0-0` probe behind it is for the URLs that
-     * don't — the extraction failsafe can produce one — and reads the total out
-     * of the `Content-Range` header of a one-byte response.
-     */
     private fun contentLength(url: String): Long? {
         url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
             ?.takeIf { it > 0 }

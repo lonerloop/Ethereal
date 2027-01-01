@@ -33,7 +33,6 @@ import com.music.etherealv2.playback.AutoMixArtworkTuning
 import com.music.etherealv2.playback.AutoMixVisualPhase
 import com.music.etherealv2.playback.AutoMixVisualState
 
-/** Hold pixels and hold-over key without retaining a request's platform context. */
 internal class DecodedAutoMixCover(
     val image: CoilImage,
     val cacheKey: MemoryCache.Key?,
@@ -45,7 +44,6 @@ internal fun SuccessResult.decodedAutoMixCover(painter: Painter? = null): Decode
     return DecodedAutoMixCover(bitmap, memoryCacheKey, painter)
 }
 
-/** The actual Phase 1 results, retained separately by surface size. Main only. */
 internal object AutoMixPreparedCover {
     private var latest: Pair<Long, DecodedAutoMixCover>? = null
     private var latestMini: Pair<Long, DecodedAutoMixCover>? = null
@@ -101,8 +99,7 @@ internal class AutoMixCoverState(
 
     fun bind(occurrence: QueueEntryIdentity?, art: PlayerArtwork?, visual: AutoMixVisualState?) {
         if (current != occurrence) {
-            // Session metadata can move before the collector consumes the mix.
-            // Retain this exact outgoing occurrence, not a general previous track.
+
             if (visual?.mixActive == true && visual.outgoing.identity == current && visual.incoming.identity == occurrence &&
                 seenMix != visual.generation
             ) {
@@ -126,8 +123,7 @@ internal class AutoMixCoverState(
         if (visual == null || visual.phase == AutoMixVisualPhase.CANCELLED || !gate.allows(visual.generation)) {
             if (visual != null) seenMix = visual.generation
             val pair = active
-            // If the session already owns a decoded member of the pair, snap to it
-            // without a Coil arrival fade. A new occurrence ignores this single frame.
+
             if (pair != null && visual?.generation == pair.generation) {
                 val selection = current
                 if (selection != null) pair.selectedFrames(selection)?.let { promoted = selection to it }
@@ -149,8 +145,7 @@ internal class AutoMixCoverState(
             }
             AutoMixVisualPhase.MIXING -> {
                 if (seenMix != visual.generation) {
-                    // Choose once from pixels prepared before the overlap. Do not change
-                    // the layer stack if a decode finishes after this generation starts.
+
                     seenMix = visual.generation
                     val outgoing = promoted?.takeIf { it.first == visual.outgoing.identity }?.second?.base
                         ?: armedCover.takeIf { armedGeneration == visual.generation }
@@ -176,14 +171,13 @@ internal class AutoMixCoverState(
                 if (pair != null && visual.artworkWindow != null && visual.artworkProgress >= 1f) {
                     promote(pair)
                 } else {
-                    // The session may publish its new item before the clock sample
-                    // for the swap. Keep the outgoing pixels pinned at zero through it.
+
                     active = pair
                 }
             }
             AutoMixVisualPhase.COMPLETED -> {
                 seenMix = visual.generation
-                // Completion may be conflated with the final progress tick.
+
                 frozen?.takeIf { it.generation == visual.generation && visual.artworkWindow != null }
                     ?.let(::promote)
                 active = null
@@ -191,7 +185,7 @@ internal class AutoMixCoverState(
                 armedArt = null
                 armedCover = null
             }
-            AutoMixVisualPhase.CANCELLED -> Unit // handled above
+            AutoMixVisualPhase.CANCELLED -> Unit
         }
     }
 
@@ -250,14 +244,14 @@ private class DisplayedMiniCovers {
 
     fun before(visual: AutoMixVisualState): DecodedAutoMixCover? =
         latest.eligibleFor(visual)
-            // The new row may report a success before the collector sees the mix.
+
             ?: previous.eligibleFor(visual).takeIf { latest?.decodedDuring == visual.generation }
 
     private fun Frame?.eligibleFor(visual: AutoMixVisualState): DecodedAutoMixCover? =
         this?.takeIf { it.occurrence == visual.outgoing.identity && it.decodedDuring != visual.generation }?.cover
 
     fun rememberSuccess(occurrence: QueueEntryIdentity, state: AsyncImagePainter.State.Success, visual: AutoMixVisualState?) {
-        // Coil's success painter is the decoded endpoint, not its arrival crossfade.
+
         val cover = state.result.decodedAutoMixCover(state.painter) ?: return
         val active = visual?.takeIf { it.mixActive }
         if (active != null && active.outgoing.identity == occurrence && before(active) != null) return
@@ -266,7 +260,6 @@ private class DisplayedMiniCovers {
     }
 }
 
-/** Own once above the mini layouts; invoke the returned artwork slot inside their existing frames. */
 @Composable
 fun rememberMiniAutoMixArtwork(
     song: Song?,
@@ -308,7 +301,6 @@ internal class AutoMixCoverFrames(
     val progress: () -> Float = { 0f },
 )
 
-/** The frame, clip, shadow and any still/video masks belong to the caller. */
 @Composable
 internal fun AutoMixCover(
     frames: AutoMixCoverFrames?,
@@ -333,7 +325,6 @@ internal fun AutoMixCover(
     }
 }
 
-/** Only the incoming still is isolated by the effect, never the outgoing Canvas. */
 @Composable
 internal fun AutoMixIncomingStill(
     result: DecodedAutoMixCover,
@@ -354,7 +345,6 @@ private fun autoMixIncomingMask(eased: () -> Float, generation: Long, polish: Bo
     else Modifier.graphicsLayer { alpha = eased() }
 }
 
-/** The sleeve measures and clips both pictures, then feathers the composite once. */
 @Composable
 internal fun AutoMixGestureCover(
     art: PlayerArtwork,

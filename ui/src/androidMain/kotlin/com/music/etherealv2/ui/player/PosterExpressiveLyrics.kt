@@ -1,8 +1,3 @@
-/*
- * Poster skin concept inspired by Mochy Music by @realidkroo
- * (https://github.com/realidkroo/Mochy-Music, GPL-3.0).
- * Licensed under the GNU General Public License v3.0 (see LICENSE and NOTICE).
- */
 package com.music.etherealv2.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -92,23 +87,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The smallest size a line of poster lyrics is fitted to. */
 private const val POSTER_MIN_LINE_SP = 12f
 
-/** Whether text can be laid out at this size: Compose throws on a negative or NaN line height. */
 private fun TextUnit.isUsableSize(): Boolean = isSp && value.isFinite() && value > 0f
 
-/** [size], or the smallest poster size when it cannot be used. */
 internal fun posterSafeSize(size: TextUnit): TextUnit = if (size.isUsableSize()) size else POSTER_MIN_LINE_SP.sp
 
-/** [ratio] of [size] as a line height, or the font's own when that cannot be used. */
 internal fun posterLineHeight(size: TextUnit, ratio: Float): TextUnit =
     if (size.isUsableSize()) (size * ratio).takeIf { it.isUsableSize() } ?: TextUnit.Unspecified else TextUnit.Unspecified
 
-/**
- * Tight poster display typography with vertical glyph padding trimmed so stacked
- * rows sit close together like a concert poster.
- */
 internal fun posterExpressiveType(
     size: TextUnit,
     fontFamily: FontFamily?,
@@ -124,7 +111,6 @@ internal fun posterExpressiveType(
     textMotion = TextMotion.Animated,
 )
 
-/** First-strong LTR directionality check matching Mochy's poster RTL detection. */
 internal fun posterIsRtlText(text: CharSequence): Boolean {
     var i = 0
     while (i < text.length) {
@@ -139,10 +125,6 @@ internal fun posterIsRtlText(text: CharSequence): Boolean {
     return false
 }
 
-/**
- * Picks one short word (>= 3 chars, first shortest) to be emphasized at 1.55x
- * while stepping down very long words so they fit comfortably in the poster box.
- */
 internal fun posterWordScales(words: List<String>): FloatArray {
     val emphasised = words.withIndex()
         .filter { it.value.length >= 3 }
@@ -158,11 +140,6 @@ internal fun posterWordScales(words: List<String>): FloatArray {
     }
 }
 
-/**
- * Scripts whose characters are separate shapes and can move letter-by-letter.
- * Joined/shaped scripts (Arabic, Devanagari, Thai, Han, Kana, etc.) stay whole
- * so ligatures and strokes are never torn apart.
- */
 internal fun posterSplitsIntoLetters(text: String, start: Int = 0, end: Int = text.length): Boolean {
     var i = start
     while (i < end) {
@@ -185,7 +162,6 @@ internal fun posterSplitsIntoLetters(text: String, start: Int = 0, end: Int = te
 
 private const val SYLLABLE_GLYPH_WEIGHT = 3
 
-/** Letters' worth of singing: a CJK/Hangul syllable counts as 3 Latin letters. */
 internal fun posterSungLength(text: String, start: Int = 0, end: Int = text.length): Int {
     var n = 0
     var i = start
@@ -203,8 +179,6 @@ internal fun posterSungLength(text: String, start: Int = 0, end: Int = text.leng
     }
     return n.coerceAtLeast(1)
 }
-
-// ---- Expressive Title ----------------------------------------------------------------
 
 private const val TITLE_SPACING = 0.24f
 
@@ -304,10 +278,6 @@ private fun posterTitleFits(
     return total + rowHeight <= maxHeight
 }
 
-/**
- * Song title styled as a poster with mixed word scales and a staggered word rise
- * on each new track (shown when lyrics are unavailable or still loading).
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PosterExpressiveTitle(
@@ -384,8 +354,6 @@ internal fun PosterExpressiveTitle(
     }
 }
 
-// ---- Expressive Lyrics ---------------------------------------------------------------
-
 internal const val POSTER_ENTER_LEAD_MS = 420L
 private const val POSTER_ENTER_MS = 560f
 private const val POSTER_ENTER_STAGGER_MS = 65f
@@ -426,7 +394,6 @@ internal class PosterTimedWord(val text: String, val startMs: Long, val endMs: L
 private fun posterSubDiffersFrom(candidate: String, other: String): Boolean =
     !candidate.trim().equals(other.trim(), ignoreCase = true)
 
-/** Flattens lead and background vocals, pairing optional translation/romanization sub-lines. */
 internal fun posterPrepareLines(
     lines: List<LyricLine>,
     subTracks: List<LyricsSubTrack> = emptyList(),
@@ -525,12 +492,6 @@ private fun splitPosterTokens(text: String): List<String> {
     return rawTokens
 }
 
-/**
- * Word timings for [line]: uses real word-level timestamps when present (splitting multi-word
- * tokens such as translated/romanized single-word lines or unspaced CJK phrases so Poster can
- * wrap words cleanly across the whole interactive container), or distributes 86% of the line's
- * available duration across words weighted by character length.
- */
 internal fun posterTimedWords(line: LyricLine, nextStartMs: Long?): List<PosterTimedWord> {
     val synced = line.words.filter { it.text.isNotBlank() }
     if (synced.isNotEmpty()) {
@@ -630,12 +591,6 @@ internal fun posterOverlapsOf(
     }
 }
 
-/**
- * Optimal balanced multi-line wrapper for Poster lyrics.
- * Minimizes row width raggedness and penalizes single-word orphans so portrait
- * and landscape sentences divide evenly across vertical rows instead of cramping
- * onto one line or stranding a lone word on the final row.
- */
 internal fun balancedPosterWrap(
     wordWidths: FloatArray,
     space: Float,
@@ -702,11 +657,6 @@ internal fun balancedPosterWrap(
     return rows
 }
 
-/**
- * Computes a live GPU scale factor (<= 1f) so stacked concurrent Poster voices
- * (e.g. a 2nd voice or backing vocal entering mid-line) fit strictly inside
- * [containerHeightPx] with zero clipping.
- */
 internal fun posterStackFitScale(
     heights: FloatArray,
     holds: FloatArray,
@@ -1152,14 +1102,6 @@ private class PosterLineCache {
     }
 }
 
-/**
- * Full Mochy-style expressive poster lyrics renderer:
- * - Mixed-scale poster typography with dynamic emphasized-word growth & reflow
- * - Per-word staggered enter/exit layers with scale-around-pivot and GPU blur
- * - Per-letter rise wave, traveling scale wave, held-note swell, horizontal gradient sweep,
- *   and half-res GPU-blurred vocal glow
- * - Smooth overlapping-line glide-up, 3-dot interlude countdown, and optional sub-lines
- */
 @Composable
 internal fun PosterExpressiveLyrics(
     entries: List<PosterLineEntry>,
@@ -1258,7 +1200,6 @@ internal fun PosterExpressiveLyrics(
             )
         }
 
-        // Pre-measure the next line off-thread one frame after the current line lands.
         LaunchedEffect(shown, cache) {
             withFrameMillis { }
             cache.keepOnly((first - 1)..(shown + 1))
@@ -1314,8 +1255,6 @@ internal fun PosterExpressiveLyrics(
                 }
             }
 
-            // Group contiguous overlapping lines into chains so sequential lines
-            // crossfade in place while true 2nd voices stack and smoothly scale to fit.
             val chains = ArrayList<List<ActiveStackNode>>()
             var cursor = 0
             while (cursor < visibleNodes.size) {
@@ -1400,8 +1339,6 @@ internal fun PosterExpressiveLyrics(
         }
     }
 }
-
-// ---- Interlude Dots ------------------------------------------------------------------
 
 private const val DOT_COUNT = 3
 private val DOT_ROW_HEIGHT = 56.dp
@@ -1573,8 +1510,6 @@ private fun PosterInterludeRow(
     }
 }
 
-// ---- Per-Word & Per-Letter Drawing ---------------------------------------------------
-
 private data class PosterLineStackTransform(val scale: Float, val topY: Float)
 
 @Composable
@@ -1647,8 +1582,6 @@ private fun PosterAnimatedLine(
         PosterLineSide.RIGHT -> 1f
     }
 
-    // Scale and position the entire line (all words, spaces, and translated sub-lines)
-    // as one rigid block so mid-line 2nd-voice auto-shrink keeps typography intact.
     Box(
         modifier = Modifier
             .fillMaxSize()

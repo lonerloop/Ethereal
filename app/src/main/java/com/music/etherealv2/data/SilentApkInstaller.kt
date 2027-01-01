@@ -7,15 +7,10 @@ import rikka.shizuku.Shizuku
 import java.io.File
 import java.lang.reflect.Method
 
-/**
- * Installs a verified APK silently through Root (`su`) or Shizuku.
- * Streams the APK to `pm install -r -S <size>` stdin so no copy is written to `/data/local/tmp`.
- */
 object SilentApkInstaller {
 
     private const val SHIZUKU_REQUEST_CODE = 0x5E21
 
-    // shortcut: reflection calls private Shizuku.newProcess in api 13.x; switch to UserService if Shizuku removes it.
     private val shizukuNewProcess: Method? by lazy {
         runCatching {
             Shizuku::class.java.getDeclaredMethod(
@@ -83,7 +78,7 @@ object SilentApkInstaller {
         if (file.exists() && file.length() > 0L) file.length() else null
 
     private fun streamAndAwait(proc: Process, file: File): Result {
-        // Drain stderr concurrently so verbose pm errors cannot fill the pipe and deadlock stdout.
+
         var stderr = ""
         val errReader = Thread({
             stderr = runCatching { proc.errorStream.bufferedReader().readText().trim() }.getOrDefault("")

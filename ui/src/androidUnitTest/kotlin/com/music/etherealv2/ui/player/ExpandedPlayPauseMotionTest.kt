@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Source-only regression coverage; deliberately not executed while builds are prohibited. */
 class ExpandedPlayPauseMotionTest {
     @Test
     fun `resting symbol keeps its original scale opacity and sharpness`() {

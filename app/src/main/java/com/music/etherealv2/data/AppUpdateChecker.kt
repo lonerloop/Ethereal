@@ -26,17 +26,6 @@ import okhttp3.Request
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * Ethereal ships as a sideloaded APK off GitHub Releases rather than through
- * a store, so there's nothing to push an update notice on its own — this
- * polls the repo's "latest release" once per launch and compares its tag
- * against the running build.
- *
- * The update itself is also handled here: the release's `.apk` asset is
- * downloaded into the app's cache and handed to the system package installer,
- * so the whole round trip stays inside the app instead of bouncing out to a
- * browser.
- */
 object AppUpdateChecker {
 
     data class ReleaseEntry(
@@ -50,10 +39,10 @@ object AppUpdateChecker {
         val version: String,
         val releaseUrl: String,
         val apkUrl: String?,
-        /** SHA-256 GitHub published for the asset, without the `sha256:` prefix. */
+
         val apkSha256: String? = null,
         val apkSize: Long? = null,
-        /** The release's own Markdown body, shown as this update's "what's new". */
+
         val notes: String?,
     )
 
@@ -75,7 +64,6 @@ object AppUpdateChecker {
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
 
-    /** Where the latest check against GitHub Releases stands, for the updater sheet. */
     sealed interface CheckState {
         data object Idle : CheckState
         data object Checking : CheckState
@@ -87,7 +75,6 @@ object AppUpdateChecker {
     private val _checkState = MutableStateFlow<CheckState>(CheckState.Idle)
     val checkState = _checkState.asStateFlow()
 
-    /** Where this update's APK download currently stands, for the updater sheet. */
     sealed interface DownloadState {
         data object Idle : DownloadState
         data class Downloading(val fraction: Float) : DownloadState
@@ -98,7 +85,6 @@ object AppUpdateChecker {
     private val _download = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val download = _download.asStateFlow()
 
-    /** Set from the UI thread when the user cancels; polled between network reads. */
     @Volatile
     private var downloadCancelled = false
 
@@ -178,23 +164,11 @@ object AppUpdateChecker {
         }
     }
 
-    /**
-     * Wipes any APK left over from a previous run. Called once at cold start
-     * so a downloaded update is only ever "Install Now" for the session that
-     * downloaded it — the next launch starts clean rather than trying to work
-     * out whether a leftover file is still good.
-     */
     suspend fun clearCache(context: Context) = withContext(Dispatchers.IO) {
         if (_download.value is DownloadState.Downloading || _download.value is DownloadState.Ready) return@withContext
         File(context.cacheDir, CACHE_SUBDIR).listFiles()?.forEach { it.delete() }
     }
 
-    /**
-     * Pick this device's APK: its own ABI split first, then the universal file.
-     * Matching on [BuildConfig.UPDATE_APK_PREFIX] ("Ethereal-") ensures only
-     * this app's APKs are selected. Every asset's published digest and size
-     * travel with it so the download can be verified before the installer sees it.
-     */
     internal fun selectUpdateApk(
         release: JsonObject,
         supportedAbis: List<String>,
@@ -226,12 +200,6 @@ object AppUpdateChecker {
         }
     }
 
-    /**
-     * Streams the current update's APK into the app cache, reporting progress
-     * through [download]. A finished file survives a cancelled dialog: until
-     * the state is reset, "Install Now" comes straight back without a second
-     * download.
-     */
     suspend fun downloadApk(context: Context): Unit = withContext(Dispatchers.IO) {
         val info = _available.value ?: return@withContext
         val url = info.apkUrl ?: return@withContext
@@ -240,7 +208,7 @@ object AppUpdateChecker {
 
         runCatching {
             val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-            // Drop anything left over from an earlier attempt.
+
             dir.listFiles()?.forEach { it.delete() }
             val target = File(dir, "ethereal-${info.version}.apk")
 
@@ -283,8 +251,7 @@ object AppUpdateChecker {
                 else -> null
             }
             if (failure != null) {
-                // Never leave a file that failed verification where a later
-                // install could pick it up.
+
                 target.delete()
                 error(failure)
             }
@@ -298,28 +265,16 @@ object AppUpdateChecker {
         }
     }
 
-    /** Stops an in-flight download; the next read loop sees this and bails. */
     fun cancelDownload() {
         downloadCancelled = true
     }
 
-    /** Back to square one after a failure, so the dialog offers Download again. */
     fun resetDownload() {
         _download.value = DownloadState.Idle
     }
 
-    /**
-     * Hands a downloaded APK to the system installer.
-     *
-     * Sideloaded apps need the user's blessing per app ("install unknown apps");
-     * without it the installer intent silently does nothing on most ROMs, so
-     * the user is sent to that one switch first and taps Install again after.
-     * Some TV builds have no such settings screen; there the installer is
-     * launched anyway and shows its own "not allowed" prompt with a way in.
-     */
     fun installApk(context: Context, file: File) {
-        // Verify the downloaded archive matches this package before installing.
-        // Errors are pushed to _download so click handlers never throw.
+
         val archive = runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) }.getOrNull()
         if (!isExpectedPackage(archive?.packageName, context.packageName)) {
             file.delete()
@@ -386,11 +341,9 @@ object AppUpdateChecker {
         )
     }
 
-    /** Whether a downloaded APK's package is the one installed; an unreadable archive is not. */
     internal fun isExpectedPackage(archivePackage: String?, ownPackage: String): Boolean =
         archivePackage != null && archivePackage == ownPackage
 
-    /** A version split into its numeric dotted parts and whether it carries a "-suffix" (e.g. "-beta2"). */
     private data class ParsedVersion(val parts: List<Int>, val isPreRelease: Boolean)
 
     private fun parseVersion(raw: String): ParsedVersion {
@@ -399,14 +352,6 @@ object AppUpdateChecker {
         return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0)
     }
 
-    /**
-     * Numeric, dot-separated comparison — "1.10" outranks "1.9" — with one
-     * extra rule: a "-betaN" build (see the debug build type's
-     * `versionNameSuffix` in app/build.gradle.kts) is treated as older than a
-     * plain release of the same numbers, since the beta by definition predates
-     * the tag it was testing toward. Without this, a beta and the release it
-     * matches compare equal and testers never get nudged onto the real build.
-     */
     private fun isNewer(latest: String, current: String): Boolean {
         val l = parseVersion(latest)
         val c = parseVersion(current)

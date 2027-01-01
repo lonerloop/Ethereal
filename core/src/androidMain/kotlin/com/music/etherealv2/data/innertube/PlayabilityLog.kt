@@ -4,20 +4,6 @@ import com.music.etherealv2.data.TrackLog
 import okhttp3.Interceptor
 import okio.Buffer
 
-/**
- * What YouTube said when it turned a client away, in YouTube's own words.
- *
- * InnerTubeX keeps a refused player response's reason to itself: its
- * diagnostics carry `playability:UNPLAYABLE` and its exception says "This
- * track is unavailable." for every cause. Those causes need different fixes
- * ("Sign in to confirm you're not a bot", "The page needs to be reloaded",
- * "Video unavailable"), so this reads the reason off the response on its way
- * past and logs it against the track, for every client InnerTubeX asks.
- *
- * Only the head of the response is read, through a peek that leaves the body
- * whole for InnerTubeX: `playabilityStatus` sits right after the response
- * context, well inside [PEEK_BYTES].
- */
 internal object PlayabilityLog {
 
     val interceptor = Interceptor { chain ->
@@ -36,10 +22,6 @@ internal object PlayabilityLog {
         response
     }
 
-    /**
-     * The line to log for one player call, and the video it was for; null when
-     * YouTube answered OK, or the answer could not be read.
-     */
     internal fun describe(requestJson: String, responseHead: String): Pair<String?, String>? {
         val status = STATUS.find(responseHead) ?: return null
         val (state, reason) = status.destructured
@@ -50,7 +32,6 @@ internal object PlayabilityLog {
         return videoId to "player $client: $state$why"
     }
 
-    /** JSON's escapes, as far as a one-line reason uses them. */
     private fun unescape(text: String): String =
         UNICODE_ESCAPE.replace(text) { it.groupValues[1].toInt(16).toChar().toString() }
             .replace("\\\"", "\"")

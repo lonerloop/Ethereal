@@ -157,61 +157,36 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** How much of the sleeve's height melts into the blurred cover below it — the main player's hero fade. */
 private const val ART_FADE_FRACTION = 0.42f
 
-/** How much of the sleeve's height melts into the blurred cover above it. */
 private const val ART_TOP_FADE_FRACTION = 0.2f
 
-/**
- * Where the sleeve's centre sits: halfway between the top of the screen and
- * the top of the card, so it fills the space above the player rather than the
- * screen as a whole. [cardTop] is 0 until the card has been laid out, and the
- * sleeve then sits on the screen's centre line.
- */
 private fun artTop(cardTop: Dp, screen: Dp, art: Dp): Dp {
     val centre = if (cardTop > 0.dp) cardTop / 2 else screen / 2
     return (centre - art / 2).coerceIn(0.dp, (screen - art).coerceAtLeast(0.dp))
 }
 
-/** The lyrics' inset from the screen's sides, as in the main player's column. */
 private val LYRICS_SIDE_PADDING = 26.dp
 
-/** How far the lyrics take to dissolve, under the status bar and into the card. */
 private val LYRICS_FADE_TOP = 120.dp
 private val LYRICS_FADE_BOTTOM = 80.dp
 
-/** How often a playing motion cover hands a frame to the backdrop, so its colour follows the clip. */
 private const val LIVE_BACKDROP_REFRESH_MS = 100L
 
-/** The longest edge of those frames: nothing finer survives the blur. */
 private const val LIVE_BACKDROP_CAPTURE_PX = 64
 
-/** The share of a lift the swipe has to cover before letting go unlocks. */
 private val UNLOCK_DISTANCE = 110.dp
 
-/** A flick upward this fast unlocks however short it was, in dp per second. */
 private const val UNLOCK_FLING_DP_S = 900f
 
 private val CardShape = RoundedCornerShape(30.dp)
 
-/**
- * The lock screen player: a clock over the full-bleed sleeve, the media card
- * near the foot of the screen, the flashlight and camera either side below it
- * and a home indicator to swipe up from.
- *
- * The sleeve is the main player's: a still cover full-width from the top edge,
- * melting into its own pre-blurred copy below and blurred again under the
- * status bar and clock; a motion cover the same, in the portrait rendition
- * where the provider has one; a Spotify Canvas across the whole screen, the
- * blur then at both ends.
- */
 @Composable
 internal fun LockScreenPlayer(
-    /** Bumps each time an unlock that was asked for is called off. */
+
     unlockCancels: Int,
     onUnlock: () -> Unit,
-    /** The flashlight and camera buttons are wanted at all. */
+
     quickActions: Boolean,
     torchAvailable: Boolean,
     torchOn: Boolean,
@@ -229,18 +204,15 @@ internal fun LockScreenPlayer(
     val lift = remember { Animatable(0f) }
     val unlockPx = with(density) { UNLOCK_DISTANCE.toPx() }
     var unlocking by remember { mutableStateOf(false) }
-    // The card's top edge, in the sleeve's own coordinates: the sleeve centres
-    // in the space above it.
+
     var cardTop by remember { mutableStateOf(0.dp) }
-    // Kept for the rest of the session, so lyrics opened on one lock are
-    // still up on the next.
+
     var lyricsOpen by remember { mutableStateOf(LockScreenController.lyricsOpen) }
     val toggleLyrics = {
         lyricsOpen = !lyricsOpen
         LockScreenController.lyricsOpen = lyricsOpen
     }
 
-    // An unlock called off (Cancel on the PIN pad): settle back into place.
     LaunchedEffect(unlockCancels) {
         if (unlockCancels == 0) return@LaunchedEffect
         unlocking = false
@@ -252,8 +224,7 @@ internal fun LockScreenPlayer(
             .fillMaxSize()
             .background(Color.Black)
             .pointerInput(unlockPx) {
-                // Anywhere on the screen, as long as the drag is mostly upward
-                // and nothing under it (the scrubber) has taken it first.
+
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (unlocking) return@awaitEachGesture
@@ -370,10 +341,6 @@ internal fun LockScreenPlayer(
 private fun clockTop(): Dp =
     stableStatusBarInsets().asPaddingValues().calculateTopPadding() + 42.dp
 
-/**
- * The artwork layers, recorded for the blurs drawn over them, with [chrome]
- * laid on top. [chrome] is told whether a full-screen Spotify Canvas is showing.
- */
 @Composable
 private fun LockScreenSleeve(
     song: Song,
@@ -381,7 +348,7 @@ private fun LockScreenSleeve(
     width: Dp,
     height: Dp,
     largeClock: Boolean,
-    /** Lyrics are up: the whole sleeve goes behind a blur for them to sit on. */
+
     lyricsOpen: Boolean,
     cardTop: Dp,
     chrome: @Composable (haze: HazeState, spotify: Boolean) -> Unit,
@@ -395,8 +362,7 @@ private fun LockScreenSleeve(
     val tallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val animatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
     val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork }
-    // The rendition the main player picks at this width, so the clip it has
-    // already cached is the one played here rather than a second download.
+
     val clip = remember(canvas, width) { canvas?.lockScreenRendition(width) }
     val spotify = clip?.source == CanvasSource.SPOTIFY
     var clipAspect by remember(clip?.url) { mutableFloatStateOf(0f) }
@@ -413,13 +379,12 @@ private fun LockScreenSleeve(
     }
     val stillTop = artTop(cardTop, height, stillHeight)
     val clipTop = artTop(cardTop, height, clipHeight)
-    // Frames off the playing clip, for a backdrop that follows its colour as
-    // the main player's does. Not for a Canvas: it is the backdrop itself.
+
     var liveFrame by remember(clip?.url) { mutableStateOf<ImageBitmap?>(null) }
     val followClip = clip != null && !spotify
     val backdropFrame = liveFrame.takeIf { followClip && clipShowing }
     val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
-    // Behind the status bar and the clock, and a little past it.
+
     val topBlurHeight = statusTop + if (largeClock) 168.dp else 96.dp
 
     val lyricsBlur by animateFloatAsState(
@@ -447,8 +412,7 @@ private fun LockScreenSleeve(
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
             SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
             if (clip != null && clipLyricsFade > 0f) {
-                // Same footprint as the still: full width, centred, the clip's own
-                // height. A Spotify Canvas is the whole screen instead.
+
                 val clipBox = if (spotify) Modifier.fillMaxSize() else Modifier
                     .offset(y = clipTop)
                     .fillMaxWidth()
@@ -466,9 +430,7 @@ private fun LockScreenSleeve(
                     bottomFade = if (spotify) 0f else ART_FADE_FRACTION * (width / clipHeight).coerceAtMost(1f),
                     modifier = clipBox.graphicsLayer { alpha = clipLyricsFade },
                 )
-                // The clip's top edge: a video surface won't take a fade from a
-                // layer round it, so the blurred cover is drawn back over it
-                // instead, solid above the clip and dissolving down into it.
+
                 if (!spotify && clipShowing) {
                     val clipTopPx = with(density) { clipTop.toPx() }
                     val fadePx = with(density) { (clipHeight * ART_TOP_FADE_FRACTION).toPx() }
@@ -500,8 +462,6 @@ private fun LockScreenSleeve(
             }
         }
 
-        // The blur under the status bar and the clock: the sleeve's top edge
-        // goes soft rather than ending at the glass.
         Box(
             Modifier
                 .fillMaxWidth()
@@ -512,7 +472,6 @@ private fun LockScreenSleeve(
                 .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 1f to Color.Transparent)),
         )
 
-        // Subtle bottom scrim so controls remain legible directly over the sleeve without a card.
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -521,8 +480,6 @@ private fun LockScreenSleeve(
                 .background(Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color.Black.copy(alpha = 0.24f), 1f to Color.Black.copy(alpha = 0.52f))),
         )
 
-        // A Canvas has no blurred cover under its foot to melt into, so the
-        // controls get a blurred, dimmed band of their own.
         if (spotify && clipShowing && clipLyricsFade > 0f) {
             Box(
                 Modifier
@@ -537,7 +494,6 @@ private fun LockScreenSleeve(
             )
         }
 
-        // The lyrics state: everything behind the compact cover & lyrics blurred and dimmed.
         if (lyricsBlur > 0f) {
             Box(
                 Modifier
@@ -548,7 +504,6 @@ private fun LockScreenSleeve(
             )
         }
 
-        // Album cover that lifts smoothly up to a compact top cover when lyrics open.
         if (effectiveStillAlpha > 0f && artworkUrl != null) {
             val coverModifier = Modifier
                 .offset(x = animatedArtStart, y = animatedArtTop)
@@ -559,7 +514,7 @@ private fun LockScreenSleeve(
                     compositingStrategy = CompositingStrategy.Offscreen
                 }
             AsyncImage(
-                // The player's own request: its decode, not a second one.
+
                 model = lockScreenCoverRequest(context, remoteArt).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -578,11 +533,6 @@ private fun LockScreenSleeve(
     }
 }
 
-/**
- * The blurred cover the sleeve melts into, or, while a motion cover plays, the
- * clip's latest [frame] blown up and blurred over it, so the colour above and
- * below the clip moves with it as the main player's backdrop does.
- */
 @Composable
 private fun SleeveBackdrop(blur: ImageBitmap?, frame: ImageBitmap?, modifier: Modifier = Modifier) {
     Box(modifier) {
@@ -604,7 +554,7 @@ private fun SleeveBackdrop(blur: ImageBitmap?, frame: ImageBitmap?, modifier: Mo
                         clip = true
                     },
             ) {
-                // Cropped to fill, as the still blur is.
+
                 val scale = maxOf(size.width / bitmap.width, size.height / bitmap.height)
                 val w = bitmap.width * scale
                 val h = bitmap.height * scale
@@ -630,12 +580,6 @@ private val lyricsBlurStyle = HazeStyle(
     fallbackTint = HazeTint(Color.Black.copy(alpha = 0.55f)),
 )
 
-/**
- * A blur of the sleeve under this element. Every area of [haze] is drawn,
- * whatever its z-index, and the real blur is asked for outright on a phone
- * that can draw one: left to its defaults, Haze settled for the flat
- * fallback tint here.
- */
 @OptIn(ExperimentalHazeApi::class)
 private fun Modifier.lockGlass(
     haze: HazeState,
@@ -671,10 +615,6 @@ private val buttonGlassStyle = HazeStyle(
     fallbackTint = HazeTint(Color.Black.copy(alpha = 0.38f)),
 )
 
-/**
- * The content's [top] and [bottom] shares dissolve on a smootherstep, into
- * whatever is under it. Needs an offscreen layer under it.
- */
 private fun Modifier.edgeFade(top: Float, bottom: Float): Modifier = drawWithContent {
     drawContent()
     val stops = Array(FADE_CURVE_STOPS + 1) { i ->
@@ -691,7 +631,6 @@ private fun Modifier.edgeFade(top: Float, bottom: Float): Modifier = drawWithCon
     )
 }
 
-/** Clock, card, flashlight and camera — everything drawn over the sleeve. */
 @Composable
 private fun LockScreenChrome(
     song: Song,
@@ -723,8 +662,7 @@ private fun LockScreenChrome(
                 .padding(bottom = 27.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Above the controls: the clock over the artwork, or, with the lyrics
-            // up, the lyrics below the lifted compact cover.
+
             val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
             val lyrics = rememberLockScreenLyrics(song, durationMs)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -764,17 +702,16 @@ private fun LockScreenChrome(
                         position = position,
                         isPlaying = isPlaying,
                         onSeek = { controller?.seekTo(it) },
-                        // Just past the top fade, so the sung line is never in it.
+
                         focusTop = 56.dp,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = statusTop + 76.dp)
-                            // Lines dissolve under the compact cover and into the controls.
+
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
-                                // On a smootherstep each way, so the lines
-                                // melt in rather than meet a visible edge.
+
                                 val top = 48.dp.toPx().coerceAtMost(size.height / 2)
                                 val bottom = LYRICS_FADE_BOTTOM.toPx().coerceAtMost(size.height / 2)
                                 val stops = Array(FADE_CURVE_STOPS + 1) { i ->
@@ -815,8 +752,7 @@ private fun LockScreenChrome(
                     .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
             )
             Spacer(Modifier.height(19.dp))
-            // The card keeps its place either way, so the screen doesn't
-            // change shape with the setting.
+
             if (!quickActions) Spacer(Modifier.height(QUICK_ACTION_SIZE)) else Row(
                 Modifier.fillMaxWidth().padding(horizontal = 49.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -846,17 +782,6 @@ private fun LockScreenChrome(
     }
 }
 
-/**
- * The clock, in the app's SF Pro: compact, the time and date on one line as
- * the lock screen shows them while music plays, or [large], the date over the
- * big time. Both blend into the artwork as the player's text does: the
- * compact time added on, so the cover tints it, its date dodged, so the
- * cover's colour comes back brighter; the large date added on, and the large
- * time glass over the sleeve's [haze] (see [GlassText]; plain white without one).
- *
- * The colon is the font's case form, centred on the figures as Apple sets a
- * clock, rather than the default one at lowercase height.
- */
 @Composable
 private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -864,7 +789,7 @@ private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier
     LaunchedEffect(Unit) {
         while (true) {
             now = LocalDateTime.now()
-            // To the turn of the next minute, so the clock changes when the minute does.
+
             delay((60 - now.second) * 1000L - now.nano / 1_000_000L + 50L)
         }
     }
@@ -924,23 +849,10 @@ private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier
     }
 }
 
-/** From the foot of the large clock's date to the top of its figures. */
 private val LARGE_CLOCK_GAP = 10.dp
 
-/** The case colon, centred on the figures. */
 private const val CLOCK_FEATURES = "case"
 
-/**
- * [text] in liquid glass, as the iOS 26 lock screen draws its clock: each
- * glyph a pane of the sleeve behind it, blurred and frosted, with light
- * caught just inside its edges — brightest along the top — over a soft shade
- * that keeps its shape on a pale cover.
- *
- * The glyphs are a clip, as the card's rounded rectangle is: the blur is the
- * card's own, drawn in a layer clipped to the outline of the text. Sized to
- * the ink, not the line, so whatever sits above or below is spaced from the
- * figures themselves rather than from the font's ascent.
- */
 @Composable
 private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
@@ -948,8 +860,7 @@ private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier:
     val typeface = remember(style.fontFamily, style.fontWeight, fonts) {
         fonts.resolve(style.fontFamily, style.fontWeight ?: FontWeight.Normal).value as? Typeface
     }
-    // The glyphs' own outlines, shaped as the text is (spacing, the case
-    // colon), moved to the ink's top-left corner.
+
     val glyphs = remember(text, style, typeface, density) {
         val fontSizePx = with(density) { style.fontSize.toPx() }
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -971,7 +882,7 @@ private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier:
     val shape = remember(glyphs) { GenericShape { _, _ -> addPath(glyphs.path) } }
     val size = with(density) { DpSize(glyphs.size.width.toDp(), glyphs.size.height.toDp()) }
     Box(modifier.size(size)) {
-        // The shade: only its spill past the glyphs shows, the pane covers the rest.
+
         Canvas(
             Modifier
                 .matchParentSize()
@@ -983,15 +894,14 @@ private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier:
                     }
                 },
         ) { drawPath(glyphs.path, Color.Black.copy(alpha = 0.18f)) }
-        // The pane: the sleeve behind the glyphs, blurred and frosted.
+
         Box(
             Modifier
                 .matchParentSize()
                 .clip(shape)
                 .lockGlass(haze, clockGlassStyle),
         )
-        // The light inside the edges: a soft outline, blurred and kept to its
-        // inner half by the same clip, added on so it takes the colour under it.
+
         Box(
             Modifier
                 .matchParentSize()
@@ -1022,7 +932,6 @@ private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier:
     }
 }
 
-/** A line of glyphs as an outline, moved up to its ink's top, and the box round it. */
 private class GlassGlyphs(val path: Path, val size: IntSize)
 
 private val clockGlassStyle = HazeStyle(
@@ -1033,7 +942,6 @@ private val clockGlassStyle = HazeStyle(
     fallbackTint = HazeTint(Color.White.copy(alpha = 0.6f)),
 )
 
-/** The glass card, holding the main player's own credits, scrubber and transport. */
 @Composable
 private fun MediaCard(
     song: Song,
@@ -1068,7 +976,7 @@ private fun MediaCard(
         onToggleLike = {
             controller?.sendCustomCommand(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
         },
-        // At the head of the queue it still restarts the track.
+
         onPrevious = { controller?.seekToPrevious() },
         onPlayPause = {
             controller?.let {
@@ -1092,7 +1000,6 @@ private fun MediaCard(
 
 private val QUICK_ACTION_SIZE = 52.dp
 
-/** A round glass button in the bottom corners — the flashlight and the camera. */
 @Composable
 private fun QuickAction(
     icon: Painter,
@@ -1118,8 +1025,7 @@ private fun QuickAction(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // Dodged into the glass as the card's glyphs are, so the cover's
-        // colour comes through. Lit, the torch is solid black on white.
+
         Icon(
             painter = icon,
             contentDescription = contentDescription,
@@ -1129,7 +1035,6 @@ private fun QuickAction(
     }
 }
 
-/** The bar at the foot of the screen that says "swipe up from here". */
 @Composable
 private fun HomeIndicator(modifier: Modifier = Modifier) {
     Box(
@@ -1141,16 +1046,8 @@ private fun HomeIndicator(modifier: Modifier = Modifier) {
     )
 }
 
-
-/** The lyrics for [song], and whether the lookup for it has finished. */
 private class LockLyrics(val lines: List<LyricLine>?, val checked: Boolean)
 
-/**
- * The playing track's lyrics, found the way the player finds them: the file's
- * own when it is on the device and they are synced, otherwise the lookup the
- * playback service already ran for this track — waited on rather than asked
- * again — or, failing that, a fresh one over the listener's sources.
- */
 @Composable
 private fun rememberLockScreenLyrics(song: Song, durationMs: Long): LockLyrics {
     val context = LocalContext.current
@@ -1168,8 +1065,7 @@ private fun rememberLockScreenLyrics(song: Song, durationMs: Long): LockLyrics {
             return@LaunchedEffect
         }
         if (embedded != null) result = LockLyrics(embedded, false)
-        // The length is what a database match is made on; it lands a beat
-        // after the track, and this runs again when it does.
+
         if (durationMs <= 0L) return@LaunchedEffect
         val found = withContext(Dispatchers.IO) {
             runCatching {

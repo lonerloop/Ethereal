@@ -14,30 +14,15 @@ import com.music.etherealv2.ui.components.ConfirmationAlert
 import com.music.etherealv2.ui.components.TextValueAlert
 import dev.chrisbanes.haze.HazeState
 
-/**
- * The questions Google Drive backup asks — disconnect, remove a device,
- * restore as one, rename this phone — as the one piece of state the app's
- * root holds for them. One holder rather than four `remember`s: the root
- * composable is already as large as the JVM lets a method be.
- */
 @Stable
 class DriveBackupAlerts {
     var disconnect by mutableStateOf(false)
     var remove by mutableStateOf<RemoteDevice?>(null)
     var restore by mutableStateOf<RemoteDevice?>(null)
 
-    /** This phone's device name being edited, or null. */
     var renaming by mutableStateOf<String?>(null)
 }
 
-/**
- * Draws whichever of [alerts] is up, in the app's frosted alert like every
- * other confirmation — which is why it lives at the root, where [hazeState]
- * is, rather than on the pages that raise them.
- *
- * [onRestoreStarted] lets the root step back from the device chooser to the
- * backup page, where the progress bar shows the restore running.
- */
 @Composable
 fun DriveBackupAlertsHost(
     alerts: DriveBackupAlerts,

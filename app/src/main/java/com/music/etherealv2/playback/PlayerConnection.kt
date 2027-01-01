@@ -69,39 +69,26 @@ private class QueueSnapshotRefreshListener : MediaController.Listener {
     }
 }
 
-/** Snapshot of playback state, driven by the MediaController. */
 data class PlayerState(
     val song: Song? = null,
     val isPlaying: Boolean = false,
-    /**
-     * The playhead. A field rather than a value: its identity never changes, so
-     * carrying it here costs no invalidation — see [PlaybackPosition].
-     */
+
     val position: PlaybackPosition = PlaybackPosition(),
-    /**
-     * Left here rather than moved alongside the position: it settles once per
-     * track, and [mutableStateOf] compares structurally, so the poll writing it
-     * back unchanged every tick invalidates nothing.
-     */
+
     val durationMs: Long = 0L,
     val error: String? = null,
-    /** True while ExoPlayer is buffering — including our own stream-URL resolution. */
+
     val isLoading: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val queue: List<Song> = emptyList(),
     val queueIndex: Int = 0,
-    /**
-     * Whether the queue has somewhere to go either side of the current track.
-     * Taken from the player rather than [queueIndex], so the wrap-around of
-     * repeat-all is already accounted for.
-     */
+
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
-    /** True while the current item is the replacement installed by a quality upgrade. */
+
     val isQualityUpgraded: Boolean = false,
 )
 
-/** Binds to [PlaybackService] for the lifetime of the composition. */
 @Composable
 fun rememberMediaController(): MediaController? {
     val context = LocalContext.current
@@ -133,7 +120,6 @@ fun rememberMediaController(): MediaController? {
     return controller
 }
 
-/** Routes the player-screen AutoPlay button through the playback service. */
 fun MediaController.toggleAutoplay() {
     sendCustomCommand(
         SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY),
@@ -141,10 +127,6 @@ fun MediaController.toggleAutoplay() {
     )
 }
 
-/**
- * Routes Shuffle through the playback service so changing its state and
- * reordering the service-owned queue happen as one operation.
- */
 fun MediaController.toggleShuffle() {
     sendCustomCommand(
         SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY),
@@ -152,7 +134,6 @@ fun MediaController.toggleShuffle() {
     )
 }
 
-/** Starts an album/playlist through the service-owned bounded context window. */
 suspend fun MediaController.playBoundedContext(
     songs: List<Song>,
     startIndex: Int,
@@ -172,8 +153,7 @@ suspend fun MediaController.playBoundedContext(
     try {
         sendCustomCommand(
             SessionCommand(ACTION_START_BOUNDED_CONTEXT, Bundle.EMPTY),
-            // Keep the existing key until the service-side command rename. The
-            // value is now a process-local request token, never a Song list.
+
             bundleOf(EXTRA_BOUNDED_CONTEXT_SONGS to token),
         ).await()
     } catch (error: Throwable) {
@@ -182,7 +162,6 @@ suspend fun MediaController.playBoundedContext(
     }
 }
 
-/** Clears the previous queue's service and restart state before starting radio. */
 suspend fun MediaController.beginRadioQueue() {
     sendCustomCommand(
         SessionCommand(ACTION_BEGIN_RADIO_QUEUE, Bundle.EMPTY),
@@ -190,15 +169,6 @@ suspend fun MediaController.beginRadioQueue() {
     ).await()
 }
 
-/**
- * Asks the service to go looking for a better copy of the playing track, now,
- * because the listener asked for it.
- *
- * A session command rather than a `replaceMediaItem` from here: the item has to
- * be rebuilt, the track's cached rendition has to be dropped and the automatic
- * path's verdicts about it have to be cleared, and all three live on the
- * service's side of the session — see [PlaybackService]'s `upgradeQualityNow`.
- */
 fun MediaController.upgradeQuality() {
     sendCustomCommand(
         SessionCommand(ACTION_UPGRADE_QUALITY, Bundle.EMPTY),
@@ -206,9 +176,6 @@ fun MediaController.upgradeQuality() {
     )
 }
 
-/**
- * Asks the service to revert the playing track to YouTube's original stream.
- */
 fun MediaController.revertToOriginal() {
     sendCustomCommand(
         SessionCommand(ACTION_REVERT_TO_ORIGINAL, Bundle.EMPTY),
@@ -216,9 +183,6 @@ fun MediaController.revertToOriginal() {
     )
 }
 
-/**
- * Asks the service to smoothly transition the playing track to another version/rendition.
- */
 fun MediaController.swapToVersion(targetSong: Song) {
     sendCustomCommand(
         SessionCommand(ACTION_SWAP_VERSION, Bundle.EMPTY),
@@ -226,19 +190,6 @@ fun MediaController.swapToVersion(targetSong: Song) {
     )
 }
 
-/**
- * The credited artists, read back out of the two parallel lists they travel in.
- *
- * A `Song` is a data class and a `MediaItem`'s extras are a `Bundle`, which
- * holds scalars and collections of them — so the credits cross as their names
- * and their ids side by side rather than as the list itself. A blank id is a
- * name YouTube stated without a channel behind it, which is kept so the credit
- * still reads; it simply has no page to open.
- *
- * Shorter of the two lists wins, and they are written together, so a bundle
- * that has been through something which dropped one of them yields what is left
- * rather than a list of names with no ids or ids with no names.
- */
 private fun Bundle.artistsFromBundle(): List<ArtistRef> {
     val names = getStringArrayList(ARTISTS_NAMES).orEmpty()
     val ids = getStringArrayList(ARTISTS_IDS).orEmpty()
@@ -275,8 +226,7 @@ fun Song.toSongBundle(): Bundle = bundleOf(
     "isExplicit" to (isExplicit ?: false),
     "queueTier" to queueTier.name,
     "queueEntryId" to queueEntryId,
-    // `bundleOf` has no overload for a list of strings, so the two halves of
-    // the credits go in afterwards.
+
 ).apply {
     putStringArrayList(ARTISTS_NAMES, ArrayList(artists.map { it.name }))
     putStringArrayList(ARTISTS_IDS, ArrayList(artists.map { it.browseId.orEmpty() }))
@@ -313,7 +263,6 @@ fun songFromBundle(b: Bundle): Song {
     )
 }
 
-/** Flushes the current radio queue to disk before reporting that it started. */
 suspend fun MediaController.commitRadioQueue() {
     sendCustomCommand(
         SessionCommand(ACTION_COMMIT_RADIO_QUEUE, Bundle.EMPTY),
@@ -321,14 +270,6 @@ suspend fun MediaController.commitRadioQueue() {
     ).await()
 }
 
-
-/**
- * Marks the span of a queue-row drag — see [PartySync.beginQueueDrag]. Each
- * neighbour the row crosses is still its own `moveMediaItem`, sent the moment
- * it happens so the local queue and the on-screen list stay in step; this only
- * tells a jam's party sync to hold its publish until the row is dropped,
- * instead of sending one for every neighbour crossed along the way.
- */
 fun MediaController.setQueueDragActive(active: Boolean) {
     sendCustomCommand(
         SessionCommand(ACTION_QUEUE_DRAG, Bundle.EMPTY),
@@ -336,7 +277,6 @@ fun MediaController.setQueueDragActive(active: Boolean) {
     )
 }
 
-/** A queue-screen swipe moves this occurrence rather than adding a second copy. */
 suspend fun MediaController.moveQueueEntryToUser(index: Int, song: Song): Boolean =
     try {
         sendCustomCommand(
@@ -353,11 +293,6 @@ suspend fun MediaController.moveQueueEntryToUser(index: Int, song: Song): Boolea
         false
     }
 
-/**
- * A queue-screen tap on a history row: played again at the playhead, keeping
- * later history as history. False when the service left the queue as it was
- * (a party, a bounded context, a row that moved): seek to it instead.
- */
 suspend fun MediaController.replayFromHistory(index: Int, song: Song): Boolean =
     try {
         sendCustomCommand(
@@ -374,7 +309,6 @@ suspend fun MediaController.replayFromHistory(index: Int, song: Song): Boolean =
         false
     }
 
-/** Only queue-screen removals enter the service's transient Undo history. */
 suspend fun MediaController.removeQueueItemWithUndo(index: Int, song: Song): Boolean =
     acknowledgedQueueEdit(
         ACTION_QUEUE_REMOVE_WITH_UNDO,
@@ -412,7 +346,6 @@ private suspend fun MediaController.acknowledgedQueueEdit(action: String, args: 
         false
     }
 
-/** Mirrors the controller into Compose state, polling position while playing. */
 @Composable
 fun rememberPlayerState(controller: MediaController?): PlayerState {
     val position = remember { PlaybackPosition() }
@@ -422,22 +355,8 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
     DisposableEffect(controller, queueRefreshRevision) {
         val player = controller ?: return@DisposableEffect onDispose {}
 
-        // A MediaController reads each item across the session boundary. Keep
-        // the converted queue until its timeline actually changes; playback,
-        // buffering, repeat and metadata events do not require another O(n)
-        // walk over a large playlist.
         var queueSnapshot = emptyList<Song>()
 
-        // Set when the timeline change was the *contents* changing, which is the
-        // only kind this has to convert again.
-        //
-        // `EVENT_TIMELINE_CHANGED` on its own is not that question. It also
-        // fires for `TIMELINE_CHANGE_REASON_SOURCE_UPDATE`, which every track
-        // raises as its source is prepared and reports its real duration — the
-        // running order is identical, only the window it describes has filled
-        // in. Rebuilding on those meant a thousand-track queue converted a
-        // thousand songs out of the session for every track it loaded, on the
-        // main thread, for as long as the queue kept playing.
         var queueChanged = false
         var authoritativeQueueChange = false
 
@@ -460,8 +379,7 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
                     queueSnapshot = queueSnapshot.toMutableList().also { it[index] = item.toSong() }
                 }
             }
-            // Synced here too, so seeking while paused or buffering still moves
-            // the scrubber (the poll loop only runs on play).
+
             val playing = player.isPlaying
             position.report(player.currentPosition.coerceAtLeast(0L), isPlaying = playing)
             state = state.copy(
@@ -482,9 +400,7 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
 
         val listener = object : Player.Listener {
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-                // The count guard is belt and braces: a playlist change is the
-                // only reason the queue can be a different length, so if it is,
-                // this must convert it again whatever the reason claims.
+
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED ||
                     timeline.windowCount != queueSnapshot.size
                 ) {
@@ -507,18 +423,13 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
                     }
                 }
             }
-            // Every jump the player makes — a seek, a skip, a repeat starting
-            // over, a stretch of silence skipped — is announced here, ahead of
-            // the `onEvents` that reports where it landed. It is the only thing
-            // the lyrics accept as a reason to go backwards; see PlaybackPosition.
+
             override fun onPositionDiscontinuity(
                 oldPosition: Player.PositionInfo,
                 newPosition: Player.PositionInfo,
                 reason: Int,
             ) {
-                // Except a loop mix re-anchoring the playhead through its tempo
-                // ramp: reported moving forward, and only a reading to correct
-                // towards, not a jump. Its loop wraps go backwards and count.
+
                 val reanchor = reason == Player.DISCONTINUITY_REASON_INTERNAL &&
                     newPosition.positionMs > oldPosition.positionMs
                 if (!reanchor) position.seeks++
@@ -542,12 +453,6 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
         onDispose { player.removeListener(listener) }
     }
 
-    // Only while the app is on screen. The poll exists to move a scrubber, and
-    // a scrubber behind a locked screen is not being read — but the loop is a
-    // plain `delay`, so without this it went on making two binder round-trips a
-    // second to the media session for the whole time the phone was in a pocket.
-    // Nothing is lost by stopping: `sync` above runs on the controller's own
-    // events, and the first thing that happens on the way back is a fresh read.
     val foreground = rememberIsForeground()
     LaunchedEffect(controller, state.isPlaying, foreground) {
         while (controller != null && state.isPlaying && foreground) {
@@ -560,13 +465,6 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
     return state
 }
 
-/**
- * The inverse of [toMediaItem], as far as a MediaItem can carry a [Song].
- *
- * It has to round-trip the fields used by the live queue UI and playback
- * service. A field dropped here disappears as soon as a Song passes through
- * Media3, because controllers and service helpers read it back through this.
- */
 fun MediaItem.toSong() = Song(
     videoId = mediaId,
     title = mediaMetadata.title?.toString().orEmpty(),
@@ -600,11 +498,9 @@ internal val mediaItemTiers = java.util.Collections.synchronizedMap(java.util.We
 internal val mediaItemEntryIds = java.util.Collections.synchronizedMap(java.util.WeakHashMap<MediaItem, String>())
 internal val mediaItemCanonicalIndices = java.util.Collections.synchronizedMap(java.util.WeakHashMap<MediaItem, Int>())
 
-/** @see Song.fromAutoplay */
 val MediaItem.fromAutoplay: Boolean
     get() = queueTier == QueueTier.AUTOPLAY
 
-/** @see Song.queueTier */
 val MediaItem.queueTier: QueueTier
     get() {
         val tierFromExtras = when (mediaMetadata.extras?.getString(EXTRA_QUEUE_TIER)) {
@@ -620,11 +516,9 @@ val MediaItem.queueTier: QueueTier
         return tierFromExtras ?: mediaItemTiers[this] ?: QueueTier.CONTEXT
     }
 
-/** @see Song.queueEntryId */
 val MediaItem.queueEntryId: String?
     get() = mediaMetadata.extras?.getString(EXTRA_QUEUE_ENTRY_ID) ?: mediaItemEntryIds[this]
 
-/** Public metadata keys for queue categorization and immutable queue entry identity. */
 const val EXTRA_QUEUE_TIER = "ethereal.queueTier"
 const val EXTRA_QUEUE_ENTRY_ID = "ethereal.queueEntryId"
 const val EXTRA_CANONICAL_INDEX = "ethereal.canonicalIndex"
@@ -633,7 +527,6 @@ const val EXTRA_QUEUE_REFRESH_ENTRY_ID = "ethereal.queueRefresh.entryId"
 const val EXTRA_QUEUE_REFRESH_MEDIA_ID = "ethereal.queueRefresh.mediaId"
 const val EXTRA_QUEUE_REFRESH_TIER = "ethereal.queueRefresh.tier"
 
-/** Provenance index within the canonical collection (0-based). */
 val MediaItem.canonicalIndex: Int?
     get() {
         val extras = mediaMetadata.extras
@@ -644,68 +537,33 @@ val MediaItem.canonicalIndex: Int?
         return mediaItemCanonicalIndices[this]
     }
 
-/**
- * Marks a queue entry as AutoPlay's rather than the user's. Carried on the
- * MediaItem so it survives the trip through the session — the queue belongs to
- * the player, and the UI only ever sees it back through a MediaController.
- */
 private const val EXTRA_FROM_AUTOPLAY = "ethereal.fromAutoplay"
 
-/** @see Song.radioName */
 private const val EXTRA_RADIO_NAME = "ethereal.radioName"
 
-/** @see Song.playbackSource */
 private const val EXTRA_PLAYBACK_SOURCE = "ethereal.playbackSource"
 private const val EXTRA_PLAYBACK_SOURCE_TYPE = "ethereal.playbackSourceType"
 private const val EXTRA_PLAYBACK_SOURCE_ID = "ethereal.playbackSourceId"
 
-/**
- * The artist and album pages this track hangs under, when they are known.
- *
- * Carried so they survive the round trip through the session: the player's own
- * menu backfills them with a lookup when they are missing (see MainActivity's
- * `links`), but a queue restored after a restart, or a track read back by the
- * service, has only what the item carries.
- */
 private const val EXTRA_ARTIST_ID = "ethereal.artistId"
 private const val EXTRA_ALBUM_ID = "ethereal.albumId"
 
-/** @see Song.setVideoId */
 private const val EXTRA_SET_VIDEO_ID = "ethereal.setVideoId"
 
-/** @see Song.localUri */
 internal const val EXTRA_LOCAL_URI = "ethereal.localUri"
 
-/** @see Song.localPath */
 internal const val EXTRA_LOCAL_PATH = "ethereal.localPath"
 
-/**
- * How long the track runs, as the row that queued it said.
- *
- * On the item rather than left to [MediaMetadata.durationMs] because that field
- * is the *player's* to state, and the player takes its own figure from the
- * decoder. This one is the claim a cross-source match is made on — see
- * [TrackMatcher] — and the two disagree often enough that overwriting either
- * with the other loses information. Carried so that [toSong] can give it back
- * to the live queue and matching code.
- */
 private const val EXTRA_DURATION = "ethereal.durationText"
 private const val EXTRA_EXPLICIT = "ethereal.explicit"
 
-/**
- * @see Song.sourceQuality — carried so an addon row rebuilt from the queue
- * (a restore, a reorder) keeps the `&mix=` its first item had; see
- * [SourceResolver.MIX_PARAM].
- */
 private const val EXTRA_SOURCE_QUALITY = "ethereal.sourceQuality"
 private const val EXTRA_SOURCE_HI_RES = "ethereal.sourceHiRes"
 private const val EXTRA_IS_VIDEO = "ethereal.isVideo"
 private const val EXTRA_VIDEO_ORIGIN = "ethereal.isVideoOrigin"
 
-/** Set only on the replacement item produced by [QualityUpgrade]. */
 const val EXTRA_QUALITY_UPGRADED = "ethereal.qualityUpgraded"
 
-/** Whether this item was selected from a music-video row, even after conversion. */
 val MediaItem.isVideoOrigin: Boolean
     get() = mediaMetadata.extras?.getBoolean(EXTRA_VIDEO_ORIGIN) == true ||
         mediaMetadata.extras?.getBoolean(EXTRA_IS_VIDEO) == true
@@ -715,25 +573,10 @@ fun MediaController.autoplaySectionStart(): Int = autoplaySectionStart(
     currentIndex = currentMediaItemIndex,
 )
 
-/**
- * Custom scheme; PlaybackService resolves the real stream URL at play time.
- *
- * A video-tagged [Song] plays using the video's own audio by default. The
- * player can explicitly replace just the current item with a catalogue match.
- */
-/**
- * MP4-family containers (m4a/aac/amr/wma/...) store their header or trailing
- * metadata in a way that needs backward seeking to parse, which the
- * content:// route (ContentDataSource) doesn't reliably support — the same
- * bytes read fine as a plain file. Formats like flac/mp3/ogg/webm already
- * seek correctly through content:// and are left alone.
- */
 private val DIRECT_FILE_URI_EXTENSIONS = setOf(
     "m4a", "m4b", "m4p", "mp4", "aac", "3ga", "3gp", "3gpp",
     "alac", "amr", "awb", "wma", "aif", "aiff", "ac3", "dts",
-    // DSF keeps its tags at the end, so the extractor reads the tail first and
-    // seeks back to the audio; DFF walks every chunk to the end before it
-    // starts, and seeks back the same way.
+
     "dsf", "dff",
 )
 
@@ -745,32 +588,16 @@ private fun resolvePlaybackUri(uriString: String, localPath: String?): String {
     return if (file.exists() && file.canRead()) Uri.fromFile(file).toString() else uriString
 }
 
-/**
- * The `&n=&a=&d=` tail every playback URI carries: what this track is, in the
- * terms [com.music.etherealv2.data.sources.TrackMatcher] compares recordings on.
- *
- * The runtime is the one of the three that can rule a candidate *out* on its
- * own, and it is only ever a hint here — a row that never carried a duration
- * simply omits it and the match is made on title and artist alone, as it was
- * before.
- */
 private fun Song.matchQuery(): String = buildString {
     append("&n=").append(Uri.encode(title))
     append("&a=").append(Uri.encode(artist))
     TrackMatcher.secondsOf(durationText)?.let { append("&d=").append(it) }
     albumName?.takeIf { it.isNotBlank() }?.let { append("&l=").append(Uri.encode(it)) }
     isExplicit?.let { append("&e=").append(if (it) "1" else "0") }
-    // `m` controls source routing, not player policy. A converted catalogue
-    // track keeps [isVideoOrigin] for AutoMix, but is intentionally audio here
-    // so the normal source-quality upgrade path can improve it.
+
     if (isVideo) append("&m=1")
 }
 
-/**
- * `&mix=` on every addon row, naming the mix its search answer said it is, so
- * its play asks for that row and nothing else — see [SourceResolver.MIX_PARAM].
- * Empty for every other source.
- */
 private fun Song.pickedMixQuery(configId: String): String {
     if (SourceRegistry.config(configId)?.kind != SourceKind.ADDON) return ""
     return "&${SourceResolver.MIX_PARAM}=${SourceResolver.mixOf(sourceQuality)}"
@@ -778,54 +605,17 @@ private fun Song.pickedMixQuery(configId: String): String {
 
 fun Song.toMediaItem(): MediaItem {
     val sourceTrack = SourceRegistry.parseTrackKey(videoId)
-    // A row from search or a playlist carries no file of its own, but the track
-    // may still be on disk from a download — see [Downloads.saved].
-    //
-    // Answered *here*, where the item is built, rather than in the player's
-    // stream resolver, because everything downstream decides what to do by the
-    // scheme the item arrives with: [AudioCache.playbackFactory] sends file and
-    // content URIs past the disk cache instead of writing a second copy of
-    // them, and DefaultDataSource picks ContentDataSource off the same scheme.
-    // A local URI substituted further down lands inside the half of the chain
-    // that only speaks HTTP, where OkHttp rejects it as a malformed URL — which
-    // is what a downloaded track played from search used to do, four times over,
-    // before giving up.
-    //
-    // Both halves are checked, not just the record: a claim about a folder this
-    // app does not own — see [Downloads] — outlives the file it names whenever
-    // one is deleted from a file manager, and trusting either unchecked sent the
-    // player a `file://` uri to a path that had simply stopped existing.
-    //
-    // [localUri] needs it just as much as the lookup does, and for a reason that
-    // is easy to miss: it is not only set from a folder read that just verified
-    // the file. It also round-trips off the player's own item through
-    // [MediaItem.toSong], so an item waiting in the live queue can carry a URI
-    // that has become stale since it was created. Checking only the lookup
-    // leaves that path unguarded.
+
     val offlineUri = localUri?.takeUnless(Downloads::isMissingLocalFile)
         ?: Downloads.verifiedSavedUri(videoId)
     val uriString = offlineUri ?: when {
         videoId.startsWith("content://") || videoId.startsWith("file://") -> videoId
-        // Title, artist and runtime ride along in the URI because they are what
-        // a cross-source match is made on, and the resolver runs on ExoPlayer's
-        // loader thread with nothing but a DataSpec in hand — see
-        // [SourceResolver.resolve]. Read-ahead resolves tracks that aren't the
-        // current item, so reaching back for the session's metadata isn't an
-        // option either.
+
         sourceTrack != null -> SourceRegistry.trackUri(sourceTrack.first, sourceTrack.second)
             .let { "$it${matchQuery()}${pickedMixQuery(sourceTrack.first)}" }
-        // A track the listener reverted by hand stays reverted — see
-        // [OriginalVersion]. Applied here rather than at the one menu that
-        // reverts, because "stays" has to mean the next queue entry built for
-        // this song too: another play from a list, a restored queue, Android
-        // Auto. Everything downstream reads the item's URI and nothing reads
-        // the preference, so this is the only place it has to be said.
+
         OriginalVersion.isPinned(videoId) -> directYouTubeUri()
-        // The same three fields, for the same reason, on the YouTube path: a
-        // source ranked above YouTube gets offered this track before YouTube
-        // resolves it — see [SourceResolver.substituteForYouTube] — and that
-        // match is made on them, which the loader thread has no other way to
-        // reach.
+
         else -> "ethereal://watch?v=$videoId${matchQuery()}"
     }
     return MediaItem.Builder()
@@ -835,46 +625,15 @@ fun Song.toMediaItem(): MediaItem {
         MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
-            // The release this track came off, when whoever queued it knew.
-            //
-            // A native field rather than an extra because Media3 bundles this
-            // one across the session on its own, and because the lock screen and
-            // Android Auto both draw it — a track queued from an album page had
-            // the name in hand all along and was arriving at those surfaces
-            // without it. It is also what the Replay's album chart is counted
-            // on: read back off the player, a track with no album here is a
-            // track that cannot be filed under one.
+
             .setAlbumTitle(albumName)
-            // Sized here rather than left as stored: this is what the lock
-            // screen, the notification and Android Auto draw, all of them
-            // large, and none of them go back for a better copy later.
-            //
-            // Media3 loads this itself, with no way to try a second URL, so a
-            // YouTube cover goes at the size every video has: a larger one is a
-            // 404 for an old upload, and a blank lock screen. It is also read
-            // back as the queue row's thumbnail, which wants no 1280px copy.
+
             .setArtworkUri(artworkAt(NOTIFICATION_ART_PX)?.let { youTubeThumbnailFallback(it) ?: it }?.toUri())
-            // System media surfaces (One UI's Now Bar, Android Auto, Assistant)
-            // classify a session by its media type; untyped sessions get treated
-            // as generic audio and lose the music-specific card.
+
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(true)
             .setIsBrowsable(false)
-            // What a queue entry has to carry about itself: which section of
-            // the queue it belongs to, whether it is playing off the device,
-            // and how long the row that queued it said it runs. The uri two
-            // lines up answers the second question but does not survive the
-            // trip back out — Media3 leaves a MediaItem's localConfiguration
-            // out of the bundle it sends to a MediaController — so without this
-            // a track playing from a file reaches the UI looking like any other
-            // YouTube track, and the player's menu offers to rate, download and
-            // share it.
-            //
-            // Set for every track rather than only the local and AutoPlay ones,
-            // because the runtime applies to all of them: gated on those two, a
-            // plain YouTube track carries no extras at all, so [toSong] reads
-            // back a null duration and later matching loses the `&d=` it
-            // depends on.
+
             .apply {
                 if (queueTier != QueueTier.CONTEXT || queueEntryId != null || fromAutoplay ||
                     offlineUri != null || durationText != null ||
@@ -916,12 +675,6 @@ fun Song.toMediaItem(): MediaItem {
     }
 }
 
-/**
- * The current song reopened through YouTube alone, bypassing every substitute
- * and quality-upgrade path.  The separate rendition tag is essential: the
- * base cache key may currently contain JioSaavn or module bytes, and resuming
- * that entry as though it were a YouTube WebM corrupts the stream.
- */
 fun Song.toDirectYouTubeMediaItem(): MediaItem =
     toMediaItem().buildUpon()
         .setUri(directYouTubeUri())
@@ -930,33 +683,6 @@ fun Song.toDirectYouTubeMediaItem(): MediaItem =
 private fun Song.directYouTubeUri(): String =
     "ethereal://watch?v=$videoId${matchQuery()}&$DIRECT_YOUTUBE_PARAMETER=1&q=original"
 
-/**
- * Whether there is a YouTube upload behind this song to go back *to* — the
- * question "Revert to original" only means something for.
- *
- * Offered for any track that has one rather than only for a track a quality
- * upgrade has visibly swapped, because the swap is not the only way to end up
- * on a copy that is wrong. A source ranked above YouTube gets first refusal on
- * every track — see [SourceResolver.substituteForYouTube] — so a song can be
- * playing JioSaavn's or a module's idea of it from its very first second, with
- * nothing on screen having changed and nothing to undo. Those are precisely the
- * ones worth doubting: the match is made on title, artist and runtime, and a
- * live version, a remaster or a different mix agreeing on all three is a
- * catalogue's ordinary business. The listener is the only one who can hear that
- * it is the wrong recording, and until this was always available they had no
- * way to say so.
- *
- * The three exclusions are all "there is no such upload", not "reverting would
- * be unwise":
- *
- *  - a track queued from a module's own catalogue has no YouTube id at all,
- *    only a source-and-track key that would build a nonsense URI;
- *  - a file on the device is identified by its own `content://` or `file://`
- *    URI, for the same reason;
- *  - a music video *is* the YouTube upload, so there is nowhere for it to go.
- *    Its catalogue match is a separate control with its own way back — see
- *    `VideoAudioVersionButton`.
- */
 fun Song.hasYouTubeOriginal(): Boolean =
     videoId.isNotBlank() &&
         !videoId.startsWith("content://") &&
@@ -964,24 +690,8 @@ fun Song.hasYouTubeOriginal(): Boolean =
         !isVideo &&
         SourceRegistry.parseTrackKey(videoId) == null
 
-/** A playback URI carrying this is explicitly requested YouTube, never a substitute. */
 const val DIRECT_YOUTUBE_PARAMETER = "direct_youtube"
 
-/**
- * Which track a playback URI is for, as a media id — the inverse of the URI
- * [toMediaItem] builds, as far as the identity goes.
- *
- * Needed because most of what this app does to a track happens somewhere that
- * has only the URI: the resolver runs on ExoPlayer's loader thread with a
- * DataSpec in hand, and read-ahead means the track being fetched is usually not
- * the one playing. That is what makes it the answer to "whose log line is this"
- * — see [com.music.etherealv2.data.TrackLog.about].
- *
- * Deliberately not the cache key, which looks similar and is not the same
- * thing: that one splits a track's renditions apart on purpose and spells a
- * source-backed track differently again, so filing lines under it would scatter
- * one song's story across several names.
- */
 fun mediaIdIn(uri: Uri): String? = if (uri.authority == "source") {
     val configId = uri.getQueryParameter("s")
     val trackId = uri.getQueryParameter("t")
@@ -990,27 +700,13 @@ fun mediaIdIn(uri: Uri): String? = if (uri.authority == "source") {
     uri.getQueryParameter("v")
 }
 
-/**
- * Replaces the queue with [songs] and starts it.
- *
- * Suspending because of the mapping: [toMediaItem] is not the cheap struct copy
- * it looks like — it builds a URI and a metadata bundle per track, and asks
- * [Downloads] whether the file it has on record for the track is still on disk,
- * which is a `stat` per downloaded song. One track's worth of that is nothing.
- * A playlist's worth is hundreds of milliseconds of it, and run inline it lands
- * on the frame that handles the tap, so the page freezes before the music
- * starts. Built off the main thread and handed to the player back on it, which
- * is where Media3 requires the call to be made.
- */
 suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
     if (songs.isEmpty()) return
     sendCustomCommand(
         SessionCommand(ACTION_CLEAR_BOUNDED_CONTEXT, Bundle.EMPTY),
         Bundle.EMPTY,
     ).await()
-    // A queue started while shuffle is on goes in shuffled rather than being
-    // played out of order — see [QueueShuffle]. The track the user picked still
-    // leads, so it ends up at the top instead of at [startIndex].
+
     val shuffled = QueueShuffle.enabled.value
     val items = withContext(Dispatchers.Default) {
         val songsWithIds = songs.map { song ->
@@ -1044,9 +740,5 @@ suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
     play()
 }
 
-/**
- * The selected track is moved to the head when a new queue is shuffled, so
- * playback must begin there rather than at its index in the unshuffled list.
- */
 internal fun queueStartIndex(requestedIndex: Int, itemCount: Int, shuffled: Boolean): Int =
     if (shuffled) 0 else requestedIndex.coerceIn(0, itemCount - 1)

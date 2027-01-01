@@ -29,24 +29,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * The addon protocol, end to end, against a real HTTP server.
- *
- * Everything here is about the seam between somebody else's server and this
- * app: what Ethereal puts on the wire, and what it does with what comes back.
- * That is not a seam a hand-rolled fake can test honestly — a fake client
- * would encode the same assumptions the code under test makes, and the bugs
- * worth catching here all live in the gap between an assumption and an actual
- * response. So the server is real, and the only thing mocked is what it says.
- */
 class AddonSourceTest {
 
     private lateinit var server: MockWebServer
 
-    /** What the server answers, per path, set by each test before it runs. */
     private val routes = mutableMapOf<String, MockResponse>()
 
-    /** Every request the server saw, in order, for assertions about the wire. */
     private val seen = mutableListOf<RecordedRequest>()
 
     @Before
@@ -60,12 +48,10 @@ class AddonSourceTest {
             }
         }
         server.start()
-        // Both are read on every stream answer. Pinned so a test asserting on
-        // format never depends on what the machine running it can decode.
+
         DeviceCodecs.forced = true
         AppSettings.dolbyAtmos.value = true
-        // Every fixture manifest declares `etherealAuth`, as an up-to-date
-        // addon must. Attestation needs secure hardware, so this stands in.
+
         AddonAuth.testHeaders = { _, _ -> mapOf(AddonAuth.TOKEN_HEADER to "test-token", AddonAuth.PROOF_HEADER to "test-proof") }
     }
 
@@ -78,13 +64,6 @@ class AddonSourceTest {
         AddonAuth.refuseForTest(null)
     }
 
-    // ── URL handling ──────────────────────────────────────────────────────
-
-    /**
-     * Both forms of the address people actually paste have to land on the same
-     * base, because both are offered to them: an addon's page prints its root
-     * and the browser's address bar prints the manifest it was just shown.
-     */
     @Test
     fun `normalizeBase accepts every form of the address a user might paste`() {
         val expected = "https://addon.example.com"
@@ -95,10 +74,6 @@ class AddonSourceTest {
         assertEquals(expected, AddonClient.normalizeBase("https://addon.example.com/MANIFEST.JSON"))
     }
 
-    /**
-     * A token lives *in the path*, and every later call has to carry it — so
-     * normalisation may take the manifest suffix off and nothing else.
-     */
     @Test
     fun `normalizeBase keeps a token-bearing path intact`() {
         assertEquals(
@@ -107,11 +82,6 @@ class AddonSourceTest {
         )
     }
 
-    /**
-     * The path is the credential, so the path is what a log line must not
-     * carry. This is the opposite of how a module index is redacted, and the
-     * reason is exactly this test.
-     */
     @Test
     fun `redact hides the token in the path and keeps the host`() {
         assertEquals(
@@ -121,8 +91,6 @@ class AddonSourceTest {
         assertEquals("***", AddonClient.redact("not a url"))
     }
 
-    // ── Manifest ──────────────────────────────────────────────────────────
-
     @Test
     fun `a well-formed manifest reports healthy with its name and version`() = runBlocking {
         route("/manifest.json", manifest())
@@ -131,38 +99,21 @@ class AddonSourceTest {
         assertEquals("Test Addon v2.1.0", (health as SourceHealth.Ok).detail)
     }
 
-    /**
-     * An addon that cannot be *searched* has nothing to offer — every lookup
-     * this app makes starts by asking for a track by name — and saying so while
-     * the user is still looking at the URL they pasted is the entire value of
-     * the Test button. A [SourceHealth.Rejected] rather than
-     * [SourceHealth.Unreachable] because retrying will never change the answer.
-     */
     @Test
     fun `an addon that cannot be searched is rejected, not merely unreachable`() = runBlocking {
         route("/manifest.json", json("""{"id":"x","name":"X","bitchordAuth":true,"resources":["stream"]}"""))
-        // No search endpoint either, so the behavioural fallback cannot save it.
+
         val health = source().health()
         assertTrue("expected Rejected, got $health", health is SourceHealth.Rejected)
         assertTrue((health as SourceHealth.Rejected).reason.contains("needs search"))
     }
 
-    /**
-     * Stream is not required. A search row may carry its own `streamURL`, so an
-     * addon declaring only search can still play — refusing it would turn away
-     * something that works.
-     */
     @Test
     fun `an addon that declares search but not stream is accepted`() = runBlocking {
         route("/manifest.json", json("""{"id":"x","name":"X","bitchordAuth":true,"resources":["search"]}"""))
         assertTrue(source().health() is SourceHealth.Ok)
     }
 
-    /**
-     * An addon that never published a manifest still answers a search, so it is
-     * healthy. It has nowhere to declare `etherealAuth`, which the sources row
-     * flags on a line of its own, but that doesn't stop it working.
-     */
     @Test
     fun `an addon with no manifest is healthy when its search endpoint answers`() = runBlocking {
         route("/search", json("""{"tracks":[{"id":"t1","title":"S","artist":"A"}]}"""))
@@ -172,13 +123,10 @@ class AddonSourceTest {
         assertTrue("expected Ok, got $health", health is SourceHealth.Ok)
     }
 
-    // ── Out-of-date addons (no `etherealAuth`) ────────────────────────────
-
     private fun outdatedManifest() = json(
         """{"id":"com.test.old","name":"Old Addon","version":"1.0.0","resources":["search","stream"]}""",
     )
 
-    /** Flagged on the sources row, not refused: the health line reads as for any working addon. */
     @Test
     fun `a manifest without etherealAuth is still healthy`() = runBlocking {
         route("/manifest.json", outdatedManifest())
@@ -188,11 +136,6 @@ class AddonSourceTest {
         assertTrue("expected Ok, got $health", health is SourceHealth.Ok)
     }
 
-    /**
-     * Out of date, but working: searched and streamed from as before, with no
-     * credentials sent, and unaffected by this device being refused
-     * verification, since it never asked for it.
-     */
     @Test
     fun `an out-of-date addon is still searched and streamed without credentials`() = runBlocking {
         route("/manifest.json", outdatedManifest())
@@ -207,7 +150,6 @@ class AddonSourceTest {
         assertTrue(sent.none { it.getHeader(AddonAuth.TOKEN_HEADER) != null })
     }
 
-    /** A manifest that says `false` is the same as one that says nothing. */
     @Test
     fun `etherealAuth false is out of date but still searched`() = runBlocking {
         route(
@@ -219,7 +161,6 @@ class AddonSourceTest {
         assertEquals(1, source().search("S", 10, false, null).size)
     }
 
-    /** The sources screen and the add dialog both read this, so the auth service's reason has to reach it. */
     @Test
     fun `a device the auth service refuses is reported in its words`() = runBlocking {
         route("/manifest.json", manifest())

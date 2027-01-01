@@ -9,16 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Which of the two quality rows the player menu leads with.
- *
- * They are the same row in the same place: "Revert to original" for a track
- * playing a substituted copy, "Upgrade quality" for one held on YouTube's own.
- * Choosing between them used to read the listener's own revert pin and nothing
- * else, so an upgrade that was found, swapped in and then failed to prove
- * itself — which reverts automatically and pins nothing — left the menu
- * offering to revert a track already playing YouTube's Opus.
- */
 class PlayerQualityMenuTest {
 
     private val videoId = "i1o1p_DD6TU"
@@ -28,7 +18,6 @@ class PlayerQualityMenuTest {
         StreamChoice.forget(videoId)
     }
 
-    /** The reported case: reverted after a failed upgrade, back on YouTube's Opus. */
     @Test
     fun `a track back on YouTube's own stream is offered an upgrade`() {
         StreamChoice.remember(videoId, SourceStream("https://yt/opus"), substituted = false)
@@ -84,7 +73,6 @@ class PlayerQualityMenuTest {
         )
     }
 
-    /** A cached substitute is still a substitute, and keeps the revert row. */
     @Test
     fun `a track replayed from a substitute's cached copy keeps its revert row`() {
         listOf(AudioCache.Origin.JIOSAAVN, AudioCache.Origin.OTHER).forEach { origin ->

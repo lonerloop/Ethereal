@@ -68,12 +68,6 @@ private fun extractSpdcToken(): String? {
     }
 }
 
-/**
- * Signs the login WebView out of Spotify. Disconnecting only forgot the
- * stored cookie, and the WebView's own jar would have signed the next
- * "Sign in" straight back in. Only Spotify's cookies go — the same jar holds
- * the YouTube Music sign-in.
- */
 fun clearSpotifyWebSession() {
     val cookies = CookieManager.getInstance()
     for (url in SPOTIFY_COOKIE_URLS) {
@@ -88,25 +82,13 @@ fun clearSpotifyWebSession() {
         }
     }
     cookies.flush()
-    // Spotify's player also keeps session data in WebStorage. Expiring the
-    // cookies alone leaves that behind for the next account on a shared device.
+
     runCatching {
         val storage = WebStorage.getInstance()
         SPOTIFY_COOKIE_URLS.forEach { storage.deleteOrigin(it) }
     }
 }
 
-/**
- * In-app Spotify sign-in. Lets the real accounts.spotify.com page handle the
- * login, then hands the `sp_dc` cookie to [onConnected] once the page lands on
- * open.spotify.com.
- *
- * Must be hosted as a root overlay, like [DiscordLoginScreen], never inside the
- * page content: that subtree is the `hazeSource` and the glass backdrop, both of
- * which record it into a layer and draw it a second time. A WebView drawn twice
- * flickers, drops parts of the page, and on some devices takes the app down in
- * Chromium's draw functor.
- */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun SpotifyLoginScreen(
@@ -120,9 +102,7 @@ fun SpotifyLoginScreen(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
-                // MATCH_PARENT, not the WRAP_CONTENT Compose hands a bare view:
-                // see DiscordLoginScreen — a zero layout viewport collapses
-                // any page sized off `height: 100%`, and Spotify's is.
+
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -131,12 +111,9 @@ fun SpotifyLoginScreen(
                 settings.domStorageEnabled = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
                 settings.setSupportMultipleWindows(true)
-                // The device's own mobile Chrome, minus the WebView markers. A
-                // desktop user agent served the desktop layout scaled into a
-                // phone, where part of the page fell off screen.
+
                 settings.userAgentString = browserUserAgent(settings.userAgentString)
-                // The user agent alone no longer gets past the email step:
-                // client hints and X-Requested-With have to agree with it.
+
                 applySpotifySignInIdentity(this, settings)
                 setBackgroundColor(0xFF121212.toInt())
                 CookieManager.getInstance().setAcceptCookie(true)
@@ -149,14 +126,12 @@ fun SpotifyLoginScreen(
                     if (sent || !isPostLoginSpotifyUrl(url)) return
                     val token = extractSpdcToken() ?: return
                     sent = true
-                    // Hide before handing over, so the web player this
-                    // landed on doesn't flash up as the overlay tears down.
+
                     view.visibility = View.GONE
                     onConnected(token)
                 }
                 webViewClient = object : WebViewClient() {
-                    // Spotify's own pages and the identity providers its sign-in
-                    // hands off to; anything else is not part of logging in.
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: WebResourceRequest,

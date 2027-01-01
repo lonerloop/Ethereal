@@ -45,7 +45,7 @@ class UpdateAssetSelectionTest {
     @Test
     fun `a different or unreadable package is refused, never thrown`() {
         assertEquals(true, AppUpdateChecker.isExpectedPackage("com.music.etherealv2", "com.music.etherealv2"))
-        // A dev build offered the release APK.
+
         assertEquals(false, AppUpdateChecker.isExpectedPackage("com.music.etherealv2", "com.dev.etherealv2"))
         assertEquals(false, AppUpdateChecker.isExpectedPackage(null, "com.music.etherealv2"))
     }

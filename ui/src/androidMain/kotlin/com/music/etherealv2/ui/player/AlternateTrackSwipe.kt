@@ -58,11 +58,8 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
     private var requestedDirection by mutableFloatStateOf(0f)
     private var lastCommittedSwipeId by mutableStateOf<String?>(null)
 
-    // A new song seen in composition, before [update] starts its motion. Not state: [update] clears it
-    // in the same pass, together with the state that readers of the elevation observe.
     private var arrivingId: String? = null
 
-    /** Marks [trackId] as arriving, so its first frame is already lifted however the change was made. */
     fun markArriving(trackId: String) {
         arrivingId = trackId
     }
@@ -76,15 +73,12 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
         return true
     }
 
-    // The promoted cover may already be composed before the swipe's SideEffect settles the offset.
     fun artworkOffset(currentTrack: Song): Float = when {
         currentTrack.swipeIdentity == awaitingId -> 0f
         currentTrack.swipeIdentity == requestedTrack && requestedDirection != 0f -> -requestedDirection
         else -> offset
     }
 
-    // Synchronous Frame-1 elevation for the current (slot == 0) vinyl disc so it NEVER snaps to 0f
-    // for a single frame when a swiped or button-swapped track promotes to current.
     fun currentDropElevation(currentTrack: Song): Float = when {
         currentTrack.swipeIdentity == arrivingId -> 1f
         currentTrack.swipeIdentity == awaitingId -> 1f
@@ -93,16 +87,12 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
         else -> maxOf(incomingDrop, (kotlin.math.abs(offset) * 1.6f).coerceIn(0f, 1f))
     }
 
-    // Synchronous elevation for neighbor (slot != 0) vinyl discs:
-    // - During button swap Beat 1, the outgoing disc starts flat on the platter (0f) and lifts smoothly to 1f.
-    // - During swipe, the incoming neighbor hovers cleanly at lifted height (1f).
     fun neighborDropElevation(currentTrack: Song): Float = when {
         currentTrack.swipeIdentity == requestedTrack && requestedDirection != 0f -> 0f
         isButtonSwapping -> outgoingLift
         else -> 1f
     }
 
-    // True only when the current vinyl is centered on the spindle, fully dropped, and not being dragged.
     fun isRecordLanded(currentTrack: Song): Boolean = when {
         currentTrack.swipeIdentity == awaitingId -> false
         currentTrack.swipeIdentity == requestedTrack && requestedDirection != 0f -> false
@@ -140,8 +130,7 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
             if (reduced) offset = 0f else settle(target, speed)
             if (next != null) {
                 skip()
-                // Previous may restart the current song, or the playback queue can
-                // change during the gesture. Recover if the intended item does not arrive.
+
                 delay(1000)
                 awaitingId = null
                 isDragging = false
@@ -187,8 +176,7 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
             return
         }
         if (committed) {
-            // Swipe already cleared the tonearm and slid the incoming disc to dead center at elev = 1f.
-            // Drop straight down onto the platter with zero 1-frame snap and zero mid-air pause.
+
             offset = 0f
             isButtonSwapping = false
             outgoingLift = 0f
@@ -204,8 +192,7 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
             return
         }
         if (motionDirection == 0f) {
-            // Track changed from Queue/Search/external without a directional neighbor:
-            // Beat 1: let tonearm clear to edge, Beat 3: drop new record down.
+
             offset = 0f
             isButtonSwapping = false
             outgoingLift = 0f
@@ -221,33 +208,31 @@ internal class AlternateTrackSwipe(private val scope: CoroutineScope) {
             }
             return
         }
-        // Button Next/Previous (or auto-advance to next/prev):
-        // Hold offset at -motionDirection so the outgoing disc stays visually centered on the platter
-        // while Beat 1 lifts the tonearm & outgoing record smoothly off the platter.
+
         offset = -motionDirection
         isButtonSwapping = true
         outgoingLift = 0f
         incomingDrop = 1f
         recordLanded = false
         job = scope.launch {
-            // Beat 1: tonearm clears to edge while outgoing disc lifts smoothly off platter.
+
             Animatable(0f).animateTo(1f, tween(90, easing = FastOutSlowInEasing)) {
                 outgoingLift = value
             }
             outgoingLift = 1f
-            // Beat 2: horizontal swap at lifted height (both discs stay at elev = 1f).
+
             Animatable(offset).animateTo(0f, tween(230, easing = FastOutSlowInEasing)) {
                 offset = value
             }
             offset = 0f
             isButtonSwapping = false
             outgoingLift = 0f
-            // Beat 3: now centered over the spindle, drop straight down onto the platter.
+
             Animatable(1f).animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 360f)) {
                 incomingDrop = value
             }
             incomingDrop = 0f
-            // Beat 4: signal VinylTonearm to glide from resting edge to groove & lower needle.
+
             recordLanded = true
         }
     }
@@ -277,7 +262,7 @@ internal fun rememberAlternateTrackSwipe(
     var last by remember { mutableStateOf(song) }
     var oldNext by remember { mutableStateOf(next) }
     var oldPrevious by remember { mutableStateOf(previous) }
-    // Covers changes no button or swipe announced: a song ending, a headset or notification control.
+
     if (animate && record && last.swipeIdentity != song.swipeIdentity) swipe.markArriving(song.swipeIdentity)
     SideEffect {
         if (last.swipeIdentity != song.swipeIdentity) {

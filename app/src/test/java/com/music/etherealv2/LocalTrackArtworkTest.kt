@@ -17,8 +17,7 @@ class LocalTrackArtworkTest {
 
     @Test
     fun tracksOfOneUntaggedFolder_keepTheirOwnCovers() {
-        // Both of these sit in MediaStore's catch-all "Music" album; each still
-        // has to point at its own picture rather than the album's one.
+
         assertNotEquals(
             LocalMediaRepository.trackArtworkUrl("content://media/external/audio/media/2787"),
             LocalMediaRepository.trackArtworkUrl("content://media/external/audio/media/2799"),

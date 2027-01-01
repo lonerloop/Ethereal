@@ -1,22 +1,3 @@
-/*
- * BitChord: plans the mix between two songs from their analysis (Beat This!'s
- * head and tail grids, the open-unmix vocal mask, energy, key, audible
- * bounds). It reads the pair ([PairFacts]), lets [MixStrategy] pick a style,
- * and times it: where the outgoing song leaves, where the incoming one comes
- * in, how long, at what rate. Pure: no audio here, so the controller, the seek
- * bar's marker and the mix view all plan the same mix.
- *
- * Ported from the desktop player's playback/automix/engine/planner.ts, so the
- * phone and the desktop mix a pair the same way.
- *
- * Copyright (C) 2026 Kushagra Singh
- *
- * This program is free software: you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation, either version 3 of the License, or (at your option)
- * any later version.
- */
-
 package com.music.etherealv2.playback.smart
 
 import kotlin.math.abs
@@ -25,12 +6,11 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-/** A constant beat grid, in one song's own seconds. */
 data class MixGrid(
     val beatSec: Double,
     val downbeatSec: Double,
     val bpm: Double,
-    /** 0..1: Beat This!'s 0.35-0.95 scale mapped so 0.55 (beat-matchable) lands at 0.33. */
+
     val confidence: Double,
 ) {
     val barSec: Double get() = beatSec * BEATS_PER_BAR
@@ -42,25 +22,25 @@ data class MixGrid(
 
     companion object {
         const val BEATS_PER_BAR = 4
-        const val BEATS_PER_PHRASE = 32 // 8 bars
+        const val BEATS_PER_PHRASE = 32
     }
 }
 
 data class MixPlanInput(
-    /** The outgoing song's analysis; an unusable one plans as a song with no grid. */
+
     val out: TrackAnalysis,
-    /** The incoming song's analysis, or an unusable one. */
+
     val into: TrackAnalysis,
     val outId: String,
     val inId: String,
-    /** Both songs' lengths as their players know them, in seconds (0 when unknown). */
+
     val outDurationSec: Double,
     val inDurationSec: Double,
-    /** The earliest outgoing position a blend can start at. */
+
     val earliestOutSec: Double,
-    /** The listener's longest blend, in bars. */
+
     val maxBars: Int = 16,
-    /** Set to make this join gapless whatever the analysis says (the same album, a late seek). */
+
     val seamReason: String? = null,
 )
 
@@ -68,90 +48,69 @@ data class MixPlan(
     val style: MixStyle,
     val decision: MixDecision,
     val facts: PairFacts,
-    /** Outgoing position at the blend's start. */
+
     val mixOutSec: Double,
-    /** Incoming position when it starts playing. */
+
     val mixInSec: Double,
-    /** Seconds into the blend the incoming song starts. */
+
     val inStartDelaySec: Double,
-    /** Blend length, in outgoing seconds. */
+
     val durationSec: Double,
-    /** The incoming song's rate through the blend. */
+
     val rate: Double,
-    /** Outgoing bars the blend spans, for a grid style. */
+
     val bars: Int?,
-    /** The outgoing beat in seconds, for a grid style. */
+
     val beatSec: Double?,
     val bassSwapAt: Double?,
     val outBpm: Double,
     val inBpm: Double,
 ) {
-    /** "bass swap by groove: one tempo, keys and vocals clear", for the log and the stats line. */
+
     val describe: String
         get() = "${style.name} by ${decision.strategy}: ${decision.why}" +
             (decision.substitute?.let { " ($it)" } ?: "")
 }
 
 object MixPlanner {
-    /** Below this a beat-lock is more likely confidently wrong than right: a clean crossfade beats a bad beatmatch. */
+
     const val MIN_GRID_CONFIDENCE = 0.2
 
-    /** No blend runs longer than this, nor a quarter of the outgoing song. */
     private const val FADE_CAP_SEC = 20.0
     private const val FADE_CAP_SHARE = 0.25
 
-    /** Quieter than this under a song's loudest moment is silence, as on the desktop. */
     private const val SILENCE_DB = 45.0
 
-    /** How near a track's start (or end) a level curve has to reach to say where its sound starts (or ends). */
     private const val LEVEL_EDGE_SEC = 0.25
 
-    /**
-     * No blend starts before this share of the outgoing song: a mix belongs in
-     * its last quarter. The analyzer's outro can fall mid-song, at any drop in
-     * energy, and anchored there the blend ran in the middle of the track.
-     */
     const val LAST_PART_SHARE = 0.75
 
-    /** A blend ends this far before the outgoing song's audible end. */
     private const val END_GUARD_SEC = 0.3
 
-    /** Blend lengths, in bars, a grid blend is rounded down to. */
     private val BAR_STEPS = intArrayOf(16, 8, 4, 2, 1)
 
-    /** The phone's key confidence from which a key is believed (its analyzer's own trust line). */
     private const val KEY_CONFIDENT = 0.25
 
-    /** A stretch the vocal mask calls sung this much of is sung. */
     private const val SUNG_SHARE = 0.3
 
-    /** A vocal-mask frame above this is sung. */
     private const val VOCAL_ACTIVE = 0.25
 
-    /** Beat This!'s confidence (0.35-0.95, beat-matchable from 0.55) under which a song is too loose for a groove mix. */
     private const val SOFT_BEAT_CONFIDENCE = 0.5
 
-    /** An incoming song at this share of its peak energy where it comes in starts strong. */
     private const val STRONG_ENTRY = 0.8
 
-    /** How far a scored exit may move from its natural point, in phrases. */
     private const val SEARCH_PHRASES = 2
 
-    /** Distances are scored over this many seconds. */
     private const val SCORE_SPAN_SEC = 15.0
 
-    /** The incoming song never starts this close to its own mix-out. */
     private const val IN_TAIL_GUARD_SEC = 15.0
 
-    /** The tempo gap a beatmatch may close: the next song slowed at most 10%, sped up at most 25%. */
     private const val MAX_SLOW_DOWN = 0.1
     private const val MAX_SPEED_UP = 0.25
 
-    /** How far the incoming song may be stretched; [rate] is outgoing BPM over incoming BPM. */
     fun stretchAllowed(rate: Double): Boolean =
         if (rate >= 1) rate - 1 <= MAX_SPEED_UP else 1 - rate <= MAX_SLOW_DOWN
 
-    /** Confidence-scaled blend length: long overlaps on a shaky grid are mush, so weaker grids get shorter blends. */
     fun effectiveBlendBars(requestedBars: Int, fromConfidence: Double, toConfidence: Double): Int {
         val conf = min(fromConfidence, toConfidence)
         if (conf >= 0.6) return requestedBars
@@ -159,7 +118,6 @@ object MixPlanner {
         return min(requestedBars, 4)
     }
 
-    /** Folds half and double time so the stretch stays near 1 (64 vs 128 BPM still beat-locks). */
     private fun foldRate(raw: Double): Double =
         listOf(raw, raw / 2, raw * 2).minByOrNull { abs(it - 1) }!!
 
@@ -171,14 +129,12 @@ object MixPlanner {
         return MixGrid(60.0 / side.bpm, downbeat, side.bpm, mapConfidence(side.confidence))
     }
 
-    /** The whole-track grid, for an analysis with no model side there. */
     private fun wholeGrid(a: TrackAnalysis): MixGrid? {
         if (a.bpm <= 0 || a.beatInterval <= 0) return null
         val downbeat = a.downbeats.firstOrNull() ?: a.firstBeat
         return MixGrid(a.beatInterval, downbeat, 60.0 / a.beatInterval, mapConfidence(a.beatConfidence))
     }
 
-    /** The grid a song is mixed out on (its end) or in on (its opening). */
     fun gridFor(a: TrackAnalysis, outgoing: Boolean): MixGrid? {
         if (!a.isUsable) return null
         return gridOf(if (outgoing) a.tailBeats else a.headBeats) ?: wholeGrid(a)
@@ -187,7 +143,6 @@ object MixPlanner {
     private fun usableGrid(a: TrackAnalysis, outgoing: Boolean): MixGrid? =
         gridFor(a, outgoing)?.takeIf { it.confidence >= MIN_GRID_CONFIDENCE }
 
-    /** The song's energy (0-1 of its peak) at [t], over 16-beat windows as the desktop's curve. */
     private fun energyAt(a: TrackAnalysis, grid: MixGrid?, t: Double): Double {
         val curve = a.energyCurve
         if (curve.isEmpty()) return 0.5
@@ -210,13 +165,6 @@ object MixPlanner {
         return (here / peak).coerceIn(0.0, 1.0)
     }
 
-    /**
-     * Where a song's sound really starts, as the desktop measures it: its first
-     * moment within [SILENCE_DB] of its loudest, off the stored level curves.
-     * Only real silence is skipped — a soft intro is part of the song, and the
-     * analyzer's own audible start (where the music turns sustained and loud)
-     * cut those off. Null when no level curve covers the opening.
-     */
     fun soundStart(a: TrackAnalysis): Double? {
         val floor = silenceFloor(a) ?: return null
         val head = a.levelWindows.firstOrNull { it.startTime <= LEVEL_EDGE_SEC } ?: return null
@@ -225,7 +173,6 @@ object MixPlanner {
         return head.startTime + first / head.frameRate
     }
 
-    /** Where a song's sound really ends: its last moment within [SILENCE_DB] of its loudest. Null without a curve over the end. */
     fun soundEnd(a: TrackAnalysis, durationSec: Double): Double? {
         val floor = silenceFloor(a) ?: return null
         val tail = a.levelWindows.lastOrNull { it.endTime >= durationSec - LEVEL_EDGE_SEC } ?: return null
@@ -234,14 +181,12 @@ object MixPlanner {
         return min(durationSec, tail.startTime + (last + 1) / tail.frameRate)
     }
 
-    /** The level ([levelFromRms] scale, 60 dB to 1) [SILENCE_DB] under the song's loudest frame. */
     private fun silenceFloor(a: TrackAnalysis): Double? {
         val peak = a.levelWindows.maxOfOrNull { w -> w.values.maxOrNull()?.toDouble() ?: 0.0 } ?: return null
         if (peak <= 0) return null
         return peak - SILENCE_DB / 60.0
     }
 
-    /** Share of [from, to) the vocal mask calls sung, or null where its windows cover under 80% of it. */
     fun sungShare(windows: List<CurveWindow>, from: Double, to: Double): Double? {
         if (windows.isEmpty() || !(to > from)) return null
         var sung = 0
@@ -265,7 +210,6 @@ object MixPlanner {
         "A♭" to 8, "Ab" to 8, "A" to 9, "A♯" to 10, "A#" to 10, "B♭" to 10, "Bb" to 10, "B" to 11,
     )
 
-    /** "A minor" → 8A on the Camelot wheel, as (number, minor); null for anything else. */
     fun camelot(key: String): Pair<Int, Boolean>? {
         val parts = key.trim().split(' ')
         val pitch = PITCH[parts.firstOrNull()] ?: return null
@@ -278,7 +222,6 @@ object MixPlanner {
         return ((7 * major + 7) % 12 + 1) to minor
     }
 
-    /** The desktop's Camelot score: 3 same key, 2.5 a step or the relative, 1 two steps, 0 a clash. */
     fun camelotScore(from: Pair<Int, Boolean>, to: Pair<Int, Boolean>): Double {
         fun dist(a: Int, b: Int) = min((a - b + 12) % 12, (b - a + 12) % 12)
         if (from.second == to.second) {
@@ -292,10 +235,6 @@ object MixPlanner {
         return if (dist(from.first, to.first) == 0) 2.5 else 0.0
     }
 
-    /**
-     * Never start the incoming song at or past its own mix-out window (short
-     * songs, long quiet intros), which would chain straight into the next one.
-     */
     fun clampMixIn(mixIn: Double, into: TrackAnalysis, blendInputSec: Double, durationSec: Double): Double {
         val safe = max(0.0, mixIn)
         if (durationSec <= 0) return safe
@@ -316,7 +255,7 @@ object MixPlanner {
                 ?: outDur,
         )
         val inStart = if (into.isUsable) max(0.0, soundStart(into) ?: into.audibleStartTime ?: 0.0) else 0.0
-        // The last quarter, but never past the sound itself on a song with a long silent tail.
+
         val lastPart = min(LAST_PART_SHARE * outDur, max(0.0, audibleEnd - END_GUARD_SEC))
         val earliest = max(max(0.0, input.earliestOutSec), lastPart)
         val fadeCap = min(FADE_CAP_SEC, FADE_CAP_SHARE * outDur)
@@ -332,7 +271,6 @@ object MixPlanner {
         }
         val barsAvailable = outGrid?.let { floor(min(runwaySec, fadeCap) / it.barSec).toInt() } ?: 0
 
-        // The natural stretches an 8-bar blend would cover, for the facts below.
         val probeOut = outGrid?.let { naturalExit(out, it, audibleEnd, 8 * it.barSec, lastPart) } ?: max(0.0, audibleEnd - 10)
         val probeOutEnd = outGrid?.let { probeOut + 8 * it.barSec } ?: audibleEnd
         val probeIn = inGrid?.let { naturalEntry(into, it, 8 * it.barSec) } ?: inStart
@@ -368,7 +306,6 @@ object MixPlanner {
         val outBpm = outGrid?.bpm ?: 0.0
         val inBpm = inGrid?.bpm ?: 0.0
 
-        // --- a gapless join: the next song starts as this one's sound ends ---
         if (decision.style.id == MixStyleId.SEAM) {
             val dur = decision.style.seconds!!
             return MixPlan(
@@ -380,7 +317,6 @@ object MixPlanner {
             )
         }
 
-        // --- a grid style: on the outgoing song's bars ---
         if (decision.style.onGrid && outGrid != null) {
             val style = decision.style
             var cap = minOf(style.bars ?: 8, input.maxBars, barsAvailable)
@@ -388,7 +324,6 @@ object MixPlanner {
             var bars = BAR_STEPS.firstOrNull { it <= cap } ?: 0
             var blendIn = bars * outGrid.barSec
 
-            // exits: the natural one first, then whole phrases around it that still fit
             val anchor = naturalExit(out, outGrid, audibleEnd, blendIn, lastPart)
             val latest = audibleEnd - END_GUARD_SEC - blendIn
             var exits = listOf(0, -1, 1, -2, 2)
@@ -396,7 +331,7 @@ object MixPlanner {
                 .map { anchor + it * outGrid.phraseSec }
                 .filter { it >= 0 && it >= earliest - 1e-6 && it <= latest + 1e-6 }
             if (exits.isEmpty()) {
-                // past the natural point: the next downbeat, the blend shortened to the bars still left
+
                 val x = outGrid.downbeatAtOrAfter(earliest)
                 val room = audibleEnd - END_GUARD_SEC - x
                 bars = BAR_STEPS.firstOrNull { it <= min(bars, floor(room / outGrid.barSec).toInt()) } ?: 0
@@ -406,8 +341,7 @@ object MixPlanner {
             if (bars > 0 && exits.isNotEmpty()) {
                 val durationSec = blendIn
                 val inSpan = if (style.beatMatched) durationSec * rate else durationSec * (1 - style.inStartsAt)
-                // entries: beat-matched, the phrase before the incoming song's full energy (and phrases
-                // around it); otherwise its first downbeat, at its own tempo
+
                 val inAnchor: Double
                 val entries: List<Double>
                 if (style.beatMatched && inGrid != null) {
@@ -443,7 +377,7 @@ object MixPlanner {
                 var mixIn = bestY
                 val clamped = clampMixIn(mixIn, into, inSpan, inDur)
                 mixIn = if (clamped < mixIn && inGrid != null) {
-                    // pulled earlier for a short song: back by whole phrases (or bars), so the beats keep their phase
+
                     val over = mixIn - clamped
                     val byPhrase = mixIn - ceil(over / inGrid.phraseSec) * inGrid.phraseSec
                     val byBar = mixIn - ceil(over / inGrid.barSec) * inGrid.barSec
@@ -462,11 +396,10 @@ object MixPlanner {
                     outBpm = outBpm, inBpm = inBpm,
                 )
             }
-            // no bar fits: a short crossfade instead
+
             decision = decision.copy(style = MixStyles[MixStyleId.CROSSFADE], substitute = "no-room ${style.id.id} → crossfade")
         }
 
-        // --- an off-grid style: a time-based blend into the audible end ---
         val style = if (decision.style.onGrid) MixStyles[MixStyleId.CROSSFADE] else decision.style
         if (style != decision.style) {
             decision = decision.copy(style = style, substitute = "no-grid ${decision.style.id.id} → crossfade")
@@ -482,27 +415,16 @@ object MixPlanner {
         )
     }
 
-    /**
-     * The outgoing song's natural exit: the phrase that ends a blend of [blendIn] seconds at its outro, inside its sound.
-     * An outro found before [lastPart] is a mid-song dip, not the end: the blend then rides into the sound's end instead.
-     */
     private fun naturalExit(out: TrackAnalysis, g: MixGrid, audibleEnd: Double, blendIn: Double, lastPart: Double): Double {
         val outro = min(out.outroStartTime.takeIf { it >= lastPart } ?: audibleEnd, audibleEnd)
         return max(0.0, min(g.phraseAtOrBefore(outro - blendIn), g.phraseAtOrBefore(audibleEnd - blendIn - g.barSec)))
     }
 
-    /** The incoming song's natural entry: [inSpan] before the phrase where it reaches full energy, never before its first downbeat. */
     private fun naturalEntry(into: TrackAnalysis, g: MixGrid, inSpan: Double): Double {
         val fullEnergy = g.phraseAtOrAfter(max(into.introEndTime, g.downbeatSec))
         return max(g.downbeatSec, fullEnergy - inSpan)
     }
 
-    /**
-     * The plan as the controller's [TransitionPlan], which the seek bar's
-     * marker, the mix view and the arming all read. The incoming cue is where
-     * it starts *playing*; [TransitionPlan.inStartFraction] says how far into
-     * the blend that is.
-     */
     fun toTransitionPlan(plan: MixPlan): TransitionPlan {
         val style = plan.style
         val end = plan.mixOutSec + plan.durationSec

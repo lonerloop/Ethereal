@@ -62,40 +62,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * A music video's picture, the way the web player's videoDeck plays one: a
- * second ExoPlayer, video only and silent, held to the main player's clock.
- *
- * The audio is untouched — it stays in [com.music.etherealv2.playback.PlaybackService]
- * with everything that runs on it (the cache, the EQ, crossfade, Listen
- * Together) — and stays the clock. The picture follows it: its rate nudged a
- * few percent for small drift, a seek for a large one. It streams only while a
- * surface wants it, so a music video playing with the screen off or the player
- * shut costs no more data than the song.
- *
- * Surfaces take turns holding the one decoder, the last one mounted in front —
- * the full player over the mini player, the landscape player over either — as
- * only one of them is ever on screen at a time.
- */
 object MusicVideoEngine {
 
     private const val TAG = "MusicVideo"
 
-    /** Past this the picture jumps to the audio; under it, its rate is nudged. */
     private const val SEEK_DRIFT_MS = 450L
     private const val IGNORE_DRIFT_MS = 25L
     private const val SYNC_EVERY_MS = 250L
 
-    /** No second seek inside this, while the first is still landing. */
     private const val SEEK_COOLDOWN_MS = 1_500L
 
-    /** How long the picture outlives its last surface: a rotation, a sheet reopened. */
     private const val RELEASE_GRACE_MS = 4_000L
 
-    /** Bounded ranges, for the same reason as the audio — see [ChunkedDataSource]. */
     private const val CHUNK_BYTES = 1L * 1024 * 1024
 
-    /** A googlevideo URL lives about six hours; a resolved stream is reused well inside that. */
     private const val STREAM_TTL_MS = 60 * 60 * 1000L
 
     private val scope = MainScope()
@@ -106,10 +86,8 @@ object MusicVideoEngine {
 
     private val surfaces = ArrayList<Surface>()
 
-    /** The surface in front: the highest priority, the latest of equals. */
     private fun top(): TextureView? = surfaces.lastOrNull { s -> surfaces.none { it.priority > s.priority } }?.view
 
-    /** The video loaded (or loading) into [player]. */
     private var loadedId: String? = null
     private var loadJob: Job? = null
     private var syncJob: Job? = null
@@ -117,30 +95,20 @@ object MusicVideoEngine {
     private var lastSeekAt = 0L
     private var seekStartedAt = 0L
 
-    /** How far ahead of the audio a seek is aimed: what the last one took to land. */
     private var seekLeadMs = 250L
 
-    /** Resolved streams by video: the stream, the height it was asked at, and when. */
     private val streams = LinkedHashMap<String, Triple<InnerTubeXResolver.VideoStream, Int, Long>>()
 
-    /**
-     * Tracks with no picture to show, so a track change back to one doesn't ask
-     * again — until the session changes, which can open an age gate.
-     */
     private val noPicture = HashSet<String>()
 
-    /** Videos the age gate stopped, asked as age-restricted from the start. */
     private val ageGated = HashSet<String>()
 
-    /** Clients whose picture googlevideo refused mid-playback, by video. */
     private val refused = HashMap<String, MutableSet<String>>()
 
-    /** The client that minted the loaded picture, for [refused]. */
     private var loadedProfile: String? = null
 
     init {
-        // Signing in is what opens an age gate, so every "no picture" verdict
-        // and every URL minted for the old session is owed a fresh ask.
+
         scope.launch {
             InnerTubeXResolver.sessionGeneration.drop(1).collect {
                 noPicture.clear()
@@ -156,35 +124,28 @@ object MusicVideoEngine {
 
     private val _shownVideoId = MutableStateFlow<String?>(null)
 
-    /** The video whose frames are on screen now, once its first one has landed. */
     val shownVideoId: StateFlow<String?> = _shownVideoId.asStateFlow()
 
     private val _frameOn = MutableStateFlow<TextureView?>(null)
 
-    /** The surface the last frame was drawn to. */
     internal val frameOn: StateFlow<TextureView?> = _frameOn.asStateFlow()
 
     private val _quality = MutableStateFlow(MusicVideoQualityUi())
 
-    /** The heights the loaded video offers, the held one, and the one on screen. */
     val quality: StateFlow<MusicVideoQualityUi> = _quality.asStateFlow()
 
     private var prefs: android.content.SharedPreferences? = null
 
-    /** What the loaded stream was asked for, so a failed high one can step down once. */
     private var loadedCap = 0
 
-    /** Videos whose held height wouldn't decode here, played at [AUTO_HEIGHT] instead. */
     private val stepDown = HashSet<String>()
 
     private val _playing = MutableStateFlow(false)
 
-    /** Whether the audio the picture follows is playing — what keeps the screen awake. */
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
 
     private val _aspect = MutableStateFlow(16f / 9f)
 
-    /** The picture's width over its height. */
     val aspect: StateFlow<Float> = _aspect.asStateFlow()
 
     private val controllerListener = object : Player.Listener {
@@ -199,7 +160,7 @@ object MusicVideoEngine {
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
-            // A seek on the audio: follow it at once rather than on the next tick.
+
             lastSeekAt = 0L
             sync()
         }
@@ -231,8 +192,7 @@ object MusicVideoEngine {
             val id = loadedId ?: return
             TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName})", about = id)
             streams.remove(id)
-            // googlevideo turned this client's URL away: the next client in
-            // InnerTubeX's catalog gets a turn, as the audio's probe does.
+
             val profile = loadedProfile
             if (profile != null && isRefusal(error)) {
                 val skip = refused.getOrPut(id) { HashSet() }
@@ -243,8 +203,7 @@ object MusicVideoEngine {
                     return
                 }
             }
-            // Above 1080p YouTube serves VP9 and AV1, which not every phone
-            // decodes: one more try on the H.264 ladder before giving up.
+
             if (loadedCap > AUTO_HEIGHT && stepDown.add(id)) {
                 load(id)
                 return
@@ -254,7 +213,6 @@ object MusicVideoEngine {
         }
     }
 
-    /** The app's MediaController, whose position the picture follows. Main thread. */
     fun attach(controller: Player?) {
         if (this.controller === controller) return
         this.controller?.removeListener(controllerListener)
@@ -264,11 +222,6 @@ object MusicVideoEngine {
         refresh()
     }
 
-    /**
-     * Puts the picture on [view] until the returned release is called, unless
-     * a surface of higher [priority] holds it — the full player's outranks the
-     * mini player's, whichever was mounted last. Main thread.
-     */
     internal fun claim(view: TextureView, priority: Int): () -> Unit {
         releaseJob?.cancel()
         surfaces.removeAll { it.view === view }
@@ -317,7 +270,6 @@ object MusicVideoEngine {
         }
         .also { player = it }
 
-    /** A paused decoder handed a new surface draws nothing until asked to. */
     private fun repaint() {
         val exo = player ?: return
         if (!exo.playWhenReady && exo.playbackState != Player.STATE_IDLE) {
@@ -325,7 +277,6 @@ object MusicVideoEngine {
         }
     }
 
-    /** The track the picture should be of: the controller's, when it is a music video. */
     private fun wanted(): Song? {
         val song = controller?.currentMediaItem?.toSong() ?: return null
         return song.takeIf {
@@ -336,8 +287,7 @@ object MusicVideoEngine {
     private fun refresh() {
         val song = if (surfaces.isEmpty()) null else wanted()
         if (song == null) {
-            // The picture is kept through the grace period after its last
-            // surface goes; a track change to one with none drops it now.
+
             if (surfaces.isNotEmpty() || wanted()?.videoId != loadedId) unload()
             return
         }
@@ -348,11 +298,6 @@ object MusicVideoEngine {
         load(song.videoId)
     }
 
-    /**
-     * Holds the picture at [height] from now on, or lets it choose with null —
-     * the web player's quality box. The playing video reloads at once, at the
-     * moment the audio is at.
-     */
     fun setQuality(height: Int?) {
         prefs?.edit()?.apply {
             if (height == null) remove(KEY_QUALITY) else putInt(KEY_QUALITY, height)
@@ -364,7 +309,6 @@ object MusicVideoEngine {
         load(id)
     }
 
-    /** The height asked for: the held one, else what Auto opens at for this connection. */
     private fun capFor(videoId: String): Int {
         val metered = AppSettings.meteredConnection.value == true
         val auto = if (metered) METERED_HEIGHT else AUTO_HEIGHT
@@ -372,18 +316,11 @@ object MusicVideoEngine {
         return if (videoId in stepDown) minOf(held, AUTO_HEIGHT) else held
     }
 
-    /** A refusal from googlevideo itself, as opposed to a decoder or network failure. */
     private fun isRefusal(error: PlaybackException): Boolean =
         generateSequence<Throwable>(error) { it.cause }
             .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
             .any { it.responseCode in REFUSAL_CODES }
 
-    /**
-     * [videoId]'s picture, asked plainly and then — when that found nothing —
-     * as age-restricted, which InnerTubeX needs told: see
-     * [InnerTubeXResolver.extractVideo]. A video that needed it is asked that
-     * way from the start next time.
-     */
     private suspend fun resolve(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
         val refusedHere = refused[videoId].orEmpty()
         return try {
@@ -494,20 +431,17 @@ object MusicVideoEngine {
                 TrackLog.w(TAG, "video: no picture (${e.reason}): ${e.message}", about = videoId)
                 if (loadedId != videoId) return@launch
                 loadedId = null
-                // Settled until something changes it: the age gate by a sign-in
-                // (which clears [noPicture]), the rest not at all. A network
-                // failure is asked again on the next surface or track change.
+
                 if (e.reason != StreamResolveException.Reason.NETWORK) noPicture += videoId
                 return@launch
             } catch (e: Exception) {
-                // Not remembered as pictureless: the next surface or track
-                // change asks again.
+
                 TrackLog.w(TAG, "video: couldn't resolve the picture: ${e.message}", about = videoId)
                 if (loadedId == videoId) loadedId = null
                 return@launch
             }
             if (loadedId != videoId) return@launch
-            // A catalogue track's "video" is its cover held still; nothing to show.
+
             if (stream == null || stream.aspect < MIN_VIDEO_ASPECT) {
                 noPicture += videoId
                 loadedId = null
@@ -567,7 +501,6 @@ object MusicVideoEngine {
         }
     }
 
-    /** Holds the picture to the audio: same play state, same rate, the same moment. */
     private fun sync() {
         val audio = controller ?: return
         val exo = player ?: return
@@ -578,7 +511,7 @@ object MusicVideoEngine {
         if (!audio.isPlaying) {
             exo.playWhenReady = false
             setSpeed(exo, speed)
-            // Paused: the exact frame, so a scrub shows where it lands.
+
             if (abs(exo.currentPosition - audioPos) > 40L && now - lastSeekAt > 120L) seek(exo, audioPos)
             return
         }
@@ -589,7 +522,7 @@ object MusicVideoEngine {
             if (now - lastSeekAt > SEEK_COOLDOWN_MS) seek(exo, audioPos + seekLeadMs)
             return
         }
-        // Catch up (or wait) over about a second, rather than jumping.
+
         val nudge = if (abs(drift) > IGNORE_DRIFT_MS) (-drift / 1000f).coerceIn(-0.1f, 0.1f) else 0f
         setSpeed(exo, speed * (1f + nudge))
     }
@@ -606,25 +539,16 @@ object MusicVideoEngine {
         }
     }
 
-    /** Narrower than this is a cover held still, not a picture worth showing. */
     private const val MIN_VIDEO_ASPECT = 1.2f
 
-    /** Where Auto opens, as on the web player: the top of YouTube's H.264 ladder. */
     private const val AUTO_HEIGHT = 1080
     private const val METERED_HEIGHT = 480
     private const val KEY_QUALITY = "quality"
 
-    /** The same as the audio's: googlevideo's ways of refusing a URL. */
     private val REFUSAL_CODES = setOf(403, 404, 410)
 
-    /** How many refused clients a picture is worth before it's given up — the audio's three. */
     private const val MAX_REFUSED_CLIENTS = 3
 
-    /**
-     * What the plain ask fails with when the age gate is why: InnerTubeX names
-     * the gate only when no client answered at all, and otherwise reports the
-     * clients that answered without a picture as no playable stream.
-     */
     private val ESCALATED_REASONS = setOf(
         StreamResolveException.Reason.AGE_RESTRICTED,
         StreamResolveException.Reason.NO_PLAYABLE_STREAM,
@@ -640,19 +564,13 @@ object MusicVideoEngine {
     )
 }
 
-/**
- * Where the playing music video shows: [videoId]'s picture, fitted into or
- * cropped to these bounds. Shows nothing until a frame of that video has
- * landed here, so a caller keeps its still artwork underneath and the picture
- * fades in over it. Holds the picture only while the app is on screen.
- */
 @Composable
 internal fun AndroidMusicVideo(
     videoId: String,
     fit: Boolean,
     onRenderedChanged: (Boolean) -> Unit,
     modifier: Modifier,
-    /** Which surface wins when two are mounted: the full player's, over the mini player's. */
+
     priority: Int = 1,
 ) {
     val foreground = rememberIsForeground()
@@ -669,8 +587,6 @@ internal fun AndroidMusicVideo(
     val rendered = view != null && frameOn === view && shown == videoId
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
 
-    // A video being watched keeps the screen awake, as any video player does —
-    // only while it plays, and only on the surface its frames are reaching.
     val awake = rendered && playing
     LaunchedEffect(view, awake) { view?.keepScreenOn = awake }
 
@@ -692,8 +608,7 @@ internal fun AndroidMusicVideo(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
-                    // Blend rather than punch a hole: the still art stays
-                    // visible underneath for the length of the fade.
+
                     isOpaque = false
                     this.alpha = 0f
                     view = this
@@ -701,8 +616,7 @@ internal fun AndroidMusicVideo(
             },
             update = { it.alpha = alpha },
             onRelease = { if (view === it) view = null },
-            // The picture at its own shape: letterboxed into the bounds, or
-            // overflowing them and cropped by the clip above.
+
             modifier = Modifier.layout { measurable, constraints ->
                 val width = constraints.maxWidth
                 val height = if (constraints.hasBoundedHeight) {

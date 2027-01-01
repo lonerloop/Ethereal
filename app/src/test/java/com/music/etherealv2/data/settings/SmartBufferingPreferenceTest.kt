@@ -5,10 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The Smart Track Buffering toggle survives a restart and is off for anyone
- * who never touched it.
- */
 class SmartBufferingPreferenceTest {
 
     private val prefs = FakeSharedPreferences()
@@ -29,7 +25,7 @@ class SmartBufferingPreferenceTest {
 
     @Test
     fun `the key is stable across builds`() {
-        // Renaming it would silently reset everyone's choice.
+
         assertTrue(SmartBufferingPreference.KEY == "smart_track_buffering")
     }
 

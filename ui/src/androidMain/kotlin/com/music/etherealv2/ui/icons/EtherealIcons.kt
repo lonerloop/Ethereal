@@ -12,19 +12,11 @@ import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/**
- * Thick-stroke, round-capped icons in the spirit of Telegram's modern icon set.
- * Drawn as strokes so the 2.2px weight + round joins read as a single polished
- * family. Tint is applied by [androidx.compose.material3.Icon].
- *
- * [Home] is the exception and says why it is one.
- */
 object EtherealIcons {
 
     private const val STROKE = 2.2f
     private val stroke = SolidColor(Color.Black)
 
-    /** Compact list and quotation-bubble shapes used by the player controls. */
     val Queue: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_queue", defaultWidth = 24.dp, defaultHeight = 24.dp,
@@ -84,7 +76,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /** Bluetooth audio output with the two radio arcs either side. */
     val BluetoothBroadcast: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_bluetooth_broadcast",
@@ -140,22 +131,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /**
-     * The one solid icon in the set, and the tab bar is why.
-     *
-     * Selection here is carried by tint alone — see `GlassNavBar`, where the
-     * unselected tabs are the same glyph at 65% — so the home tab is the anchor
-     * of the bar rather than a state of it, and a filled silhouette reads as
-     * that anchor at 24dp where a four-stroke outline reads as detail.
-     *
-     * Filled *and* stroked, with the same path. The outline of a house is all
-     * corners — an apex, two shoulders, two door jambs — and stroking the fill
-     * with a round-joined pen is what rounds every one of them at once, for a
-     * geometry that stays nine straight lines. The numbers below are therefore
-     * inset by half the stroke: the pen puts back what they give up, and the
-     * door notch is drawn oversized for the same reason, since the pen closes
-     * in on it from both jambs.
-     */
     val Home: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_home",
@@ -169,19 +144,17 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Roof, flush with the walls rather than overhanging them: an
-                // eave narrower than the pen it is drawn with comes out as a
-                // blob on the corner instead of a ledge.
+
                 moveTo(12f, 4.05f)
                 lineTo(19.75f, 11.35f)
-                // Right wall, down to the floor
+
                 lineTo(19.75f, 19.65f)
-                // Door, cut up out of the bottom edge
+
                 lineTo(14.95f, 19.65f)
                 lineTo(14.95f, 15.6f)
                 lineTo(9.05f, 15.6f)
                 lineTo(9.05f, 19.65f)
-                // Left wall, back up to the apex
+
                 lineTo(4.25f, 19.65f)
                 lineTo(4.25f, 11.35f)
                 close()
@@ -189,18 +162,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /**
-     * The phone tab bar's Explore, Library and Search glyphs: solid-weight
-     * iOS shapes rather than this file's stroked family, taken from the
-     * outlines of Flutter's cupertino_icons font (MIT) — square_grid_2x2
-     * with its four counters dropped so the squares fill solid,
-     * square_stack_fill and search.
-     *
-     * Each is the glyph laid out the way the font sets it: the 512-unit em
-     * box is the viewport, the baseline sits at the font's ascent share of
-     * it, and the advance is centred. So they keep the font's own optical
-     * size and weight against one another at any icon size.
-     */
     val TabExplore: ImageVector by lazy {
         fontGlyph(
             "bc_tab_explore",
@@ -211,10 +172,6 @@ object EtherealIcons {
         )
     }
 
-    /**
-     * Two units lower than the font sets it: the back card's top edge rises
-     * just past the em box, and the viewport would clip it flat.
-     */
     val TabLibrary: ImageVector by lazy {
         fontGlyph(
             "bc_tab_library",
@@ -232,7 +189,6 @@ object EtherealIcons {
         )
     }
 
-    /** A filled glyph outline in the 512-unit em box — see [TabExplore]. */
     private fun fontGlyph(name: String, pathData: String): ImageVector =
         ImageVector.Builder(
             name = name,
@@ -252,11 +208,11 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Lens (full circle from two arcs)
+
                 moveTo(4.6f, 11f)
                 arcToRelative(6.4f, 6.4f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12.8f, 0f)
                 arcToRelative(6.4f, 6.4f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.8f, 0f)
-                // Handle
+
                 moveTo(15.9f, 15.9f)
                 lineTo(20.4f, 20.4f)
             }
@@ -275,11 +231,11 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Compass dial
+
                 moveTo(3.4f, 12f)
                 arcToRelative(8.6f, 8.6f, 0f, isMoreThanHalf = true, isPositiveArc = true, 17.2f, 0f)
                 arcToRelative(8.6f, 8.6f, 0f, isMoreThanHalf = true, isPositiveArc = true, -17.2f, 0f)
-                // Needle
+
                 moveTo(15.4f, 8.6f)
                 lineTo(13.6f, 13.6f)
                 lineTo(8.6f, 15.4f)
@@ -301,10 +257,10 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Strand that crosses downwards, with its arrow head
+
                 moveTo(3.4f, 7.4f); lineTo(7f, 7.4f); lineTo(16.6f, 16.6f); lineTo(20.6f, 16.6f)
                 moveTo(18.1f, 14.1f); lineTo(20.6f, 16.6f); lineTo(18.1f, 19.1f)
-                // Strand that crosses upwards, broken around the intersection
+
                 moveTo(3.4f, 16.6f); lineTo(7f, 16.6f); lineTo(9.8f, 13.9f)
                 moveTo(13.9f, 10.1f); lineTo(16.6f, 7.4f); lineTo(20.6f, 7.4f)
                 moveTo(18.1f, 4.9f); lineTo(20.6f, 7.4f); lineTo(18.1f, 9.9f)
@@ -314,11 +270,6 @@ object EtherealIcons {
 
     val Repeat: ImageVector by lazy { repeatLoop("bc_repeat") }
 
-    /**
-     * Two straight runs joined by semicircles, with the arrow heads lying flat
-     * at the ends of the straights. Putting them on the curves instead — as a
-     * first pass did — makes the glyph read as a refresh/sync symbol.
-     */
     private fun repeatLoop(name: String): ImageVector =
         ImageVector.Builder(
             name = name,
@@ -337,13 +288,12 @@ object EtherealIcons {
                 lineTo(8.6f, 16.4f)
                 arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 0f, -8.8f)
                 close()
-                // Direction of travel: right along the top, left along the bottom.
+
                 moveTo(13.5f, 5.7f); lineTo(15.4f, 7.6f); lineTo(13.5f, 9.5f)
                 moveTo(10.5f, 14.5f); lineTo(8.6f, 16.4f); lineTo(10.5f, 18.3f)
             }
         }.build()
 
-    /** AutoPlay's lemniscate. */
     val Infinity: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_infinity",
@@ -367,14 +317,13 @@ object EtherealIcons {
         }.build()
     }
 
-    /** Beamed pair of notes, for instrumental stretches in the lyrics. */
     val MusicNote: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_music_note",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
             viewportWidth = 24f, viewportHeight = 24f,
         ).apply {
-            // Heads are solid; stems and beam keep the family's stroke weight.
+
             path(fill = stroke) {
                 moveTo(4.2f, 17.7f)
                 arcToRelative(2.9f, 2.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, 5.8f, 0f)
@@ -398,11 +347,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /**
-     * Two beamed notes, filled, sitting level — what the lyrics show through an
-     * instrumental section. Apart from [MusicNote], which stays the artwork
-     * placeholder elsewhere.
-     */
     val Instrumental: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_instrumental",
@@ -420,7 +364,6 @@ object EtherealIcons {
         ).build()
     }
 
-    /** Speech bubble with two lines of words. */
     val Lyrics: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_lyrics",
@@ -452,7 +395,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /** Plain chevron — a disclosure hint, not a directional arrow. */
     val ChevronRight: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_chevron_right",
@@ -472,11 +414,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /**
-     * The player's like control — the exact SF Symbols heart that Dislike's
-     * broken heart is split from, kept whole and centred on the same 31-unit
-     * canvas. Filled when set, so the state survives bright artwork.
-     */
     val Heart: ImageVector by lazy { heart("bc_heart", filled = false) }
 
     val HeartFilled: ImageVector by lazy { heart("bc_heart_filled", filled = true) }
@@ -504,11 +441,6 @@ object EtherealIcons {
             }
         }.build()
 
-    /**
-     * Favorite, the way Apple Music draws it: a five-point star whose tips
-     * are softened by the round stroke join rather than cut to a point.
-     * Filled when set, for the reason [Heart] gives.
-     */
     val Star: ImageVector by lazy { star("bc_star", filled = false) }
 
     val StarFilled: ImageVector by lazy { star("bc_star_filled", filled = true) }
@@ -526,8 +458,7 @@ object EtherealIcons {
                 strokeLineJoin = StrokeJoin.Round,
                 fill = if (filled) stroke else null,
             ) {
-                // Outer radius 9, inner 0.44 of it, centred on its own bounds
-                // so the shorter lower half doesn't sit the star high.
+
                 moveTo(12f, 3.86f)
                 lineTo(14.33f, 9.66f)
                 lineTo(20.56f, 10.08f)
@@ -542,7 +473,6 @@ object EtherealIcons {
             }
         }.build()
 
-    /** Adding something — a new playlist, on the library shelf. */
     val Plus: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_plus",
@@ -561,11 +491,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /**
-     * A tick — the other half of [Plus]. Saving something to the library swaps
-     * one for the other in place, so the two are drawn on the same 14-unit span
-     * and at the same weight; a tick sized to its own bounding box would jump.
-     */
     val Check: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_check",
@@ -583,7 +508,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /** Arrow pointing down into a tray — offline download. */
     val Download: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_download",
@@ -596,25 +520,16 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Vertical stem
+
                 moveTo(12f, 4.5f); lineTo(12f, 15.5f)
-                // Arrow head
+
                 moveTo(7.5f, 11f); lineTo(12f, 15.5f); lineTo(16.5f, 11f)
-                // Tray base
+
                 moveTo(4.5f, 18f); lineTo(19.5f, 18f)
             }
         }.build()
     }
 
-    /**
-     * Clock face with two hands — a download asked for but not yet on disk.
-     *
-     * The dial is the same 8.6 radius as [Explore]'s, so the two sit at the same
-     * optical weight when they appear in the same row of header buttons. The
-     * hands are one polyline through the centre rather than two strokes: the
-     * round join is then the pivot, which is what stops the middle reading as a
-     * pair of lines that happen to cross.
-     */
     val Clock: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_clock",
@@ -627,22 +542,16 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Dial (full circle from two arcs)
+
                 moveTo(3.4f, 12f)
                 arcToRelative(8.6f, 8.6f, 0f, isMoreThanHalf = true, isPositiveArc = true, 17.2f, 0f)
                 arcToRelative(8.6f, 8.6f, 0f, isMoreThanHalf = true, isPositiveArc = true, -17.2f, 0f)
-                // Minute hand up, hour hand down to the right
+
                 moveTo(12f, 7.4f); lineTo(12f, 12f); lineTo(15.4f, 13.8f)
             }
         }.build()
     }
 
-    /**
-     * A pushpin, not a map marker: a round head with a straight needle
-     * kicked out to one side, the way it sits once it's stuck into something.
-     * A teardrop reads as "location" the moment it's this small — the two
-     * disjoint strokes here are what keep it read as "pinned" instead.
-     */
     val Pin: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_pin",
@@ -655,18 +564,17 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Round head.
+
                 moveTo(9.6f, 8.4f)
                 arcToRelative(3.4f, 3.4f, 0f, isMoreThanHalf = true, isPositiveArc = true, 6.8f, 0f)
                 arcToRelative(3.4f, 3.4f, 0f, isMoreThanHalf = true, isPositiveArc = true, -6.8f, 0f)
-                // Needle, kicked out from the underside of the head to a point.
+
                 moveTo(10.8f, 10.8f)
                 lineTo(5.6f, 19.6f)
             }
         }.build()
     }
 
-    /** Speed gauge used by high-performance display settings. */
     val Performance: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_performance",
@@ -679,23 +587,22 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Open gauge, leaving room for the base line.
+
                 moveTo(4.1f, 16.8f)
                 arcToRelative(8.4f, 8.4f, 0f, isMoreThanHalf = true, isPositiveArc = true, 15.8f, 0f)
-                // Needle and hub.
+
                 moveTo(12f, 15.8f)
                 lineTo(16.7f, 9.3f)
                 moveTo(10.9f, 16.9f)
                 arcToRelative(1.1f, 1.1f, 0f, isMoreThanHalf = true, isPositiveArc = true, 2.2f, 0f)
                 arcToRelative(1.1f, 1.1f, 0f, isMoreThanHalf = true, isPositiveArc = true, -2.2f, 0f)
-                // Stable baseline.
+
                 moveTo(5.4f, 19.5f)
                 lineTo(18.6f, 19.5f)
             }
         }.build()
     }
 
-    /** Four frame-time bars, used by refresh-rate selection. */
     val FrameRate: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_frame_rate",
@@ -727,7 +634,7 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Three upright spines + one leaning — Apple Music's library glyph, thickened
+
                 moveTo(4.6f, 4.8f); lineTo(4.6f, 19.2f)
                 moveTo(9.2f, 4.8f); lineTo(9.2f, 19.2f)
                 moveTo(13.8f, 4.8f); lineTo(13.8f, 19.2f)
@@ -736,7 +643,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /** 2x2 grid icon (4 rounded squares) for switching layout to grid view. */
     val GridView: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_grid_view",
@@ -749,7 +655,7 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Top-left
+
                 moveTo(6.5f, 4.5f)
                 lineTo(8.5f, 4.5f)
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, 2f)
@@ -761,7 +667,6 @@ object EtherealIcons {
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, -2f)
                 close()
 
-                // Top-right
                 moveTo(15.5f, 4.5f)
                 lineTo(17.5f, 4.5f)
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, 2f)
@@ -773,7 +678,6 @@ object EtherealIcons {
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, -2f)
                 close()
 
-                // Bottom-left
                 moveTo(6.5f, 13.5f)
                 lineTo(8.5f, 13.5f)
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, 2f)
@@ -785,7 +689,6 @@ object EtherealIcons {
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, -2f)
                 close()
 
-                // Bottom-right
                 moveTo(15.5f, 13.5f)
                 lineTo(17.5f, 13.5f)
                 arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, 2f)
@@ -800,7 +703,6 @@ object EtherealIcons {
         }.build()
     }
 
-    /** List view icon (horizontal rows) for switching layout to list view. */
     val ListView: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_list_view",
@@ -813,7 +715,7 @@ object EtherealIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Three horizontal lines with bullet markers
+
                 moveTo(4.5f, 6.5f); lineTo(5.5f, 6.5f)
                 moveTo(9.5f, 6.5f); lineTo(19.5f, 6.5f)
 
@@ -825,12 +727,7 @@ object EtherealIcons {
             }
         }.build()
     }
-    /**
-     * AirPlay: three open rings over a solid triangle, the mark for sending the
-     * sound somewhere else. Apple's outlines, a touch heavier to sit with the
-     * Material glyphs beside it: each ring is stroked over its own fill, and
-     * the triangle's stroke rounds its corners.
-     */
+
     val AirPlay: ImageVector by lazy {
         ImageVector.Builder(
             name = "bc_airplay",
@@ -839,7 +736,7 @@ object EtherealIcons {
             viewportWidth = AIRPLAY_WIDTH,
             viewportHeight = AIRPLAY_HEIGHT,
         ).apply {
-            // Inset by the strokes' reach, so the outer ring isn't shaved at the edge.
+
             group(translationX = AIRPLAY_INSET, translationY = AIRPLAY_INSET) {
                 listOf(
                     "M0 12.8125C0 16.5137 1.5918 19.8535 4.12109 22.1777C4.25781 22.3145 4.41406 22.3047 4.53125 22.168L5.04883 21.6016C5.16602 21.4453 5.15625 21.3086 5.01953 21.1816C2.77344 19.0918 1.33789 16.1035 1.33789 12.8125C1.33789 6.55273 6.52344 1.35742 12.8027 1.35742C19.0918 1.35742 24.2676 6.55273 24.2676 12.8125C24.2676 16.1133 22.8223 19.1113 20.5664 21.1914C20.4297 21.3281 20.4199 21.4648 20.5371 21.6113L21.0547 22.1875C21.1719 22.3242 21.3281 22.334 21.4551 22.1973C24.0039 19.873 25.6055 16.5234 25.6055 12.8125C25.6055 5.79102 19.873 0 12.8027 0C5.74219 0 0 5.79102 0 12.8125Z",
@@ -867,13 +764,10 @@ object EtherealIcons {
         }.build()
     }
 
-    /** How much each ring is thickened, in the glyph's own units (about 26 to its width). */
     private const val AIRPLAY_RING_STROKE = 0.6f
 
-    /** The triangle's, which rounds its corners by half this. */
     private const val AIRPLAY_TRIANGLE_STROKE = 1.6f
 
-    /** Half the widest stroke, so nothing reaches past the box. */
     private const val AIRPLAY_INSET = AIRPLAY_TRIANGLE_STROKE / 2f
     private const val AIRPLAY_WIDTH = 25.9668f + AIRPLAY_INSET * 2f
     private const val AIRPLAY_HEIGHT = 25.6348f + AIRPLAY_INSET * 2f

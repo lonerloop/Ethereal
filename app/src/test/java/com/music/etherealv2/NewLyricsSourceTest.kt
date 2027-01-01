@@ -10,19 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The two sources added alongside ISRC matching, tested against the responses
- * their hosts actually returned rather than against what their docs claim.
- *
- * Both are third-party services with no published schema, so the payloads
- * below are captured verbatim — trimmed only where a field is long enough to
- * be unreadable. A field renamed upstream should fail here, not in the player.
- */
 class NewLyricsSourceTest {
 
-    // ---- BiniLyrics ---------------------------------------------------------
-
-    /** `GET https://lyrics-api.binimum.org/?track=golden%20hour&artist=JVKE` */
     private val biniSearch = """
         {"total":1,"source":"HIT-EXACT","results":[{"id":"69b0336e00361778ec55",
         "track_name":"golden hour","artist_name":"JVKE",
@@ -43,11 +32,6 @@ class NewLyricsSourceTest {
         assertEquals("https://lyrics-storage.binimum.org/GBKPL2204171.ttml", hit.lyricsUrl)
     }
 
-    /**
-     * `GET https://lyrics-api.binimum.org/?track=Mockingbird&artist=Eminem&duration=251`
-     * on 2026-11-16, trimmed to the first four of 15 results. None of the 15
-     * results is Eminem's own recording.
-     */
     private val mockingbirdSearch = """
         {"total":15,"source":"HIT-LRC-RED","results":[
         {"track_name":"Californication / Love the Way You Lie (feat. Rihanna) / Mockingbird (Mixed)",
@@ -79,13 +63,6 @@ class NewLyricsSourceTest {
         assertNull(response.results?.firstOrNull())
     }
 
-    // ---- Unison -------------------------------------------------------------
-
-    /**
-     * `GET https://unison.boidu.dev/lyrics?song=golden%20hour&artist=JVKE`.
-     * The submitter block is kept: it is the part most likely to change shape,
-     * and decoding has to survive it doing so.
-     */
     private val unisonLrc = """
         {"success":true,"data":{"id":4883,"videoId":"uV_5eEvamoQ",
         "song":"golden hour","artist":"JVKE","album":"this is what ____ feels like",
@@ -101,13 +78,12 @@ class NewLyricsSourceTest {
     fun `reads a line-synced unison entry`() {
         val response = lyricsJson.decodeFromString<Unison.Response>(unisonLrc)
         assertEquals(true, response.success)
-        // The intro before the first stamp comes back as an instrumental gap,
-        // same as every other LRC source here.
+
         val lines = Unison.linesOf(response.data!!)!!.filterNot { it.isGap }
         assertEquals(listOf("It was just two lovers", "Sittin' in the car"), lines.map { it.text })
         assertEquals(15_460L, lines[0].timeMs)
         assertEquals(17_300L, lines[1].timeMs)
-        // Line-synced: stamps, but no word timings to sweep along.
+
         assertTrue(lines.none { it.isWordSynced })
     }
 
@@ -141,7 +117,7 @@ class NewLyricsSourceTest {
             ),
         )!!
         assertEquals(listOf("first line", "second line"), lines.map { it.text })
-        // All at zero, which is how the panel is told there is nothing to follow.
+
         assertTrue(lines.all { it.timeMs == 0L })
     }
 
@@ -151,11 +127,9 @@ class NewLyricsSourceTest {
         assertNull(Unison.linesOf(Unison.Entry(format = "lrc", syncType = "linesync", lyrics = "  ")))
     }
 
-    // ---- Turning a YouTube title into a searchable one -----------------------
-
     @Test
     fun `strips the credits a catalogue does not file a track under`() {
-        // The one that sent this whole track to the wrong source.
+
         assertEquals("Dracula", "Dracula (feat. JENNIE)".forLyricsSearch())
         assertEquals("Dracula", "Dracula (with JENNIE)".forLyricsSearch())
         assertEquals("Dracula", "Dracula [ft. JENNIE]".forLyricsSearch())
@@ -174,9 +148,7 @@ class NewLyricsSourceTest {
 
     @Test
     fun `leaves alone anything that names a different recording`() {
-        // These look like the same kind of bracket and are the opposite: taking
-        // them off searches for a recording other than the one playing, and
-        // comes back with the wrong words confidently in time.
+
         for (title in listOf(
             "Dracula (JENNIE Remix)",
             "Everlong (Acoustic)",
@@ -192,8 +164,7 @@ class NewLyricsSourceTest {
     fun `handles both at once and leaves ordinary titles untouched`() {
         assertEquals("Levitating", "Levitating (feat. DaBaby) [Official Video]".forLyricsSearch())
         assertEquals("golden hour", "golden hour".forLyricsSearch())
-        // A title that is nothing but packaging keeps what it had; better to
-        // ask with a bad name than with none.
+
         assertEquals("(Official Video)", "(Official Video)".forLyricsSearch())
     }
 

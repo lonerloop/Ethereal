@@ -1,8 +1,3 @@
-/*
- * Vinyl (black) and Poster skin concepts inspired by Mochy Music by @realidkroo
- * (https://github.com/realidkroo/Mochy-Music, GPL-3.0).
- * Licensed under the GNU General Public License v3.0 (see LICENSE and NOTICE).
- */
 package com.music.etherealv2.ui.player
 
 import androidx.compose.animation.AnimatedContent
@@ -195,8 +190,6 @@ internal fun Modifier.openLayoutOnHold(
 
 internal val LocalPosterTitleTarget = compositionLocalOf<(() -> LayoutCoordinates?)?> { null }
 
-// Remember the last measured portrait vinyl clearance per stage size so maximizing from
-// the mini player starts at the exact final radius on Frame 1 with zero mid-open texture redraw.
 private val lastVinylMaxDiscBottom = object : LinkedHashMap<Long, Float>(4, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, Float>?): Boolean = size > 4
 }
@@ -239,8 +232,7 @@ private fun rememberAutoMixSkinBinding(
     val ambientMix = ambient.mixFor(targetReady = ambientSeed != null)
     val currentRetiringAlpha by rememberUpdatedState(retiringCanvasAlpha)
     val stableRetiringAlpha: () -> Float = remember { { currentRetiringAlpha?.invoke() ?: 0f } }
-    // Keyed on (canvasPair, canvasRenderedState) so a disposed outgoing player always
-    // writes false to its own clip's state and never clears a newly promoted clip.
+
     val onCanvasRendered: ((Boolean, Boolean) -> Unit)? = remember(canvasPair, canvasRenderedState) {
         if (canvasPair == null && canvasRenderedState == null) null
         else { standby, rendered ->
@@ -272,12 +264,6 @@ private fun rememberAutoMixSkinBinding(
     }
 }
 
-/**
- * Provides AutoMix cover frames, Canvas pair state, and ambient crossfade state
- * to the Poster skin without adding locals or params to NowPlayingScreen. Keeps
- * a single [content] call site so switching between Poster and other alternate
- * skins never remounts [AlternateNowPlaying].
- */
 @Composable
 internal fun AlternateAutoMixHost(
     enabled: Boolean,
@@ -529,8 +515,7 @@ private fun AlternatePlayerBackdrop(
 ) {
     when (playerTheme) {
         PlayerTheme.SOLID -> {
-            // Vinyl, Tape deck, and Speaker use the parent Box's solid dark artwork-tinted
-            // backdrop directly; Poster layers a subtle 36% mesh tint over that dark base.
+
             if (!isPoster) return
             val skinBinding = if (!preview) LocalAutoMixSkinBinding.current else null
             val snapKey = skinBinding?.ambientSnapKey
@@ -572,8 +557,7 @@ private fun AlternatePlayerBackdrop(
             }
         }
         PlayerTheme.DEFAULT -> {
-            // Keep slot 0's ArtworkMeshBackdrop mounted and unkeyed so track changes
-            // crossfade directly from the previous mesh to the new mesh without unmounting.
+
             val skinBinding = if (!preview) LocalAutoMixSkinBinding.current else null
             val snapKey = skinBinding?.ambientSnapKey
             val skinAmbientMix = skinBinding?.ambientMix
@@ -588,8 +572,7 @@ private fun AlternatePlayerBackdrop(
                     mesh = currentMesh,
                     modifier = Modifier.graphicsLayer {
                         val ready = hadMesh || currentMesh != null || skinAmbientMix != null
-                        // Keep slot 0 at full alpha during swipes so the incoming neighbor
-                        // crossfades cleanly over it without dipping into the dark base layer.
+
                         alpha = if (ready) 1f else 0f
                     },
                     seam = { 0.dp },
@@ -641,8 +624,7 @@ private fun AlternatePlayerBackdrop(
 
 @Composable
 private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(args) {
-    // Tape Deck is the Vinyl layout with a tape in place of the record: same frame, gestures and swaps.
-    // Speaker is the same frame again, with a speaker driver.
+
     val vinyl = layout == NowPlayingLayout.VINYL
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -679,9 +661,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     }
     val prevCoverModel = remember(platformContext, prevArt, artPx) { coverModel(prevArt) }
     val nextCoverModel = remember(platformContext, nextArt, artPx) { coverModel(nextArt) }
-    // Remember recently resolved neighbor colors by track identity so committing a swipe
-    // or track skip transitions straight to the incoming track's real accent on frame 0
-    // instead of snapping back to the previous track's color while analysis resolves.
+
     val knownTrackAccents = remember { LinkedHashMap<String, Color>(8) }
     var lastCommittedTrackId by remember { mutableStateOf<String?>(null) }
     var lastCommittedAccent by remember { mutableStateOf<Color?>(null) }
@@ -709,8 +689,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     }
     val backdropAnim = remember { androidx.compose.animation.Animatable(backdropTarget) }
     LaunchedEffect(backdropTarget, song.swipeIdentity, reduceAnimation) {
-        // When a swipe just committed, drawRect(toward) already blended to the incoming
-        // track's color: snap directly so releasing the drag never flashes back to the old track.
+
         if (reduceAnimation || swipe.consumeLastTrackSwipeCommitted(song.swipeIdentity)) {
             backdropAnim.snapTo(backdropTarget)
         } else {
@@ -741,7 +720,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
             return@LaunchedEffect
         }
         var lastNs = 0L
-        val minStepNs = 14_000_000L // ~60 FPS on 60Hz (avoids 16ms/90Hz aliasing) without pegging 120Hz displays.
+        val minStepNs = 14_000_000L
         while (true) {
             val now = withFrameNanos { it }
             if (lastNs != 0L && now - lastNs < minStepNs) continue
@@ -764,7 +743,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     }
     var seekingArm by remember { mutableStateOf(false) }
     var tonearmSeated by remember { mutableStateOf(true) }
-    // Derived booleans prevent AlternateNowPlaying from recomposing on every 16ms drag/drop frame.
+
     val vinylRecordLanded by remember(vinyl, reduceAnimation, swipe, song) {
         androidx.compose.runtime.derivedStateOf {
             if (!vinyl || reduceAnimation) true else swipe.isRecordLanded(song)
@@ -817,7 +796,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     if (dock != null && dockAnchor.ready) {
         SideEffect { if (!dock.attached) dock.attached = true }
     }
-    // Share only the final sub-pixel frames with the actual cover once the flying cover is locked.
+
     fun liveCoverAlpha(): Float {
         if (dock == null || !dock.hasMiniArt() || dockAnchor.artworkSource?.isAttached != true) return 1f
         val f = dock.openFraction()
@@ -826,9 +805,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     }
     Box(modifier.fillMaxSize().onGloballyPositioned { coordinates ->
         dockAnchor.root = coordinates
-        // Measure once per container size (matching NowPlayingScreen's DockFrame):
-        // onGloballyPositioned fires on every frame of the sheet slide, and writing
-        // MutableState here caused per-frame backwards-write recompositions.
+
         if (dockAnchor.restOrigin != null && dockAnchor.anchorSize == coordinates.size) {
             return@onGloballyPositioned
         }
@@ -1062,7 +1039,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                 ) {
                                     if (vinyl) {
                                         val drag = onScrub.takeIf { canSeek && pane == PlayerPane.Main }
-                                        
+
                                         val landscapeVinylTravelPx = with(density) { (stageMaxWidth * 1.06f).toPx() }
                                         Box(Modifier.fillMaxSize().then(gesture).then(artHold)) {
                                             for ((slot, track) in tracks) {
@@ -1149,7 +1126,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                 transitionWindow = posterAutoMix.transitionWindow,
                                                 mixPulse = posterAutoMix.mixPulse,
                                             ) {
-                                                
+
                                                 for ((slot, track) in tracks) {
                                                     if (slot != 0 && !swipingNow) continue
                                                     key(track.swipeIdentity) {
@@ -1364,7 +1341,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                             translationY = -vinylSlide * (size.height / 12f)
                                         }
                                     Box(vinylStageModifier) {
-                                        
+
                                         for ((slot, track) in tracks) {
                                             val current = slot == 0
                                             if (!current && !swipingNow) continue
@@ -1480,8 +1457,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                                     stageHeight - lyricsRoom,
                                                                     maxWidth * 1.22f + POSTER_SEEK_FOOTER,
                                                                 ) - POSTER_SEEK_FOOTER).coerceAtLeast(1.dp)
-                                                                // The rim is lowest at the left. Reserve its gap, the seek
-                                                                // touch radius or timestamp height, and a little text clearance.
+
                                                                 val seekFooter = (9.dp + maxOf(23.dp, 16.dp * fontScale) + 4.dp -
                                                                     coverHeight * 0.05f).coerceAtLeast(8.dp)
                                                                 if (active) SideEffect {
@@ -1504,7 +1480,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                                             transitionWindow = posterAutoMix.transitionWindow,
                                                                             mixPulse = posterAutoMix.mixPulse,
                                                                         ) {
-                                                                            
+
                                                                             for ((slot, track) in tracks) {
                                                                                 if (slot != 0 && !swipingNow) continue
                                                                                 key(track.swipeIdentity) {
@@ -1652,7 +1628,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
 )
                                                         }
                                                         if (vinyl) {
-                                                            // Reserve the same placement for the credits across all three panes.
+
                                                             Box(
                                                                 Modifier.fillMaxWidth().height(32.dp).clipToBounds().graphicsLayer {
                                                                     alpha = textOpacity()
@@ -1773,7 +1749,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                 }
             }
         }
-        // Flying artwork overlay when minimizing/maximizing between full player and mini player.
+
         if (dock != null && dockAnchor.ready && dock.hasMiniArt()) {
             val fraction = dock.openFraction()
             if (fraction < 0.995f) {
@@ -1833,7 +1809,6 @@ private class AlternateDockAnchor {
     }
 }
 
-// Keep the turn continuous if the record crosses zero degrees while docking.
 private class DockCoverRotation {
     private var previous = Float.NaN
     private var unwrapped = 0f
@@ -2114,11 +2089,6 @@ private fun rememberPosterRimExpand(
     return expand.value
 }
 
-/**
- * Pre-computed `(x, y, nx, ny)` anchors for every curved rim visualizer bar,
- * built once per size inside `drawWithCache` so per-frame drawing makes zero
- * native `PathMeasure` JNI calls and zero allocations.
- */
 private class RimBarAnchors(val count: Int, val data: FloatArray)
 
 private fun buildRimBarAnchors(measure: PathMeasure, count: Int, outwardSign: Float): RimBarAnchors? {
@@ -2582,8 +2552,7 @@ internal fun PosterArtworkSideways(
         }
     }
     Box(modifier) {
-        // The cover widens into the left inset while the seek arc and its hit target
-        // keep the original pane's coordinate system.
+
         Box(
             Modifier.fillMaxSize()
                 .layout { measurable, constraints ->
@@ -2800,8 +2769,6 @@ private const val POSTER_WINDOW_FADE_MS = 380
 private const val POSTER_WINDOW_FEATHER_SHARE = 0.28f
 private const val POSTER_WINDOW_FEATHER_STEPS = 5
 
-// Precomputed (stopPosition, smoothstepWeight) pairs so drawPosterTransitionWindow
-// avoids per-frame list allocations while feathering both ends of the curved marker.
 private val POSTER_FEATHER_WEIGHTS: Array<Pair<Float, Float>> = run {
     val ramp = Array(POSTER_WINDOW_FEATHER_STEPS + 1) { step ->
         val t = step / POSTER_WINDOW_FEATHER_STEPS.toFloat()

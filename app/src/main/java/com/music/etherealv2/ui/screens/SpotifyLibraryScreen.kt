@@ -47,10 +47,6 @@ import com.music.etherealv2.data.spotify.SpotifyLibrary
 import com.music.etherealv2.data.spotify.SpotifyPlaylist
 import com.music.etherealv2.data.spotify.SpotifyTrack
 
-/**
- * The signed-in Spotify account's playlists. A tap opens one as an ordinary
- * playlist page ([onOpenPlaylist]) — this screen is only the way in.
- */
 @Composable
 fun SpotifyLibraryScreen(
     onOpenPlaylist: (SpotifyPlaylist) -> Unit,

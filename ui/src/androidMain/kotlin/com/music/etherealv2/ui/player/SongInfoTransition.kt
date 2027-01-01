@@ -24,10 +24,8 @@ import kotlinx.coroutines.launch
 private const val SONG_INFO_SLIDE_MS = 280
 private const val SONG_INFO_CONFIRM_MS = 1_000L
 
-/** Queue occurrences, not just recordings: the same recording can appear twice. */
 private fun Song.infoKey(): Pair<String, String?> = videoId to queueEntryId
 
-/** The session's shuffle order is the physical queue, including repeat-all wraps. */
 internal fun songInfoNeighbour(queue: List<Song>, index: Int, next: Boolean, available: Boolean): Song? {
     if (!available || index !in queue.indices) return null
     val neighbour = if (next) {
@@ -39,11 +37,10 @@ internal fun songInfoNeighbour(queue: List<Song>, index: Int, next: Boolean, ava
 }
 
 internal class SongInfoLayer(val song: Song, x: Float) {
-    // In viewport widths, so resizing does not strand the destination off-centre.
+
     var x by mutableFloatStateOf(x)
 }
 
-/** One owner for direct dragging, settlement, and the metadata handoff. */
 internal class SongInfoTransition(private val scope: CoroutineScope) {
     private var job: Job? = null
     private var source by mutableStateOf<Song?>(null)
@@ -68,7 +65,6 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
         }
     }
 
-    /** An unrelated/automatic item change must render immediately, without a slide. */
     fun observe(song: Song) {
         val origin = source ?: return
         if (song.infoKey() != origin.infoKey() && (!actionDispatched || song.infoKey() != target?.infoKey())) {
@@ -79,8 +75,7 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
     }
 
     fun beginDrag(song: Song, next: Song?, previous: Song?): Boolean {
-        // A committed swipe owns its short completion. Another gesture must
-        // not cancel the already accepted transport action before dispatch.
+
         if (pendingSwipe) return false
         clear()
         source = song
@@ -101,8 +96,7 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
             layers = dragStarts.map { it.first }
             return
         }
-        // Only compose the neighbour on the dragged side; the current marquee
-        // remains keyed and mounted throughout reversals and rejected drags.
+
         val existing = layers.firstOrNull { it.song.infoKey() == neighbour.infoKey() }
         val incoming = existing ?: SongInfoLayer(neighbour, if (total < 0f) 1f else -1f)
         val start = if (total < 0f) 1f else -1f
@@ -133,15 +127,13 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
         target = destination
         pendingSwipe = true
         settle(destination, direction = if (next) -1f else 1f) {
-            // Compare the live controller occurrence, not the last composed
-            // Song: auto-advance may have happened before the UI observed it.
+
             if (currentSong()?.infoKey() != origin.infoKey()) {
                 clear()
                 return@settle
             }
             pendingSwipe = false
-            // Playback can pass the restart point during the settle, too. Keep
-            // the existing action's live decision, never commit a false preview.
+
             if (!canSlide()) {
                 cancelDrag()
                 action()
@@ -149,7 +141,7 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
                 settled = true
                 actionDispatched = true
                 action()
-                // A disconnected/refused controller must not leave phantom info.
+
                 delay(SONG_INFO_CONFIRM_MS)
                 cancelDrag()
             }
@@ -185,11 +177,6 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
     }
 }
 
-/**
- * Only the info column occupies this viewport. Each block retains its own
- * leading layout: explicit blocks start at their badge, others at their title.
- * The fixed right edge is the marquee's end, before the stationary action row.
- */
 @Composable
 internal fun SlidingSongInfo(
     song: Song,

@@ -30,13 +30,11 @@ import com.music.etherealv2.data.settings.AppSettings
 import com.music.etherealv2.ui.player.playerBarSurface
 import dev.chrisbanes.haze.HazeState
 
-/** A unique queue result, so repeating the same action restarts its lifetime. */
 data class QueueActionNotice(
     val id: Int,
     val message: String,
 )
 
-/** Brief queue confirmation shown immediately above the mini player. */
 @Composable
 fun QueueActionNoticeHost(
     notice: QueueActionNotice?,

@@ -9,20 +9,10 @@ import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
 
-/**
- * What to load for a release card's backdrop: the lower part of the cover at
- * [url], blurred the way Apple Music blurs it under a release, as an image
- * model for `AsyncImage`.
- *
- * The blur is done once, on a bitmap a few dozen pixels across, when the
- * image loads — never per frame — and the image cache keeps the result, so a
- * card scrolling past costs one draw of a finished picture.
- */
 @Composable
 fun rememberBlurredBackdrop(url: String?): Any? {
     val context = LocalPlatformContext.current
-    // Remembered: a freshly built request never equals the last one, and Coil
-    // would cancel and restart the load on every recomposition.
+
     return remember(url, context) {
         url ?: return@remember null
         ImageRequest.Builder(context)
@@ -32,18 +22,8 @@ fun rememberBlurredBackdrop(url: String?): Any? {
     }
 }
 
-/**
- * The lower part of a cover, shrunk and blurred: what Apple Music lays under a
- * release card's caption, where the cover seems to run on, out of focus.
- *
- * Shrinking first is what makes this cheap — the blur runs over a bitmap
- * [WIDTH] pixels wide, three passes of a box blur (close to a Gaussian), a
- * millisecond or so — and a picture that soft loses nothing when the card
- * stretches it back up.
- */
 private object BackdropBlur : Transformation() {
 
-    /** The share of the cover, from the bottom, that the backdrop continues. */
     private const val STRIP = 0.4f
     private const val WIDTH = 48
     private const val RADIUS = 3
@@ -66,7 +46,6 @@ private object BackdropBlur : Transformation() {
         return Bitmap.createBitmap(pixels, WIDTH, height, Bitmap.Config.ARGB_8888)
     }
 
-    /** One pass of a running-sum box blur along rows or columns, edges clamped. */
     private fun boxBlur(pixels: IntArray, width: Int, height: Int, radius: Int, horizontal: Boolean) {
         val lines = if (horizontal) height else width
         val length = if (horizontal) width else height

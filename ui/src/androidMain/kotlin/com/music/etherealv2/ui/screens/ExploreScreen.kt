@@ -66,7 +66,7 @@ fun ExploreScreen(
     pullState: PullToRefreshState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    /** The big "Explore" heading; the desktop's pages carry none. */
+
     showTitle: Boolean = true,
 ) {
     PullToRefresh(
@@ -134,7 +134,7 @@ private fun MoodGenreRow(
                 modifier = Modifier.weight(1f),
             )
         }
-        // Short rows keep their cards the size of a full row's.
+
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
@@ -154,11 +154,6 @@ private fun MoodGenreCard(
     )
 }
 
-/**
- * Category sleeve for Explore mood/genre cards: artwork fills the entire card,
- * tinted with a duotone filter derived from the category colour so white titles
- * remain legible over any cover.
- */
 @Composable
 fun MoodGenreSleeve(
     item: MoodGenre,
@@ -176,8 +171,7 @@ fun MoodGenreSleeve(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Pale tones (Energize's cream, Feel good's mint) would swallow
-        // white type; a soft shade under the title keeps it legible.
+
         Box(
             Modifier
                 .matchParentSize()
@@ -203,8 +197,7 @@ private class MoodTone(val stripe: Color, val placeholder: Color, val duotone: C
 
 private fun moodTone(item: MoodGenre): MoodTone {
     val base = item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title)
-    // YouTube's palette is already pastel; a touch of black keeps it from
-    // glowing against the black page.
+
     val stripe = lerp(base, Color.Black, .08f)
     val shadow = lerp(base, Color.Black, .68f)
     val highlight = lerp(base, Color.White, .32f)
@@ -215,10 +208,6 @@ private fun moodTone(item: MoodGenre): MoodTone {
     )
 }
 
-/**
- * Maps each pixel's luminance onto the ramp [shadow] to [highlight]. Offsets
- * are in 0..255, which Compose honours on Skia too (it rescales them).
- */
 private fun duotone(shadow: Color, highlight: Color): ColorFilter {
     fun channel(from: Float, to: Float): FloatArray {
         val span = to - from
@@ -234,7 +223,6 @@ private fun duotone(shadow: Color, highlight: Color): ColorFilter {
     )
 }
 
-/** For a button that came without YouTube's colour: muted, never neon. */
 private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
     0 -> Color(0xFFCC6A55)
     1 -> Color(0xFFC07A92)
@@ -246,21 +234,12 @@ private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() an
     else -> Color(0xFF86B890)
 }
 
-/** Gap between mood cards, in both directions. */
 private val MOOD_SPACING = 12.dp
 
 private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
 
-/** Width over height; a two-column phone row lands at about 100dp tall. */
 const val MOOD_CARD_ASPECT = 1.72f
 
-/**
- * The narrowest a mood card is let get before the row drops a column.
- *
- * Pitched so every phone still gets its two (the widest, 448dp, has room for
- * 1.8 of these), while a tablet or a window lays out as many as fit rather
- * than two cards each half a screen wide.
- */
 private val MOOD_MIN_CARD_WIDTH = 220.dp
 
 private const val MOOD_MAX_COLUMNS = 6

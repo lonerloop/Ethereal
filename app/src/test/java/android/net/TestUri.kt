@@ -2,15 +2,6 @@ package android.net
 
 import android.os.Parcel
 
-/**
- * A concrete [Uri] for JVM unit tests.
- *
- * The mockable android.jar has no usable Uri implementation (every method of
- * the stub returns a default), and Media3's DataSpec requires a non-null Uri.
- * This carries a raw string and just enough parsing for the playback data
- * source: scheme, authority, path and query. Test-only; nothing in the app
- * ever sees it.
- */
 class TestUri(private val raw: String) : Uri() {
 
     private val scheme: String? = raw.substringBefore(':', "").takeIf { it.isNotEmpty() && ':' in raw }

@@ -60,9 +60,7 @@ class StandbyQueueTransferTest {
 
     @Test
     fun itemReplacedInPlaceWithSameIdsIsNotReused() {
-        // The active queue swapped a row's stream (direct-YouTube switch,
-        // stream fallback) keeping mediaId and entry id; the retired standby
-        // still holds the old copy and must not be reused.
+
         fun withUri(id: String, entry: String, uri: String): MediaItem = QueueShuffle.withQueueMetadata(
             MediaItem.Builder().setMediaId(id).setUri(uri).build(),
             newEntryId = entry,

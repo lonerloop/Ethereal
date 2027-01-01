@@ -6,17 +6,6 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-/**
- * The Quick Settings tile: plays or pauses whatever Ethereal last had queued,
- * streamed or local, without opening the app.
- *
- * A tap is the widget's own play button — [MediaWidgetActions.ACTION_TOGGLE] —
- * so it brings up the restored queue exactly the way the widget does; see
- * [MediaWidgetActions] for why binding, not starting, the service is what makes
- * that work from outside the app. The tile draws the widget's snapshot too,
- * and follows it while the panel is open: the service saves a new one on every
- * play, pause and track change.
- */
 class PlaybackTile : TileService() {
 
     private val redraw = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> draw() }

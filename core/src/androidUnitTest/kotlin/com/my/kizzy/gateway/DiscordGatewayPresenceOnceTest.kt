@@ -15,11 +15,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * A push that is waiting for a session and the replay that `READY` triggers
- * wake together. Discord rate-limits presence updates, so the two must
- * publish the presence once between them, not once each.
- */
 class DiscordGatewayPresenceOnceTest {
 
     private lateinit var server: MockWebServer
@@ -64,7 +59,7 @@ class DiscordGatewayPresenceOnceTest {
         try {
             val presence = Presence(activities = listOf(Activity(name = "BitChord", details = "Song")))
             withTimeout(15_000) { socket.sendActivity(presence) }
-            // Room for a second frame to arrive, if one was sent.
+
             Thread.sleep(1_500)
             assertEquals(1, presences.get())
         } finally {

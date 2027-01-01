@@ -5,15 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * A transfer that cannot finish must stop before writing what it would throw
- * away.
- *
- * The check at `DownloadStore.begin` is a snapshot from before the first byte;
- * a queue of four lossless albums can fill the device long before the last one
- * starts. These cover the decision itself: an exact remainder when the length is
- * known, and nothing but headroom when it is not.
- */
 class DownloadSpaceHeadroomTest {
 
     private val mib = 1024L * 1024L

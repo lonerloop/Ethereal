@@ -22,17 +22,6 @@ import com.music.etherealv2.ui.components.ROW_DIVIDER_INSET
 import com.music.etherealv2.ui.components.SongRow
 import com.music.etherealv2.ui.components.songListSkeleton
 
-/**
- * What the account has been listening to, most recent first.
- *
- * A plain list rather than a page with a header: no single cover stands for a
- * history, and borrowing one — the newest track's, say — would claim the page
- * belonged to it.
- *
- * Tapping a row plays it with the rest of the history behind it, so the list
- * doubles as a queue that has already been approved once. That is the useful
- * reading of a history: not a receipt, but everything worth playing again.
- */
 @Composable
 fun HistoryScreen(
     state: UiState<List<Song>>,
@@ -65,9 +54,7 @@ fun HistoryScreen(
             is UiState.Success -> {
                 val songs = state.data
                 val isCurrentRow = playingRowMatcher(songs, currentSong)
-                // The videoId alone is not a key here: the feed is deduplicated
-                // on it, but a list keyed on something that could repeat is one
-                // bad response away from a crash. The index makes it total.
+
                 itemsIndexed(songs) { index, song ->
                     SongRow(
                         song = song,
@@ -91,7 +78,6 @@ fun HistoryScreen(
     }
 }
 
-/** Keyed on both, for the reason given at the call site. */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexed(
     songs: List<Song>,
     row: @Composable (Int, Song) -> Unit,

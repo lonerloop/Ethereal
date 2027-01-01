@@ -8,14 +8,6 @@ import java.net.InetAddress
 import java.net.NoRouteToHostException
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Whether YouTube is reached over IPv4 only, network by network.
- *
- * googlevideo ties a stream URL to the address of the `player` request that
- * minted it. On a dual-stack network the player request and the media fetch can
- * leave over different families, and the URL answers 403. A refused link earns
- * one more ask of the same client with YouTube pinned to IPv4 on this network.
- */
 object YouTubeAddressFamily {
 
     interface Store {

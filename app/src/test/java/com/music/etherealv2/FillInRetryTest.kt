@@ -7,7 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** A page's fill-in rides out a dropped continuation request (#1178). */
 class FillInRetryTest {
 
     @Test

@@ -61,11 +61,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 
-/**
- * The listener's Home order and visibility, in one frosted card: tap a row to
- * show/hide it on Home, drag by its handle to move it, and Reset puts the
- * feed's own order back with every row on.
- */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun HomeLayoutDialog(

@@ -61,21 +61,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 
-/**
- * Which lyric databases the player is allowed to ask.
- *
- * Same frosted iOS alert as [UpdateAvailableDialog], down to the shared
- * [ALERT_WIDTH]/[ALERT_CORNER] metrics and hairline [AlertRule]s, with the
- * action rows swapped for checkable ones. Checkmarks rather than Material
- * checkboxes: that is what a multiple-selection list looks like in this
- * lineage, and a column of square boxes would be the one Material thing left
- * on an otherwise Apple-shaped alert.
- *
- * The order shown is the order they are tried, and it is the user's to set:
- * drag a row by its handle to move it, which reorders independently of
- * whether the row is ticked — priority and participation are different
- * questions, and this is the one dialog for both.
- */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun LyricsSourcesDialog(
@@ -116,8 +101,7 @@ fun LyricsSourcesDialog(
                         )
                     },
                 )
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
+
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -151,24 +135,13 @@ fun LyricsSourcesDialog(
                 )
             }
 
-            // Capped and scrolled rather than laid out at full height: there
-            // are enough providers now that the card ran off both ends of a
-            // phone, taking Reset and Done with it. Still a plain Column
-            // inside — the drag measures itself against a fixed row pitch and
-            // a lazy list would recycle the row being dragged out from under
-            // the finger. The cap and its scroll state live inside
-            // [ReorderableSourceList] itself, since the edge auto-scroll needs
-            // both.
             ReorderableSourceList(
                 order = savedOrder,
                 selected = selected,
                 onReorder = AppSettings::setLyricsSourceOrder,
                 onToggle = { source ->
                     val checked = source in selected
-                    // The last one standing can't be unchecked — an empty
-                    // list is indistinguishable from switching lyrics off,
-                    // and there is already a switch for that a row above
-                    // this dialog.
+
                     if (checked && selected.size <= 1) return@ReorderableSourceList
                     AppSettings.setLyricsSources(
                         if (checked) selected - source else selected + source,
@@ -194,13 +167,6 @@ fun LyricsSourcesDialog(
     }
 }
 
-/**
- * Whether a merely line-synced answer is good enough on its own, or worth
- * holding out on for a word-synced one further down the priority order —
- * see the note on [AppSettings.prioritizeSyllableSync]. A single row rather
- * than one more entry in the checkable list above: this isn't a source to
- * ask or not, it's a rule about what to do once one has answered.
- */
 @Composable
 private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -244,28 +210,6 @@ private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/**
- * The checkable, drag-reorderable list of sources.
- *
- * Reordering is entirely local until a drag ends — [liveOrder] tracks the
- * list as rows are dragged past each other, and only the finished order is
- * written back through [onReorder]. Writing on every intermediate swap would
- * mean [AppSettings] round-tripping the list back down through
- * [savedOrder][AppSettings.lyricsSourceOrder] on every frame of a drag, fighting
- * the gesture that produced it.
- *
- * The drag keeps exactly two numbers: how far the finger has come since it
- * went down ([totalDrag]), and which slot it went down on ([startIndex]).
- * Where to draw the row and which slot it belongs in are both *derived* from
- * those, so neither can drift from the other however many swaps happen on the
- * way. See [SWAP_THRESHOLD] for why the crossing point is past the halfway
- * mark rather than on it.
- *
- * Owns its own cap and scroll here — there are enough providers now that the
- * list runs off both ends of the card on a phone — rather than being scrolled
- * by a wrapper outside it, because the edge auto-scroll below needs the same
- * [ScrollState] the list is drawn with.
- */
 @Composable
 private fun ReorderableSourceList(
     order: List<LyricsSource>,
@@ -276,22 +220,10 @@ private fun ReorderableSourceList(
     var liveOrder by remember(order) { mutableStateOf(order) }
     var draggedSource by remember { mutableStateOf<LyricsSource?>(null) }
 
-    /** Distance the finger has covered since this gesture began, in pixels. */
     var totalDrag by remember { mutableStateOf(0f) }
 
-    /** Which slot of [liveOrder] it began on. */
     var startIndex by remember { mutableStateOf(0) }
 
-    // The distance from one row's top to the next one's — which is the row
-    // *plus* the hairline above it, not the row alone. Measured off a wrapper
-    // holding both, because measuring the row by itself left every swap
-    // short by the width of a rule and the error compounded down the list.
-    //
-    // All the rows are the same height by construction (one line of label,
-    // one of detail, both capped), so whichever reports last is as good as
-    // any other; [lockedPitchPx] then freezes it for the duration of a
-    // gesture, so a relayout mid-drag can't move the boundaries the drag is
-    // being measured against underneath it.
     var pitchPx by remember { mutableStateOf(0f) }
     var lockedPitchPx by remember { mutableStateOf(0f) }
 
@@ -302,14 +234,6 @@ private fun ReorderableSourceList(
     val edgeZonePx = with(density) { SOURCE_EDGE_SCROLL_ZONE.toPx() }
     val edgeSpeedPx = with(density) { SOURCE_EDGE_SCROLL_SPEED.toPx() }
 
-    // Because [totalDrag] and [startIndex] are the only state a swap needs
-    // (see the class doc above), scrolling the card by some amount and adding
-    // that same amount to [totalDrag] cancel out exactly: the row's position
-    // relative to the *content* moves with the scroll, but its position in
-    // the *viewport* — which is what the finger is actually holding — does
-    // not. Every pixel the auto-scroll below moves the card is fed back
-    // through here for exactly that reason, the same way a real further drag
-    // would be.
     fun advanceDrag(delta: Float) {
         val source = draggedSource ?: return
         val pitch = lockedPitchPx
@@ -317,17 +241,11 @@ private fun ReorderableSourceList(
         var index = liveOrder.indexOf(source)
         if (index < 0) return
 
-        // Held past either end the row stops there under the finger, rather
-        // than running off the list and having to be dragged all the way back
-        // before it answers again.
         totalDrag = (totalDrag + delta).coerceIn(
             -startIndex * pitch,
             (liveOrder.lastIndex - startIndex) * pitch,
         )
 
-        // A loop, not an `if`: one pointer event — or one frame of
-        // auto-scroll — can cover several rows when it's quick, and settling
-        // one row per event would leave the list trailing behind it.
         while (true) {
             val travelled = totalDrag / pitch
             val moved = (index - startIndex).toFloat()
@@ -342,10 +260,6 @@ private fun ReorderableSourceList(
             }
         }
 
-        // Read fresh off the same numbers [advanceDrag] just moved, rather
-        // than tracked separately: the row's top in the viewport is its
-        // content position — [startIndex] times the pitch, plus how far it has
-        // travelled — less however far the card itself has scrolled.
         val top = startIndex * pitch + totalDrag - scrollState.value
         val speed = edgeScrollSpeed(
             top = top,
@@ -363,9 +277,6 @@ private fun ReorderableSourceList(
         autoScroll.setSpeed(if (blocked) 0f else speed)
     }
 
-    // Runs only while [autoScroll] is pointed somewhere — see
-    // [rememberQueueDrag] in the main queue for the same shape of loop,
-    // scrolling a different kind of list.
     LaunchedEffect(autoScroll.dir) {
         if (autoScroll.dir == 0) return@LaunchedEffect
         scrollState.scroll {
@@ -388,34 +299,15 @@ private fun ReorderableSourceList(
         modifier = Modifier
             .heightIn(max = dynamicMaxHeight)
             .clipToBounds()
-            // Measured outside [verticalScroll] on purpose: inside it, this
-            // would report the full, unclipped height of every row stacked up
-            // rather than the capped card height, since verticalScroll gives
-            // its child unbounded height to grow into. That made the bottom
-            // edge of the auto-scroll zone measure against a boundary far
-            // below the real one, so it only ever triggered scrolling toward
-            // the top of the list where the zone is anchored to the fixed 0
-            // rather than to this height.
+
             .onSizeChanged { viewportHeightPx = it.height.toFloat() }
             .verticalScroll(scrollState),
     ) {
         liveOrder.forEach { source ->
-            // Without this, Compose matches each row to its slot by position
-            // rather than by which source it is — so the instant a swap moved
-            // a different [LyricsSource] into the slot the finger was on,
-            // that slot's `pointerInput` saw its key change and restarted the
-            // coroutine mid-gesture, which is indistinguishable from letting
-            // go: the touch kept moving but nothing was listening anymore,
-            // and the drag stalled one swap after it started. Keying the
-            // whole row on the value it represents is what keeps *this
-            // composable*, gesture and all, following that value from slot to
-            // slot instead of being torn down and rebuilt in place.
+
             key(source) {
                 val checked = source in selected
-                // The last one enabled can't be unticked — see the guard in
-                // [onToggle] — so it reads the same disabled way the toggle
-                // itself already treats it, rather than looking clickable and
-                // silently doing nothing.
+
                 val toggleable = !checked || selected.size > 1
                 val dragging = source == draggedSource
                 Column(
@@ -424,15 +316,7 @@ private fun ReorderableSourceList(
                         .zIndex(if (dragging) 1f else 0f)
                         .onSizeChanged { pitchPx = it.height.toFloat() }
                         .graphicsLayer {
-                            // Read here rather than in composition: this runs
-                            // once a frame in the draw phase, so a drag moves
-                            // the row without recomposing the list at all.
-                            //
-                            // The row sits wherever the finger has carried it
-                            // from where it was picked up, less whatever the
-                            // swaps have already moved its slot — so a swap
-                            // relocates the slot and shortens this offset by
-                            // exactly as much, and the row does not budge.
+
                             translationY = if (dragging) {
                                 totalDrag - (liveOrder.indexOf(source) - startIndex) * lockedPitchPx
                             } else {
@@ -461,12 +345,7 @@ private fun ReorderableSourceList(
                             modifier = Modifier
                                 .padding(horizontal = 6.dp)
                                 .size(18.dp)
-                                // A constant key on purpose — see the note above.
-                                // The row this coroutine belongs to is now pinned
-                                // by [key], so nothing about a reorder should ever
-                                // restart it; only the handle's own identity
-                                // (there is exactly one, for its whole lifetime)
-                                // needs to.
+
                                 .pointerInput(Unit) {
                                     detectDragGestures(
                                         onDragStart = {
@@ -528,39 +407,13 @@ private fun ReorderableSourceList(
     }
 }
 
-/**
- * How far past a neighbour the finger has to carry a row before the two trade
- * places, as a share of one row's pitch.
- *
- * Deliberately more than half. At exactly half, a row that has just swapped
- * lands with its offset sitting precisely on the boundary of swapping *back* —
- * so a single pixel of the shake any real finger has flipped it, and the
- * compensating shift put it straight back on the forward boundary again. The
- * row juddered between two slots for as long as it was held near a crossing,
- * which is the "loops up and down in the same position" this fixes. Anything
- * over half opens a gap between the two boundaries; a tenth of a row is enough
- * to swallow the shake without the swap feeling reluctant.
- */
 private const val SWAP_THRESHOLD = 0.6f
 
-/** How tall the source list may get before it scrolls inside the card. */
 private val SOURCES_MAX_HEIGHT = 340.dp
 
-/**
- * Held within this of the top or bottom edge of the card, the list scrolls
- * itself at up to [SOURCE_EDGE_SCROLL_SPEED] — the same shape of auto-scroll
- * as the main queue's, sized down for a card a few rows tall rather than a
- * screen-filling list.
- */
 private val SOURCE_EDGE_SCROLL_ZONE = 28.dp
 private val SOURCE_EDGE_SCROLL_SPEED = 220.dp
 
-/**
- * Which way [ReorderableSourceList] is scrolling its card while a row is held
- * near one of its edges, and how fast — [dir] is state because it is what
- * starts and stops the auto-scroll loop; [speed] deliberately is not, since it
- * changes with every pixel of drag travel and only that loop ever reads it.
- */
 private class SourceDragAutoScroll {
     var dir by mutableIntStateOf(0)
         private set

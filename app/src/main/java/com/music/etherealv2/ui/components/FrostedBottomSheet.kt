@@ -26,11 +26,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.etherealv2.data.settings.AppSettings
 
-/**
- * A [ModalBottomSheet] with a translucent frosted surface and Android 12+
- * window background blur so bottom drawers match the frosted look of
- * [com.music.etherealv2.ui.player.AudioOutputSheet].
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FrostedModalBottomSheet(

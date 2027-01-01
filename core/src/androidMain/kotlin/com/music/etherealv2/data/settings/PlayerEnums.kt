@@ -1,19 +1,5 @@
 package com.music.etherealv2.data.settings
 
-/**
- * Stream bitrate ceiling on the YouTube fallback path — MEDIUM, HIGH and
- * LOSSLESS all mean "whatever the best available Opus format is" there; what
- * actually tells them apart is which other sources are allowed to answer
- * *before* YouTube gets asked. That part is [permits], and the rungs read:
- *
- * - [LOSSLESS] — the user's own addons and JioSaavn both asked.
- * - [HIGH] — the addons skipped, JioSaavn asked.
- * - [MEDIUM] and [LOW] — both skipped; YouTube's own Opus ladder is all there
- *   is, capped at [maxKbps].
- *
- * [hourly] is what the ceiling costs in data over an hour of listening, which
- * is the only part of this a user actually cares about on a metered plan.
- */
 enum class AudioQuality(
     val maxKbps: Int,
     val label: String,
@@ -43,48 +29,37 @@ data class VinylAppearance(
     val secondaryColor: Int? = null,
 )
 
-/** What the phone's main player stands on, below the artwork. */
 enum class PlayerTheme {
-    /** The artwork's own colours hung off its bottom edge, as a mesh. */
+
     DEFAULT,
 
-    /** v1.5's four quantised blobs, drifting behind the whole screen. */
     LEGACY,
 
-    /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,
 
-    /** Each alternate skin's original dark tinted studio backdrop (subtle 36% mesh on Poster). */
     SOLID,
 }
 
-/** The surface that was last open inside the expanded player. */
 enum class LastPlayerScreen {
     MAIN,
     LYRICS,
     QUEUE,
 }
 
-/** Visual presentation of Home's Top Picks for You carousel. */
 enum class TopPicksCarouselStyle {
-    /** Classic horizontal row of tall cards. */
+
     DEFAULT,
 
-    /** Endless sliding row with liquid edge flare, blur, smear, and rainbow split. */
     EDGE_BLUR,
 
-    /** 3D cylindrical drum of cards with momentum spin and front-card caption bar. */
     CYLINDER,
 }
 
-/** How in-app APK updates are installed. */
 enum class UpdateInstallMode {
-    /** Standard Android package installer prompt. */
+
     PACKAGE_INSTALLER,
 
-    /** Silent install using Shizuku's ADB-level binder permission. */
     SHIZUKU,
 
-    /** Silent install using Root (`su`). */
     ROOT,
 }

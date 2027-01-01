@@ -17,11 +17,9 @@ fun Image.toImageBitmap(): ImageBitmap = toBitmap().asImageBitmap()
 fun imageBitmapOf(pixels: IntArray, width: Int, height: Int): ImageBitmap =
     Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
-/** Every pixel of [image], packed ARGB, row by row. */
 fun ImageBitmap.argbPixels(): IntArray =
     IntArray(width * height).also { readPixels(it) }
 
-/** One colour the palette found, and how much of the image it covers. */
 class Swatch(val rgb: Int, val population: Int)
 
 fun paletteSwatches(image: ImageBitmap, maxColors: Int, clearFilters: Boolean): List<Swatch> {

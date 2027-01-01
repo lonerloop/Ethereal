@@ -94,18 +94,11 @@ import com.music.etherealv2.ui.icons.EtherealIcons
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The "Show all" page for the Library's Playlists and Albums shelves, laid out
-// the way Spotify's "Your Library" is: a search field, a sort / view row, and
-// a dense list of rows (square art, bold title, "Playlist • owner" beneath)
-// that can be flipped back to the card grid.
-
-/** The Library shelves that open onto [SpotifyStyleLibraryPage] instead of the plain grid. */
 fun usesSpotifyStylePage(shelf: HomeShelf): Boolean {
     val t = shelf.title.trim()
     return t.equals("Playlists", ignoreCase = true) || t.equals("Albums", ignoreCase = true)
 }
 
-/** Whether [item] matches every word of [query] in its title or subtitle, ignoring case. */
 internal fun ShelfItem.matchesLibraryQuery(query: String): Boolean {
     val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.isEmpty()) return true
@@ -139,9 +132,7 @@ internal fun SpotifyStyleLibraryPage(
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(if (gridView) LIBRARY_GRID_SPACING else 0.dp),
-            // No vertical arrangement: it would space the search field and the
-            // sort row too, so they jumped by its gap on every view switch.
-            // Grid cards carry their row gap themselves (GRID_ROW_GAP).
+
             modifier = Modifier.padding(horizontal = if (gridView) PAGE_GUTTER else 0.dp),
         ) {
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
@@ -186,8 +177,7 @@ internal fun SpotifyStyleLibraryPage(
             if (filtered.isEmpty() && query.isNotBlank()) {
                 item(key = "empty", span = full) { LibraryNoMatches(query) }
             }
-            // Prefixed so no title can collide with the fixed rows above
-            // ("search", "controls", ...): a repeated key crashes the grid.
+
             items(filtered, key = { "item:" + (it.browseId ?: it.title) }) { item ->
                 val pinned = item.browseId != null && item.browseId in pinnedPlaylists
                 if (gridView) {
@@ -214,7 +204,6 @@ internal fun SpotifyStyleLibraryPage(
     }
 }
 
-/** A pill-shaped search field, as at the top of Spotify's library. */
 @Composable
 internal fun LibrarySearchField(
     query: String,
@@ -333,9 +322,7 @@ private fun LibrarySortViewRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        // Padded like the sort control on the left rather than as an
-        // IconButton, whose 48dp box left a wider gap after the icon than the
-        // gutter before the sort icon.
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -364,10 +351,8 @@ private fun LibrarySort.spotifyLabel(): String = when (this) {
 
 private val ROW_ART = 64.dp
 
-/** The gap above each row of grid cards, which the grid itself no longer adds. */
 private val GRID_ROW_GAP = 20.dp
 
-/** One Spotify-style library row: square art, bold title, "Playlist • owner" beneath. */
 @Composable
 private fun SpotifyLibraryRow(
     item: ShelfItem,
@@ -507,11 +492,6 @@ private fun LibraryNoMatches(query: String) {
     }
 }
 
-/**
- * Spotify's filter chips under the Library title — "Playlists", "Albums",
- * "Artists" — each opening that shelf's full page. Only the shelves the
- * account actually has get a chip.
- */
 @Composable
 internal fun LibraryFilterChips(
     shelves: List<HomeShelf>,

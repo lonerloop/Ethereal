@@ -97,10 +97,6 @@ private const val PROFILE_AVATAR_MAX_PX = 512
 private const val DISPLAY_NAME_LIMIT = 60
 private const val USERNAME_BASE_LIMIT = 30
 
-/**
- * Large frosted glass modal for customizing the user's display name and
- * profile picture from Settings -> Accounts & Integrations.
- */
 @Composable
 fun AccountProfileModal(
     rawAccount: Account?,

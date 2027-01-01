@@ -1,61 +1,43 @@
-/*
- * BitChord: which transition style a pair of songs gets. Strategies are tried
- * in order and the first whose gates pass picks one of its candidate styles
- * (the heaviest; a tie is broken by a hash of the pair, so the same two songs
- * always mix the same way, and different pairs vary). A style that doesn't
- * fit the room left is then swapped for a shorter one.
- *
- * Ported from the desktop player's playback/automix/engine/strategy.ts.
- *
- * Copyright (C) 2026 Kushagra Singh
- *
- * This program is free software: you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation, either version 3 of the License, or (at your option)
- * any later version.
- */
-
 package com.music.etherealv2.playback.smart
 
-/** What the planner knows about the pair, from both songs' analysis. */
 data class PairFacts(
-    /** Both songs are analysed. */
+
     val haveAnalysis: Boolean,
-    /** The outgoing song has a usable beat grid at its end. */
+
     val outGrid: Boolean,
-    /** Both grids are usable and the tempi are close enough to stretch the incoming song onto the outgoing one. */
+
     val beatLocked: Boolean,
-    /** Their keys clash on the Camelot wheel (both keys confidently read). */
+
     val keysClash: Boolean,
-    /** Both songs are sung where they would overlap (the vocal mask). */
+
     val vocalClash: Boolean,
-    /** Either song has too loose a pulse for a groove mix: rubato, acoustic, ambient. */
+
     val soft: Boolean,
-    /** The incoming song comes in at full energy. */
+
     val strongEntry: Boolean,
-    /** Seconds of the outgoing song left from the earliest start to its audible end. */
+
     val runwaySec: Double,
-    /** Outgoing bars that fit in that room and under the length cap; 0 without a grid. */
+
     val barsAvailable: Int,
     val outId: String,
     val inId: String,
 )
 
 data class MixDecision(
-    /** The style that plays. */
+
     val style: MixStyle,
-    /** The style the strategy picked, before any substitution. */
+
     val selected: MixStyleId,
-    /** The strategy that picked it. */
+
     val strategy: String,
-    /** Why, for the stats line. */
+
     val why: String,
-    /** "short-runway bass-swap → quick-swap" when the pick was swapped. */
+
     val substitute: String? = null,
 )
 
 object MixStrategy {
-    /** Less than this left and there is no mix, only a gapless join. */
+
     const val MIN_RUNWAY_SEC = 1.5
 
     private class Strategy(
@@ -109,7 +91,6 @@ object MixStrategy {
         ),
     )
 
-    /** djb2 over the UTF-8 bytes of "out:in", as an unsigned 32-bit number. */
     fun pairHash(outId: String, inId: String): Long {
         var h = 5381L
         for (b in "$outId:$inId".encodeToByteArray()) h = ((h shl 5) + h + (b.toLong() and 0xFF)) and 0xFFFFFFFFL

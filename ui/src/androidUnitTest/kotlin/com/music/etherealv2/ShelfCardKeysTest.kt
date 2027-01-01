@@ -5,7 +5,6 @@ import com.music.etherealv2.ui.screens.shelfCardKeys
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A lazy row throws on a repeated key, so a shelf's cards each get one of their own. */
 class ShelfCardKeysTest {
 
     private fun item(title: String, browseId: String? = null, videoId: String? = null) =

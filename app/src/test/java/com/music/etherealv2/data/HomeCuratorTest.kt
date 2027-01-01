@@ -29,7 +29,6 @@ class HomeCuratorTest {
         assertTrue(HomeCurator.isAiSlopText("Mubert Focus Mix"))
         assertTrue(HomeCurator.isAiSlopText("Udio AI Rock Anthem"))
 
-        // Real tracks containing "ai" inside normal words must survive cleanly
         assertFalse(HomeCurator.isAiSlopText("Rain On Me"))
         assertFalse(HomeCurator.isAiSlopText("Again & Again"))
         assertFalse(HomeCurator.isAiSlopText("Drops of Jupiter - Train"))
@@ -87,13 +86,11 @@ class HomeCuratorTest {
             items = listOf(item("Late Night Drive", "Favorite Band", id = "q1")),
         )
 
-        // Fresh user with 0 signals sees original clean order
         val emptyTaste = HomeCurator.buildTasteProfile()
         val initial = HomeCurator.curateShelves(listOf(trending, releases, quickPicks), emptyTaste)
         assertEquals(listOf("Trending", "New releases", "Quick picks"), initial.map { it.title })
         assertEquals("Random Album", initial[1].items.first().title)
 
-        // Established listener who plays and likes Favorite Band sees customized shelves and items
         val richTaste = HomeCurator.buildTasteProfile(
             monthArtists = listOf(HomeCurator.WeightedArtist("Favorite Band", "UC_FAV", weight = 10.0)),
             likedSongs = List(15) { i ->
@@ -103,7 +100,7 @@ class HomeCuratorTest {
             searchTerms = listOf("Favorite Band"),
         )
         val personalized = HomeCurator.curateShelves(listOf(trending, releases, quickPicks), richTaste)
-        // Quick picks and taste-matched New releases rise ahead of generic Trending
+
         assertTrue(personalized.indexOfFirst { it.title == "Quick picks" } < personalized.indexOfFirst { it.title == "Trending" })
         val curatedReleases = personalized.first { it.title == "New releases" }
         assertEquals("Indie Record", curatedReleases.items.first().title)

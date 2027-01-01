@@ -15,26 +15,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The download drain's lifetime, driven rather than reasoned about.
- *
- * The defect these cover is a race between a drain finding the queue empty and
- * the service stopping: a track that arrives in that window used to be stranded
- * on "Queued" for the rest of the process, with `Downloads.enqueue` refusing
- * the id forever afterwards because it was still in the queue. A test of a
- * boolean helper could not have failed when that happened, which is why the
- * helper is gone and the decision now lives in something a test can drive.
- */
 class DownloadDrainSupervisorTest {
 
     private class Harness {
-        /** Start ids the supervisor asked to stop for, in order. */
+
         val stops = mutableListOf<Int>()
 
-        /** Answers for `stopSelfResult`, consumed one per call; default is "stopped". */
         val stopAnswers = ArrayDeque<Boolean>()
 
-        /** Answers for `hasWork`, consumed one per finish; default is [work]. */
         val workAnswers = ArrayDeque<Boolean>()
         var work = false
 
@@ -44,7 +32,6 @@ class DownloadDrainSupervisorTest {
         var activePasses = 0
         var maxConcurrentPasses = 0
 
-        /** Holds every pass from [gateFromPass] onwards open until the test releases it. */
         var gateFromPass = Int.MAX_VALUE
         var gate: CompletableDeferred<Unit>? = null
 
@@ -73,14 +60,6 @@ class DownloadDrainSupervisorTest {
         )
     }
 
-    /**
-     * A scope on the test's own scheduler.
-     *
-     * Deliberately not `backgroundScope`: work launched there did not run under
-     * [advanceUntilIdle] in this setup, which made every assertion below pass
-     * or fail for reasons that had nothing to do with the supervisor. A scope
-     * built on [TestScope.testScheduler] is explicit about which clock drives it.
-     */
     private fun TestScope.drainScope(): CoroutineScope =
         CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
 
@@ -105,8 +84,7 @@ class DownloadDrainSupervisorTest {
     @Test
     fun `work arriving during shutdown restarts the drain and its progress reporting`() = runTest {
         val harness = Harness()
-        // The first finish sees a track that landed after the workers' last
-        // empty poll; the second sees the queue genuinely empty.
+
         harness.workAnswers.addAll(listOf(true, false))
         val scope = drainScope()
         val supervisor = harness.supervisor(scope)
@@ -148,8 +126,7 @@ class DownloadDrainSupervisorTest {
     @Test
     fun `a newer start request that beats the stop decision keeps a drain running`() = runTest {
         val harness = Harness()
-        // The platform refuses the stop: a start intent with a higher id is
-        // pending. The service is alive and would otherwise have nothing in it.
+
         harness.stopAnswers.add(false)
         val scope = drainScope()
         val supervisor = harness.supervisor(scope)
@@ -177,7 +154,6 @@ class DownloadDrainSupervisorTest {
         advanceUntilIdle()
         assertEquals(1, harness.passes)
 
-        // Concurrent enqueues: each starts the service again.
         supervisor.onStartCommand(2)
         supervisor.onStartCommand(3)
         advanceUntilIdle()
@@ -235,8 +211,7 @@ class DownloadDrainSupervisorTest {
 
         harness.gate!!.complete(Unit)
         advanceUntilIdle()
-        // The cancelled pass must not resurrect itself, and no stop happens for
-        // a drain that no longer exists.
+
         assertEquals(1, harness.passes)
         assertEquals(listOf(9), harness.stops)
         scope.cancel()

@@ -59,7 +59,7 @@ class ModuleSandboxPolicyTest {
     @Test
     fun `public domains that start like IPv6 prefixes are public`() {
         val base = "https://modules.example"
-        // fc00::/7 and fe80::/10 are address ranges, not name prefixes.
+
         listOf("https://fdroid.org/x", "https://fcc.gov/x", "https://fdic.gov/x", "https://fe80.example/x").forEach {
             assertTrue(it, ModuleSandboxPolicy.allowsDestination(it, base))
         }
@@ -79,7 +79,7 @@ class ModuleSandboxPolicyTest {
 
     @Test
     fun `a public name resolving to the LAN is refused for a remote module`() {
-        // DNS rebinding, or a decimal/hex IP form the string check cannot see.
+
         val sandbox = SandboxDns(allowPrivate = false, system = dns("192.168.1.1"))
         assertThrows(UnknownHostException::class.java) { sandbox.lookup("rebind.attacker.example") }
         val mixed = SandboxDns(allowPrivate = false, system = dns("93.184.216.34", "127.0.0.1"))
@@ -100,7 +100,7 @@ class ModuleSandboxPolicyTest {
     fun `only a base written as local may reach private addresses`() {
         assertTrue(ModuleSandboxPolicy.baseAllowsPrivate("http://192.168.1.10:9000/modules"))
         assertTrue(ModuleSandboxPolicy.baseAllowsPrivate("http://localhost:8080"))
-        // A public name never earns LAN access, however it resolves.
+
         assertFalse(ModuleSandboxPolicy.baseAllowsPrivate("https://modules.example"))
     }
 }

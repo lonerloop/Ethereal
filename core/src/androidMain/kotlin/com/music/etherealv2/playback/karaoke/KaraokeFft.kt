@@ -4,11 +4,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * In-place radix-2 FFT of [SIZE] points, for Karaoke's stem separator and its cut. The
- * inverse is scaled by 1/N. Not thread-safe only in the sense that the caller owns the
- * arrays; the tables are shared and read-only.
- */
 internal object KaraokeFft {
     const val SIZE = 4096
 

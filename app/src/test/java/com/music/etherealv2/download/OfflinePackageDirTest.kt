@@ -8,7 +8,7 @@ class OfflinePackageDirTest {
 
     @Test
     fun `java hash collisions no longer share an offline directory`() {
-        // "Aa" and "BB" have the same java.lang.String hashCode.
+
         assertEquals("Aa".hashCode(), "BB".hashCode())
         assertNotEquals(offlinePackageDirName("Aa"), offlinePackageDirName("BB"))
     }

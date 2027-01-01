@@ -87,10 +87,6 @@ private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-/**
- * Intercepts horizontal drags on the Initial pass and consumes the release event
- * so child cards never play on swipe or spin. Yields to vertical page scroll.
- */
 private fun Modifier.carouselHorizontalDrag(
     key: Any?,
     enabled: Boolean,
@@ -144,12 +140,6 @@ private fun Modifier.carouselHorizontalDrag(
     }
 }
 
-/**
- * Cycloto-inspired Edge Blur Carousel recreated with a live AGSL RuntimeShader
- * on Android 13+ (API 33+) so real animated TopPickCards stay live and sharp
- * in the center while the left/right edges flare taller, smear outward, blur,
- * ripple gently, and split into subtle rainbow streaks.
- */
 private const val EDGE_BLUR_AGSL = """
 uniform shader content;
 uniform float2 uRes;
@@ -264,7 +254,7 @@ internal fun EdgeBlurTopPicksCarousel(
         var lastUpdateNanos = startNanos
         while (true) {
             withFrameNanos { now ->
-                // Cap wobble updates at ~30fps so backdrop blurs aren't re-recorded every 60/120Hz frame.
+
                 if (now - lastUpdateNanos >= 33_000_000L) {
                     lastUpdateNanos = now
                     shaderTime = (now - startNanos) / 1_000_000_000f
@@ -286,7 +276,6 @@ internal fun EdgeBlurTopPicksCarousel(
         }
     }
 
-    // Autoplay pauses while dragging, hidden, or under reduced motion.
     LaunchedEffect(count, tick, dragging, reduceAnimation, motionActive) {
         if (count < 2 || dragging || reduceAnimation || !motionActive) return@LaunchedEffect
         delay(EDGE_BLUR_AUTOPLAY_MS + EDGE_BLUR_DURATION_MS)
@@ -474,11 +463,6 @@ internal fun EdgeBlurTopPicksCarousel(
     }
 }
 
-/**
- * 3D Cylinder Carousel built in Compose with analytical drum projection,
- * z-sorting, backface culling, forward lift, side shading, critically damped
- * spring settling, and momentum throw.
- */
 @Composable
 internal fun CylinderTopPicksCarousel(
     picks: List<TopPick>,
@@ -515,7 +499,6 @@ internal fun CylinderTopPicksCarousel(
         }
     }
 
-    // Critically damped spring loop — stops cleanly as soon as it settles.
     LaunchedEffect(moving, dragging, reduceAnimation) {
         if (!moving || dragging) return@LaunchedEffect
         if (reduceAnimation) {
@@ -541,7 +524,6 @@ internal fun CylinderTopPicksCarousel(
         }
     }
 
-    // Autoplay turns one card forward while idle and visible.
     LaunchedEffect(count, autoplayTick, dragging, moving, reduceAnimation, motionActive) {
         if (count < 2 || dragging || moving || reduceAnimation || !motionActive) return@LaunchedEffect
         delay(CYLINDER_AUTOPLAY_MS)
@@ -551,7 +533,7 @@ internal fun CylinderTopPicksCarousel(
     val activeIndex = mod((-angle / stepDeg).roundToInt(), count)
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        // Tall portrait cards matching the other Top Picks styles on a true 3D drum.
+
         val cardW = (maxWidth * if (maxWidth < 600.dp) 0.48f else 0.28f).coerceIn(144.dp, 212.dp)
         val stageH = (cardW / TOP_PICK_RATIO) * 1.16f
         val gapPx = with(density) { 18.dp.toPx() }

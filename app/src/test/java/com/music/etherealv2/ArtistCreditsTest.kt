@@ -13,16 +13,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The credit line's names, where each one's page comes from, and how the line is
- * cut into the stretches that are drawn.
- *
- * Two rules. A track states one navigation endpoint per credited artist, so
- * those names open their own pages with nothing guessed. A row that states none
- * has only a string, and splitting it can produce a name that somebody else
- * also answers to — so those credits carry no id and are not offered as links
- * rather than searched for.
- */
 class ArtistCreditsTest {
     @Before
     fun forgetWhatOtherTestsLearned() = ArtistNameIndex.forget()
@@ -35,8 +25,6 @@ class ArtistCreditsTest {
 
     private fun split(line: String, primaryId: String? = null) =
         artistCredits(artist = line, artists = emptyList(), primaryArtistId = primaryId)
-
-    // --- where the names and their pages come from
 
     @Test
     fun `every stated artist keeps its own page`() {
@@ -72,8 +60,7 @@ class ArtistCreditsTest {
 
     @Test
     fun `stated credits are used even when the credit line says something else`() {
-        // The line is the display string; the endpoints are the truth about who
-        // is on the track, and they are what has to be opened.
+
         val credits = artistCredits(
             artist = "BedeoSa, 2115, Flexxy",
             artists = listOf(ArtistRef("BedeoSa", "UC_a"), ArtistRef("2115", "UC_b")),

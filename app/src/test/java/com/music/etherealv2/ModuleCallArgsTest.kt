@@ -7,11 +7,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * The arguments [ModuleManager] passes to a module's exports are spliced into
- * JavaScript source, so whatever a title or a setting holds has to come out
- * as the same string on the other side, not as code.
- */
 class ModuleCallArgsTest {
 
     private val manager = ModuleManager()

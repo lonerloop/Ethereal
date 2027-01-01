@@ -8,15 +8,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The LRC writer is what the download path embeds into a saved file's metadata,
- * so what it emits is read back by third-party players this project will never
- * see. That makes the stamp format the whole test surface: a reader that
- * doesn't recognise a stamp doesn't skip the line, it shows the markup, and a
- * stamp that parses but is *wrong* shows the right words at the wrong moment.
- *
- * Everything below uses placeholder text rather than any real lyric.
- */
 class LrcWriterTest {
 
     @Test
@@ -30,15 +21,13 @@ class LrcWriterTest {
 
     @Test
     fun `milliseconds are truncated to centiseconds rather than rounded up past a second`() {
-        // 59.999s must not become [01:00.00]: rounding here would push a line
-        // past a minute boundary and reorder it against the one that follows.
+
         assertEquals("[00:59.99]x", listOf(LyricLine(59_999L, "x")).toLrc())
     }
 
     @Test
     fun `stamps are ascii digits regardless of the default locale`() {
-        // `String.format("%02d")` would emit Arabic-Indic digits under this
-        // locale, which no LRC parser — including this project's own — matches.
+
         val original = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
@@ -51,7 +40,7 @@ class LrcWriterTest {
 
     @Test
     fun `a stamp past ninety-nine minutes overflows to three digits rather than wrapping`() {
-        // Truncating to two digits would silently move the line an hour earlier.
+
         assertEquals("[100:00.00]x", listOf(LyricLine(6_000_000L, "x")).toLrc())
     }
 
@@ -116,12 +105,6 @@ class LrcWriterTest {
         assertEquals("", emptyList<LyricLine>().toLrc())
     }
 
-    /**
-     * The one property that matters end to end: what this writes,
-     * [LrcLib.parseLrc] reads back to the same stamps and the same words. The
-     * gaps here are spaced past `MIN_GAP_MS` so the parser's own short-gap
-     * filtering doesn't drop them and make this a test of two behaviours.
-     */
     @Test
     fun `what it writes, the parser reads back unchanged`() {
         val lines = listOf(

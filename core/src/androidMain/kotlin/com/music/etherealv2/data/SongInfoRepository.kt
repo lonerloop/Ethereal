@@ -33,12 +33,6 @@ data class SongInfo(
     val failed: Boolean = false,
 )
 
-/**
- * YouTube-style short form of a raw count: 950 → "950", 1234 → "1.2K",
- * 100000 → "100K", 2345678 → "2.3M". Truncated rather than rounded, as YouTube
- * does, so 999999 never shows as "1000K". Text that isn't a plain number is
- * returned unchanged.
- */
 fun compactCount(raw: String): String {
     val n = raw.toLongOrNull()?.takeIf { it >= 0 } ?: return raw
     val (unit, suffix) = when {
@@ -54,7 +48,6 @@ fun compactCount(raw: String): String {
     return if (tenth == 0L) "$whole$suffix" else "$whole$separator$tenth$suffix"
 }
 
-/** Loaded only when requested. Counts belong to this exact upload, never a search match. */
 object SongInfoRepository {
     private val client = HttpClient(OkHttp) {
         engine { preconfigured = Http.client }
@@ -69,10 +62,7 @@ object SongInfoRepository {
             attempt {
                 val response = client.get("https://www.youtube.com/watch") {
                     header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-                    // Without a consent answer an EU request is redirected to
-                    // consent.youtube.com, whose page has no player response.
-                    // SOCS=CAI is "reject all": it answers the question and
-                    // opts into nothing.
+
                     header("Cookie", "SOCS=CAI")
                     parameter("v", song.videoId)
                     parameter("hl", Innertube.currentLanguage)
@@ -106,7 +96,7 @@ object SongInfoRepository {
     }
 
     private suspend fun fetchCredits(videoId: String): List<SongCredit> {
-        // Direct credits browse: reliable for catalog tracks on YouTube Music.
+
         val direct = runCatching { parseCreditsPage(Innertube.browse("MPTC$videoId")) }.getOrDefault(emptyList())
         if (direct.isNotEmpty()) return direct
         val next = Innertube.next(videoId)
@@ -117,11 +107,6 @@ object SongInfoRepository {
         return parseCreditsPage(page)
     }
 
-    /**
-     * Finds the credits browse endpoint in a `next` response. Prefers an endpoint
-     * whose page type marks it as track credits, falling back to any menu
-     * navigation whose text suggests credits.
-     */
     internal fun findCreditsEndpoint(root: JsonElement, videoId: String): JsonObject? {
         fun JsonObject.pageType(): String =
             this["browseEndpointContextSupportedConfigs"]
@@ -157,14 +142,14 @@ object SongInfoRepository {
 
     internal fun parseCreditsPage(root: JsonElement): List<SongCredit> {
         val credits = mutableListOf<SongCredit>()
-        // dismissableDialogContentSectionRenderer: the song credits browse page (MPTC*)
+
         for (section in objectsNamed(root, "dismissableDialogContentSectionRenderer")) {
             val role = section["title"]?.runsText()?.trim().orEmpty()
             val names = splitNames(listOf(section["subtitle"]?.runsText().orEmpty()))
             if (role.isNotBlank() && names.isNotEmpty()) credits += SongCredit(role, names)
         }
         if (credits.isNotEmpty()) return credits.distinctBy { it.role.lowercase() to it.text.lowercase() }
-        // musicResponsiveListItemRenderer rows: flex column 0 = role, 1+ = names
+
         for (item in objectsNamed(root, "musicResponsiveListItemRenderer")) {
             val flex = ((item["flexColumns"] as? JsonArray) ?: JsonArray(emptyList())).toList()
             val role = flex.getOrNull(0)?.rendererText()?.trim().orEmpty()
@@ -176,7 +161,7 @@ object SongInfoRepository {
             if (role.isNotBlank() && names.isNotEmpty()) credits += SongCredit(role, names)
         }
         if (credits.isNotEmpty()) return credits.distinctBy { it.role.lowercase() to it.text.lowercase() }
-        // Fallback: shelf-based layouts
+
         for (shelf in objectsNamed(root, "musicShelfRenderer") + objectsNamed(root, "musicCarouselShelfRenderer")) {
             val header = shelf["header"] as? JsonObject
             val role = header?.runsText()?.trim().orEmpty()
@@ -241,7 +226,7 @@ internal object SongInfoParser {
         val details = player.obj("videoDetails")
         check(details.str("videoId") == videoId) { "Metadata belongs to another track" }
         val data = scripts.firstNotNullOfOrNull { extract(it, "ytInitialData") }
-        // Only the current video's primary renderer: recommendations also carry counts.
+
         val primary = data?.find("videoPrimaryInfoRenderer")?.firstOrNull()
         val oldLike = primary?.find("toggleButtonRenderer")?.firstOrNull {
             it.obj("defaultIcon").str("iconType") == "LIKE"
@@ -303,8 +288,6 @@ internal object SongInfoParser {
         return credits.distinctBy { it.role.lowercase() to it.text.lowercase() }
     }
 
-    /** Catalogue uploads explicitly state this in their description. Upload/publish dates
-     * describe the video and must never substitute for a recording's release date. */
     private fun releaseDate(description: String?): String? {
         val date = description?.lineSequence()?.firstNotNullOfOrNull { line ->
             Regex("Released on:\\s*(\\d{4}-\\d{2}-\\d{2})", RegexOption.IGNORE_CASE)
@@ -313,7 +296,6 @@ internal object SongInfoParser {
         return runCatching { LocalDate.parse(date).toString() }.getOrNull()
     }
 
-    /** Balanced JSON extraction tolerates braces inside titles and trailing script statements. */
     private fun extract(script: String, name: String): JsonObject? {
         val assignment = Regex("(?:var\\s+)?${name}\\s*=\\s*").find(script) ?: return null
         val start = assignment.range.last + 1

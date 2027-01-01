@@ -26,8 +26,7 @@ class LosslessOutputTest {
 
     @Test
     fun `aptX Lossless on A2DP alone still counts when the active flag is unreliable`() {
-        // isBluetoothA2dpOn() is deprecated and can report false while A2DP is
-        // the only route; the codec must still decide.
+
         val state = LosslessOutput.decide(
             outputTypes = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP),
             bluetoothCodec = "aptX Lossless",

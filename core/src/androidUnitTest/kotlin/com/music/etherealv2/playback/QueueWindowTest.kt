@@ -132,7 +132,6 @@ class QueueWindowTest {
         assertFalse(upcoming.contains(first.canonicalIndex))
         assertFalse(upcoming.contains(second.canonicalIndex))
 
-        // Explicit Next is deterministic and may replay the consumed item.
         assertEquals(second.canonicalIndex, window.next()!!.canonicalIndex)
     }
 
@@ -171,9 +170,6 @@ class QueueWindowTest {
         }
     }
 
-    // Queue screen removals (#1536): a context row taken out stays out of what is
-    // materialized ahead, without changing the logical order or the cursor.
-
     @Test
     fun anExcludedUpcomingEntryIsSkippedButTheOrderIsKept() {
         val window = QueueWindow(6).startAt(1, shuffle = false)
@@ -184,7 +180,7 @@ class QueueWindowTest {
         assertEquals(listOf(2, 4, 5), window.upcoming().map { it.canonicalIndex })
         assertEquals(listOf(0, 1, 2, 3, 4, 5), window.order)
         assertEquals(1, window.currentCanonicalIndex)
-        // Excluding it again is still accepted; it is already out.
+
         assertTrue(window.exclude(QueueWindowEntry(3, cycle)))
     }
 

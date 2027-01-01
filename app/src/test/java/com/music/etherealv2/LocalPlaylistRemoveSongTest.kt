@@ -6,10 +6,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * A playlist imported onto the device (signed out, or YouTube refused it) is
- * edited through [LocalPlaylistStore.removeSong]: one row out, the rest kept.
- */
 class LocalPlaylistRemoveSongTest {
 
     private val made = mutableListOf<String>()

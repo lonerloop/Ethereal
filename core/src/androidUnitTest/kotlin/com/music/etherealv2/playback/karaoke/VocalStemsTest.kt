@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class VocalStemsTest {
-    /** A mask whose every cell is told apart by its channel, bin and frame. */
+
     private fun mask(frames: Int) = VocalTracker.VocalMask(
         ByteArray(CHANNELS * BINS * frames) { i -> ((i * 7 + i / frames) % 256).toByte() },
         frames,

@@ -9,37 +9,17 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 
-/**
- * What the phone has to allow before the lock screen player can stand over the
- * keyguard, and where each of those switches lives.
- *
- * Two things, both outside the app's own say:
- *
- * - **Display over other apps.** The player is an activity started by the
- *   playback service the moment the screen goes off — a start from the
- *   background, which Android 10 and later refuse unless the app holds this
- *   access. It is the documented exemption, and the one a music app can ask
- *   for; a full-screen-intent notification is reserved for calls and alarms.
- * - **MIUI / HyperOS's own two switches**, "Show on lock screen" and "Display
- *   pop-up windows while running in the background". Off for every app until
- *   someone turns them on, and while they are off `setShowWhenLocked` and a
- *   background start both quietly do nothing.
- */
 internal object LockScreenAccess {
 
-    /** MIUI's private app-op behind "Show on lock screen". */
     private const val MIUI_OP_SHOW_WHEN_LOCKED = 10020
 
-    /** MIUI's private app-op behind "Display pop-up windows while running in the background". */
     private const val MIUI_OP_BACKGROUND_START = 10021
 
-    /** Whether every switch the player needs is on. */
     fun granted(context: Context): Boolean = canDrawOverlays(context) && miuiAllows(context)
 
     fun canDrawOverlays(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
 
-    /** Opens the page for the first switch still off, so each tap moves one step along. */
     fun openNextMissing(context: Context) {
         when {
             !canDrawOverlays(context) -> open(
@@ -68,12 +48,10 @@ internal object LockScreenAccess {
         )
         check.invoke(ops, op, Process.myUid(), context.packageName) as Int == AppOpsManager.MODE_ALLOWED
     } catch (_: Exception) {
-        // A ROM that hides the op cannot be read. Assume it allows rather than
-        // leave a switch in Settings that nothing can ever satisfy.
+
         true
     }
 
-    /** MIUI's own permission editor if it can be found, the app's info page otherwise. */
     private fun openMiuiPermissions(context: Context) {
         val pkg = context.packageName
         val editors = listOf(

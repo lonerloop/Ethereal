@@ -19,10 +19,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.LockSupport
 
-/**
- * In-memory range server for fetcher benchmarks: shared bandwidth, fixed RTT,
- * and counters for requests, bytes and concurrent calls.
- */
 internal class FakeRangeNetwork(
     private val payload: ByteArray,
     bytesPerSecond: Long,

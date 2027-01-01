@@ -16,19 +16,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Pins where the Replay year story starts each song: the bump in YouTube's
- * "Most replayed" curve, else the chorus in the lyrics, else a fixed point.
- */
 class ReplayBestPartTest {
 
-    /** A four-minute song in YouTube's hundred equal segments. */
     private val segment = 2_400L
 
-    /**
-     * How a real curve looks: hot at the very start, sagging as people drift
-     * off, with the chorus standing up out of the sag at [bumpFrom]..[bumpTo].
-     */
     private fun decaying(bumpFrom: Int? = null, bumpTo: Int? = null): Heatmap = Heatmap(
         segment,
         List(100) { i ->
@@ -43,7 +34,7 @@ class ReplayBestPartTest {
             putJsonObject("frameworkUpdates") {
                 putJsonObject("entityBatchUpdate") {
                     putJsonArray("mutations") {
-                        // A chapters entity first: it is the same shape and must be skipped.
+
                         addJsonObject {
                             putJsonObject("payload") {
                                 putJsonObject("macroMarkersListEntity") {
@@ -101,7 +92,7 @@ class ReplayBestPartTest {
     fun theChorusBumpWinsOverTheHotOpening() {
         val start = BestPart.peakMs(decaying(40, 50), durationMs = 240_000)
         assertNotNull(start)
-        // Where the bump starts climbing, not its middle and not the opening.
+
         assertTrue("started at $start", start!! in 38 * segment..41 * segment)
     }
 
@@ -117,7 +108,7 @@ class ReplayBestPartTest {
 
     @Test
     fun aBumpInTheLastHalfMinuteDoesNotCount() {
-        // 97..99 is the final seven seconds of a four-minute song.
+
         assertNull(BestPart.peakMs(decaying(97, 99), durationMs = 240_000))
     }
 
@@ -149,9 +140,9 @@ class ReplayBestPartTest {
 
     @Test
     fun theStartIsPulledBackToALineBeginning() {
-        // The earlier line is preferred over a slightly nearer later one.
+
         assertEquals(94_950L, BestPart.snap(96_000, listOf(95_200, 96_500)))
-        // No line nearby: a second early.
+
         assertEquals(95_000L, BestPart.snap(96_000, listOf(10_000, 200_000)))
     }
 
@@ -173,9 +164,9 @@ class ReplayBestPartTest {
     fun theFallbackIsPastTheIntroAndBeforeTheEnd() {
         assertEquals(45_000L, BestPart.fallbackMs(0))
         assertEquals(0L, BestPart.fallbackMs(40_000))
-        // A minute-long song: 30% would be inside the intro, so it's held at 20 s.
+
         assertEquals(20_000L, BestPart.fallbackMs(61_000))
-        // A long one: 30% in, still well clear of the last half minute.
+
         assertEquals(90_000L, BestPart.fallbackMs(300_000))
     }
 }

@@ -10,12 +10,6 @@ import java.io.RandomAccessFile
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * One byte stream both sides of Smart Track Buffering read: the player's own
- * upstream DataSource and the copy's range fetcher. Flipping [offline] is the
- * airplane switch: every open or read after it fails like a dead connection,
- * without any socket being kept alive behind the test's back.
- */
 internal class FakeLink(private val payload: ByteArray) {
 
     val offline = AtomicBoolean(false)
@@ -32,7 +26,6 @@ internal class FakeLink(private val payload: ByteArray) {
         return position.toInt() to (end - position).coerceAtLeast(0L).toInt()
     }
 
-    /** The player's upstream: a real Media3 [DataSource] over [payload]. */
     inner class Upstream : DataSource {
         private var position = 0
         private var limit = 0
@@ -74,10 +67,6 @@ internal class FakeLink(private val payload: ByteArray) {
 
     private val fileLock = Any()
 
-    /**
-     * Writes [bytes] starting at [position] into [destination], as the copy
-     * job would, and returns the new length. Fails while offline.
-     */
     fun appendTo(destination: File, bytes: ByteArray, position: Long): Long {
         failIfOffline()
         synchronized(fileLock) {

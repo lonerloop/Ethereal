@@ -27,18 +27,8 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/**
- * What Ethereal asks of Google Drive — list its files, write one, read one,
- * delete one — as plain REST calls into the hidden `appDataFolder`.
- *
- * Every file is small: a device's manifest, or one month of one device's
- * listening, gzipped to tens of kilobytes. So each goes up as a single
- * multipart request, and a dropped connection costs one small file, retried
- * on the next run, rather than needing an upload that resumes mid-file.
- */
 object DriveApi {
 
-    /** The single shared file earlier builds wrote; still read, never written. */
     const val LEGACY_FILE_NAME = "ethereal-backup.json.gz"
 
     private const val MIME = "application/gzip"
@@ -49,8 +39,6 @@ object DriveApi {
     private val json = Json { ignoreUnknownKeys = true }
     private val jsonType: MediaType = "application/json; charset=UTF-8".toMediaType()
 
-    // Http's client for its connection pool, with longer timeouts than a
-    // playback request wants: an upload on a slow uplink takes a while.
     private val client: OkHttpClient by lazy {
         Http.client.newBuilder()
             .readTimeout(60, TimeUnit.SECONDS)
@@ -58,16 +46,14 @@ object DriveApi {
             .build()
     }
 
-    /** Drive refused the token: the caller mints another and tries once more. */
     class Unauthorized : IOException("Google Drive refused the sign-in")
 
     class DriveError(val code: Int, message: String) : IOException(message)
 
-    /** One file in the app folder. */
     data class DriveFile(
         val id: String,
         val name: String,
-        /** Drive's MD5 of the stored bytes — changes exactly when the file does. */
+
         val md5: String?,
         val modifiedAt: String,
         val sizeBytes: Long,
@@ -76,7 +62,6 @@ object DriveApi {
 
     data class Profile(val email: String?, val name: String?)
 
-    /** Whose Drive the token is for: shown on the screen, and kept to pin the account. */
     suspend fun profile(token: String): Profile = withContext(Dispatchers.IO) {
         val url = "$API/about".toHttpUrl().newBuilder()
             .addQueryParameter("fields", "user(emailAddress,displayName)")
@@ -89,7 +74,6 @@ object DriveApi {
         )
     }
 
-    /** Every file in this account's app folder, following Drive's pages. */
     suspend fun listAll(token: String): List<DriveFile> = withContext(Dispatchers.IO) {
         val files = mutableListOf<DriveFile>()
         var page: String? = null
@@ -109,10 +93,6 @@ object DriveApi {
         files
     }
 
-    /**
-     * Writes [bytes] as [name], over [existingId] when there is one. The
-     * [properties] are what other devices find it by without opening it.
-     */
     suspend fun put(
         token: String,
         name: String,
@@ -144,7 +124,6 @@ object DriveApi {
         execute(request).use { it.bodyJson().toDriveFile() ?: error("Drive's reply had no file in it") }
     }
 
-    /** The whole of file [id]. [onProgress] hears bytes received out of [expectedBytes]. */
     suspend fun download(
         token: String,
         id: String,
@@ -173,7 +152,6 @@ object DriveApi {
         }
     }
 
-    /** Deletes file [id]. Already gone counts as done. */
     suspend fun delete(token: String, id: String) = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("$API/files/$id").authorized(token).delete().build()
         val response = client.newCall(request).execute()
@@ -187,11 +165,8 @@ object DriveApi {
         }
     }
 
-    // ---- Plumbing -----------------------------------------------------------
-
     private fun Request.Builder.authorized(token: String) = header("Authorization", "Bearer $token")
 
-    /** Runs [request], turning a refusal into the exception that says what it was. */
     private fun execute(request: Request): Response {
         val response = client.newCall(request).execute()
         if (response.isSuccessful) return response
@@ -206,7 +181,6 @@ object DriveApi {
 
     private fun Response.bodyJson(): JsonObject = json.parseToJsonElement(body.string()).jsonObject
 
-    /** Drive's own words for a refusal — "storage quota exceeded" and the like. */
     private fun Response.errorMessage(): String? = runCatching {
         bodyJson()["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
     }.getOrNull()
