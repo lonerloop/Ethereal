@@ -9,6 +9,8 @@ import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
@@ -53,14 +55,14 @@ internal fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it },
+            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
             initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
             targetContentEnter = EnterTransition.None,
-            initialContentExit = slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it },
+            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
             targetContentZIndex = 0f,
         )
     }
@@ -87,7 +89,7 @@ internal fun RetainedTab(
                         tween(110, easing = FastOutSlowInEasing)
                     }
                 targetState !is AppDestination.Tab ->
-                    snap(delayMillis = 220)
+                    snap(delayMillis = 150)
                 else ->
                     snap()
             }

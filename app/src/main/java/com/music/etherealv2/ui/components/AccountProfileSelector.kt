@@ -95,6 +95,8 @@ fun AccountProfileSelector(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val quickSwitchOrder by AppSettings.accountQuickSwitchOrder.collectAsStateWithLifecycle()
+    val customProfileName by AppSettings.customProfileName.collectAsStateWithLifecycle()
+    val customProfileAvatar by AppSettings.customProfileAvatar.collectAsStateWithLifecycle()
     val quickSwitchEntries = remember(accounts, quickSwitchOrder) {
         orderedQuickSwitchEntries(accounts, quickSwitchOrder).take(2)
     }
@@ -151,10 +153,23 @@ fun AccountProfileSelector(
                     if (index > 0) {
                         RoundedHorizontalDivider(startIndent = 18.dp, endIndent = 18.dp)
                     }
+                    val isSelected = entry.account.accountId == activeAccountId &&
+                        entry.profile.profileId == activeProfileId
+                    val displayName = if (isSelected && customProfileName.isNotBlank()) {
+                        customProfileName
+                    } else {
+                        entry.profile.name
+                    }
+                    val displayAvatar = if (isSelected && customProfileAvatar.isNotBlank()) {
+                        customProfileAvatar
+                    } else {
+                        entry.profile.avatar
+                    }
                     ProfileRow(
                         profile = entry.profile,
-                        selected = entry.account.accountId == activeAccountId &&
-                            entry.profile.profileId == activeProfileId,
+                        displayName = displayName,
+                        displayAvatar = displayAvatar,
+                        selected = isSelected,
                         onClick = {
                             onSelect(entry.account, entry.profile)
                             onDismiss()
@@ -186,6 +201,8 @@ fun ManageAccountsModal(
     onDismiss: () -> Unit,
 ) {
     val quickSwitchOrder by AppSettings.accountQuickSwitchOrder.collectAsStateWithLifecycle()
+    val customProfileName by AppSettings.customProfileName.collectAsStateWithLifecycle()
+    val customProfileAvatar by AppSettings.customProfileAvatar.collectAsStateWithLifecycle()
     val entries = remember(accounts, quickSwitchOrder) {
         orderedQuickSwitchEntries(accounts, quickSwitchOrder)
     }
@@ -261,9 +278,19 @@ fun ManageAccountsModal(
                             Spacer(Modifier.width(34.dp))
                         }
 
-                        if (entry.profile.avatar != null) {
+                        val displayName = if (selected && customProfileName.isNotBlank()) {
+                            customProfileName
+                        } else {
+                            entry.profile.name
+                        }
+                        val displayAvatar = if (selected && customProfileAvatar.isNotBlank()) {
+                            customProfileAvatar
+                        } else {
+                            entry.profile.avatar
+                        }
+                        if (displayAvatar != null) {
                             AsyncImage(
-                                model = entry.profile.avatar,
+                                model = displayAvatar,
                                 contentDescription = null,
                                 modifier = Modifier.size(38.dp).clip(CircleShape),
                             )
@@ -279,7 +306,7 @@ fun ManageAccountsModal(
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = entry.profile.name,
+                                    text = displayName,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -373,6 +400,8 @@ fun ManageAccountsModal(
 @Composable
 private fun ProfileRow(
     profile: YouTubeProfile,
+    displayName: String,
+    displayAvatar: String?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -386,8 +415,8 @@ private fun ProfileRow(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (profile.avatar != null) {
-            AsyncImage(profile.avatar, null, Modifier.size(38.dp).clip(MaterialTheme.shapes.extraLarge))
+        if (displayAvatar != null) {
+            AsyncImage(displayAvatar, null, Modifier.size(38.dp).clip(MaterialTheme.shapes.extraLarge))
         } else {
             Icon(
                 SfIcons.AccountPlaceholder,
@@ -398,7 +427,7 @@ private fun ProfileRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal),
                 style = MaterialTheme.typography.bodySmall,

@@ -1751,43 +1751,57 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
         }
 
         if (dock != null && dockAnchor.ready && dock.hasMiniArt()) {
-            val fraction = dock.openFraction()
-            if (fraction < 0.995f) {
-                val src = dockAnchor.artworkSource?.takeIf { it.isAttached }
-                val root = dockAnchor.root?.takeIf { it.isAttached }
-                val mini = dock.miniArtOnScreen()
-                if (src != null && root != null && mini != null) {
-                    val overlayDensity = androidx.compose.ui.platform.LocalDensity.current
-                    val rootScreen = root.localToScreen(Offset.Zero)
-                    val srcPos = src.localToScreen(Offset.Zero) - rootScreen
-                    val srcW = src.size.width.toFloat().coerceAtLeast(1f)
-                    val srcH = src.size.height.toFloat().coerceAtLeast(1f)
-                    val miniPos = mini.topLeft - rootScreen
-                    val miniW = mini.width.coerceAtLeast(1f)
-                    val miniH = mini.height.coerceAtLeast(1f)
-                    val t = fraction.coerceIn(0f, 1f)
-                    val curLeft = miniPos.x + (srcPos.x - miniPos.x) * t
-                    val curTop = miniPos.y + (srcPos.y - miniPos.y) * t
-                    val curW = miniW + (srcW - miniW) * t
-                    val curH = miniH + (srcH - miniH) * t
-                    val cornerDp = androidx.compose.ui.unit.lerp(
-                        dock.miniArtCorner(),
-                        if (vinyl) with(overlayDensity) { (min(srcW, srcH) / 2f).toDp() } else 0.dp,
-                        t,
-                    )
-                    LayoutArtwork(
-                        artwork = currentCoverModel,
-                        modifier = Modifier
-                            .offset { IntOffset(curLeft.roundToInt(), curTop.roundToInt()) }
-                            .size(
-                                width = with(overlayDensity) { curW.toDp() },
-                                height = with(overlayDensity) { curH.toDp() },
-                            )
-                            .clip(RoundedCornerShape(cornerDp)),
-                        trackId = song.videoId,
-                        allowAutoMix = false,
-                    )
-                }
+            val src = dockAnchor.artworkSource?.takeIf { it.isAttached }
+            val root = dockAnchor.root?.takeIf { it.isAttached }
+            val restOrigin = dockAnchor.restOrigin
+            if (src != null && root != null && restOrigin != null) {
+                val overlayDensity = androidx.compose.ui.platform.LocalDensity.current
+                val srcW = src.size.width.toFloat().coerceAtLeast(1f)
+                val srcH = src.size.height.toFloat().coerceAtLeast(1f)
+                val srcInRoot = src.localToScreen(Offset.Zero) - root.localToScreen(Offset.Zero)
+                val miniCornerPx = with(overlayDensity) { dock.miniArtCorner().toPx() }
+                val srcCornerPx = if (vinyl) min(srcW, srcH) / 2f else 0f
+                LayoutArtwork(
+                    artwork = currentCoverModel,
+                    modifier = Modifier
+                        .size(
+                            width = with(overlayDensity) { srcW.toDp() },
+                            height = with(overlayDensity) { srcH.toDp() },
+                        )
+                        .graphicsLayer {
+                            val t = dock.openFraction().coerceIn(0f, 1f)
+                            val mini = dock.miniArtOnScreen()
+                            if (t >= 0.995f || mini == null) {
+                                alpha = 0f
+                                return@graphicsLayer
+                            }
+                            val sheetOffset = dock.offset()?.takeUnless { it.isNaN() } ?: 0f
+                            val rootScreen = restOrigin + Offset(0f, sheetOffset)
+                            val miniPos = mini.topLeft - rootScreen
+                            val miniW = mini.width.coerceAtLeast(1f)
+                            val miniH = mini.height.coerceAtLeast(1f)
+                            val curW = miniW + (srcW - miniW) * t
+                            val curH = miniH + (srcH - miniH) * t
+                            val curLeft = miniPos.x + (srcInRoot.x - miniPos.x) * t
+                            val curTop = miniPos.y + (srcInRoot.y - miniPos.y) * t
+                            val scale = (curW / srcW).coerceAtLeast(0.01f)
+                            val cornerPx = miniCornerPx + (srcCornerPx - miniCornerPx) * t
+                            alpha = if (pane == PlayerPane.Main) {
+                                (1f - ((t - 0.50f) / 0.35f).coerceIn(0f, 1f))
+                            } else {
+                                1f
+                            }
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                            translationX = curLeft
+                            translationY = curTop
+                            scaleX = scale
+                            scaleY = (curH / srcH).coerceAtLeast(0.01f)
+                            shape = RoundedCornerShape((cornerPx / scale).coerceAtLeast(0f))
+                            clip = true
+                        },
+                    trackId = song.videoId,
+                    allowAutoMix = false,
+                )
             }
         }
     }

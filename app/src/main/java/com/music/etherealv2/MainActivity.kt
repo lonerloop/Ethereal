@@ -3304,23 +3304,26 @@ private fun EtherealApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
+                val showTopBlur = !(selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null)
                 val topBlurAlpha = if (artistListState != null) topFadeAlpha else 1f
-                if (reduceDynamicBlur) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topBlurAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topBlurAlpha },
-                    )
+                if (showTopBlur) {
+                    if (reduceDynamicBlur) {
+                        BottomFadeScrim(
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .rotate(180f)
+                                .graphicsLayer { alpha = topBlurAlpha },
+                        )
+                    } else {
+                        TopFadeBlur(
+                            hazeState = hazeState,
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .graphicsLayer { alpha = topBlurAlpha },
+                        )
+                    }
                 }
 
                 val hasActionsPill = route == AppRoute.ListenTogether ||
