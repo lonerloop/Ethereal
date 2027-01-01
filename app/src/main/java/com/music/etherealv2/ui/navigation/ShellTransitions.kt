@@ -55,14 +55,14 @@ internal fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
-            initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
+            targetContentEnter = fadeIn(tween(130, delayMillis = 90, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(90, easing = FastOutSlowInEasing)),
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
-            targetContentEnter = EnterTransition.None,
-            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
+            targetContentEnter = fadeIn(tween(130, delayMillis = 90, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(90, easing = FastOutSlowInEasing)),
             targetContentZIndex = 0f,
         )
     }
@@ -83,15 +83,11 @@ internal fun RetainedTab(
         transitionSpec = {
             when {
                 initialState is AppDestination.Tab && targetState is AppDestination.Tab ->
-                    if (targetState.showsRetainedTab(tabIndex, moodGenreOpen)) {
-                        tween(140, easing = FastOutSlowInEasing)
-                    } else {
-                        tween(110, easing = FastOutSlowInEasing)
-                    }
-                targetState !is AppDestination.Tab ->
-                    snap(delayMillis = 150)
-                else ->
                     snap()
+                targetState !is AppDestination.Tab ->
+                    tween(90, easing = FastOutSlowInEasing)
+                else ->
+                    tween(130, delayMillis = 90, easing = FastOutSlowInEasing)
             }
         },
         label = "tabAlpha$tabIndex",
