@@ -799,6 +799,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
         listOfNotNull(previousSong?.let { -1 to it }, 0 to song, nextSong?.let { 1 to it })
     }
     val dockAnchor = remember { AlternateDockAnchor() }
+    val hidePlayerHandle by PlayerSettings.hidePlayerHandle.collectAsStateWithLifecycle()
     if (dockAnchor.artworkPane != pane) {
         dockAnchor.artworkPane = pane
         dockAnchor.artworkSource = null
@@ -910,6 +911,15 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                     val reveal = deckReveal ?: remember { Animatable(1f) }
                     val showPosterRail = posterTransport && pane == PlayerPane.Main && queuePreview == null && (deckVisible || reveal.value > 0f)
                     val paneEndInset = 18.dp
+                    val previousMotion = rememberPlayerSkipMotion(active = true, reduceMotion = reduceAnimation)
+                    val nextMotion = rememberPlayerSkipMotion(active = true, reduceMotion = reduceAnimation)
+                    val playVector = org.jetbrains.compose.resources.vectorResource(Res.drawable.ic_player_play)
+                    val pauseVector = org.jetbrains.compose.resources.vectorResource(Res.drawable.ic_player_pause)
+                    val playPauseMotion = rememberExpandedPlayPauseMotion(
+                        isPlaying = isPlaying,
+                        active = !isLoading && playVector.root.size > 0 && pauseVector.root.size > 0,
+                        reduceMotion = reduceAnimation,
+                    )
                     val heartPop = remember { Animatable(1f) }
                     var wasLiked by remember(song.swipeIdentity) { mutableStateOf(liked) }
                     LaunchedEffect(liked) {
@@ -920,81 +930,98 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                         }
                         wasLiked = liked
                     }
-                    val prevNudge = remember { Animatable(0f) }
-                    val nextNudge = remember { Animatable(0f) }
                     val menu: @Composable () -> Unit = {
-                        PlaybackPill(
-                            Icons.Rounded.MoreHoriz, stringResource(Res.string.more), Modifier.menuAnchor(),
-                            reduced = reduceAnimation,
+                        val menuInteraction = remember { MutableInteractionSource() }
+                        IconButton(
                             onClick = onMenu,
-                        )
+                            interactionSource = menuInteraction,
+                            modifier = Modifier.size(44.dp).menuAnchor(),
+                        ) {
+                            Icon(
+                                Icons.Rounded.MoreHoriz,
+                                contentDescription = stringResource(Res.string.more),
+                                tint = LocalPlayerAccent.current,
+                                modifier = Modifier.size(23.dp),
+                            )
+                        }
                     }
                     val favorite: @Composable () -> Unit = {
-                        PlaybackPill(
-                            icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            description = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
-                            enabled = canLike,
-                            reduced = reduceAnimation,
-                            extraScale = heartPop.value,
+                        val favInteraction = remember { MutableInteractionSource() }
+                        IconButton(
                             onClick = {
                                 haptics.play(Haptic.Tap)
                                 onFavorite()
                             },
-                        )
+                            enabled = canLike,
+                            interactionSource = favInteraction,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+                                tint = LocalPlayerAccent.current.copy(alpha = if (canLike) 1f else 0.32f),
+                                modifier = Modifier
+                                    .size(23.dp)
+                                    .graphicsLayer {
+                                        scaleX = heartPop.value
+                                        scaleY = heartPop.value
+                                    },
+                            )
+                        }
                     }
                     val previous: @Composable () -> Unit = {
-                        PlaybackPill(
-                            Res.drawable.ic_player_previous, stringResource(Res.string.widget_previous), previousEnabled,
-                            reduced = reduceAnimation,
-                            extraOffsetX = prevNudge.value.dp,
-                        ) {
-                            if (!reduceAnimation) {
-                                scope.launch {
-                                    prevNudge.animateTo(-4.5f, spring(dampingRatio = 0.5f, stiffness = 900f))
-                                    prevNudge.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 460f))
-                                }
-                                if (!posterAutoMix.suppressOriginalTransition) {
+                        TransportGlyph(
+                            icon = Res.drawable.ic_player_previous,
+                            contentDescription = stringResource(Res.string.widget_previous),
+                            size = 28.dp,
+                            touchSize = 48.dp,
+                            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
+                            onClick = {
+                                if (!reduceAnimation && !posterAutoMix.suppressOriginalTransition) {
                                     swipe.expectTrack(previousSong, 1f)
                                 }
-                            }
-                            haptics.play(Haptic.SkipPrevious)
-                            onPrevious()
-                        }
+                                onPrevious()
+                            },
+                            enabled = previousEnabled,
+                            haptic = Haptic.SkipPrevious,
+                            skipMotion = previousMotion,
+                            skipPrevious = true,
+                        )
                     }
                     val play: @Composable () -> Unit = {
                         if (isLoading) {
-                            val pw = LocalPlaybackPillWidth.current
-                            val ph = (pw * 0.92f).coerceIn(38.dp, 48.dp)
-                            Box(Modifier.size(pw, ph), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(21.dp), color = LocalPlayerAccent.current, strokeWidth = 2.dp)
+                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(Modifier.size(22.dp), color = LocalPlayerAccent.current, strokeWidth = 2.5.dp)
                             }
                         } else {
-                            PlaybackPill(
-                                if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
-                                stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                                true,
-                                reduced = reduceAnimation,
-                            ) { haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume); onPlayPause() }
+                            TransportGlyph(
+                                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
+                                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                                size = 34.dp,
+                                touchSize = 48.dp,
+                                onClick = onPlayPause,
+                                haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
+                                playPauseMotion = playPauseMotion,
+                            )
                         }
                     }
                     val next: @Composable () -> Unit = {
-                        PlaybackPill(
-                            Res.drawable.ic_player_next, stringResource(Res.string.widget_next), nextEnabled,
-                            reduced = reduceAnimation,
-                            extraOffsetX = nextNudge.value.dp,
-                        ) {
-                            if (!reduceAnimation) {
-                                scope.launch {
-                                    nextNudge.animateTo(4.5f, spring(dampingRatio = 0.5f, stiffness = 900f))
-                                    nextNudge.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 460f))
-                                }
-                                if (!posterAutoMix.suppressOriginalTransition) {
+                        TransportGlyph(
+                            icon = Res.drawable.ic_player_next,
+                            contentDescription = stringResource(Res.string.widget_next),
+                            size = 28.dp,
+                            touchSize = 48.dp,
+                            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
+                            onClick = {
+                                if (!reduceAnimation && !posterAutoMix.suppressOriginalTransition) {
                                     swipe.expectTrack(nextSong, -1f)
                                 }
-                            }
-                            haptics.play(Haptic.SkipNext)
-                            onNext()
-                        }
+                                onNext()
+                            },
+                            enabled = nextEnabled,
+                            haptic = Haptic.SkipNext,
+                            skipMotion = nextMotion,
+                        )
                     }
                     val rotatePill: (@Composable () -> Unit)? = if (!preview && onToggleRotate != null) {
                         {
@@ -1611,6 +1638,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                         Box(
                                                             Modifier
                                                                 .fillMaxWidth()
+                                                                .padding(top = if (!vinyl && pane == PlayerPane.Main) 12.dp else 0.dp)
                                                                 .onGloballyPositioned { creditsTitleCoords = it }
                                                                 .graphicsLayer {
                                                                     alpha = if (pane == PlayerPane.Main) textOpacity() else 1f
@@ -1622,11 +1650,6 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
     onOpenArtist,
     smoothAutoMixTransition = layout == NowPlayingLayout.POSTER && !reduceAnimation,
 )
-                                                        }
-                                                        if (playbackOrigin != null && pane == PlayerPane.Main) {
-                                                            PlaybackOriginCaption(
-                                                                playbackOrigin, onOpenPlaybackOrigin, TextAlign.Start, PaddingValues(0.dp),
-                                                            )
                                                         }
                                                         if (vinyl) {
                                                             // Reserve the same placement for the credits across all three panes.
@@ -1717,17 +1740,77 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                     .then(if (preview) Modifier else Modifier.windowInsetsPadding(stableStatusBarInsets()))
                     .height(alternatePlayerHandleHeight).then(topHold),
             ) {
-                val handleShape = RoundedCornerShape(100)
-                Box(Modifier.align(Alignment.TopCenter)
-                    .offset { IntOffset(0, androidx.compose.ui.unit.lerp(10.dp, 6.dp, handlePanel).roundToPx()) }
-                    .size(32.dp, 3.5.dp)
-                    .background(Color.White.copy(alpha = 0.26f), handleShape))
+                if (!hidePlayerHandle) {
+                    val handleShape = RoundedCornerShape(3.dp)
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .offset { IntOffset(0, androidx.compose.ui.unit.lerp(6.dp, (alternatePlayerHandleHeight - 5.dp) / 2, handlePanel).roundToPx()) }
+                            .width(38.dp)
+                            .height(5.dp)
+                            .shadow(2.dp, handleShape, clip = false)
+                            .clip(handleShape)
+                            .background(Color.White.copy(alpha = 0.70f)),
+                    )
+                }
+                if (!landscape && pane == PlayerPane.Main && playbackOrigin != null) {
+                    PlaybackOriginCaption(
+                        text = playbackOrigin,
+                        onClick = onOpenPlaybackOrigin,
+                        textAlign = TextAlign.Center,
+                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(top = if (hidePlayerHandle) 0.dp else 10.dp),
+                    )
+                }
                 if (!landscape && pane == PlayerPane.Lyrics) {
                     LayoutArtwork(currentCoverModel, Modifier.align(Alignment.CenterStart).padding(start = 18.dp)
                         .size(36.dp).onGloballyPositioned(reportArtwork).clip(RoundedCornerShape(7.dp))
                         .clickable(onClick = onDismissPane).graphicsLayer { alpha = liveCoverAlpha() },
                         trackId = song.videoId,
                         allowAutoMix = false)
+                }
+            }
+        }
+        // Flying artwork overlay when minimizing/maximizing between full player and mini player.
+        if (dock != null && dockAnchor.ready && dock.hasMiniArt()) {
+            val fraction = dock.openFraction()
+            if (fraction < 0.995f) {
+                val src = dockAnchor.artworkSource?.takeIf { it.isAttached }
+                val root = dockAnchor.root?.takeIf { it.isAttached }
+                val mini = dock.miniArtOnScreen()
+                if (src != null && root != null && mini != null) {
+                    val overlayDensity = androidx.compose.ui.platform.LocalDensity.current
+                    val rootScreen = root.localToScreen(Offset.Zero)
+                    val srcPos = src.localToScreen(Offset.Zero) - rootScreen
+                    val srcW = src.size.width.toFloat().coerceAtLeast(1f)
+                    val srcH = src.size.height.toFloat().coerceAtLeast(1f)
+                    val miniPos = mini.topLeft - rootScreen
+                    val miniW = mini.width.coerceAtLeast(1f)
+                    val miniH = mini.height.coerceAtLeast(1f)
+                    val t = fraction.coerceIn(0f, 1f)
+                    val curLeft = miniPos.x + (srcPos.x - miniPos.x) * t
+                    val curTop = miniPos.y + (srcPos.y - miniPos.y) * t
+                    val curW = miniW + (srcW - miniW) * t
+                    val curH = miniH + (srcH - miniH) * t
+                    val cornerDp = androidx.compose.ui.unit.lerp(
+                        dock.miniArtCorner(),
+                        if (vinyl) with(overlayDensity) { (min(srcW, srcH) / 2f).toDp() } else 0.dp,
+                        t,
+                    )
+                    LayoutArtwork(
+                        artwork = currentCoverModel,
+                        modifier = Modifier
+                            .offset { IntOffset(curLeft.roundToInt(), curTop.roundToInt()) }
+                            .size(
+                                width = with(overlayDensity) { curW.toDp() },
+                                height = with(overlayDensity) { curH.toDp() },
+                            )
+                            .clip(RoundedCornerShape(cornerDp)),
+                        trackId = song.videoId,
+                        allowAutoMix = false,
+                    )
                 }
             }
         }

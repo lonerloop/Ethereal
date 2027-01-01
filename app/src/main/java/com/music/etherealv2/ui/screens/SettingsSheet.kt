@@ -489,7 +489,8 @@ fun SettingsScreen(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
@@ -3627,7 +3628,8 @@ fun SettingsChoicePage(
 ) {
     Column(
         modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {

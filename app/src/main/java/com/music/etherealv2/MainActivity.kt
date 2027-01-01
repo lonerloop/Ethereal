@@ -6691,14 +6691,14 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     }
     return if (isPush) {
         ContentTransform(
-            targetContentEnter = fadeIn(tween(150, easing = FastOutSlowInEasing)),
+            targetContentEnter = fadeIn(tween(180, easing = FastOutSlowInEasing)),
             initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
             targetContentZIndex = 1f,
         )
     } else {
         ContentTransform(
             targetContentEnter = EnterTransition.None,
-            initialContentExit = fadeOut(tween(140, easing = FastOutSlowInEasing)),
+            initialContentExit = fadeOut(tween(160, easing = FastOutSlowInEasing)),
             targetContentZIndex = 0f,
         )
     }
@@ -6725,7 +6725,7 @@ private fun RetainedTab(
                         tween(110, easing = FastOutSlowInEasing)
                     }
                 targetState !is AppDestination.Tab ->
-                    snap(delayMillis = 150)
+                    snap(delayMillis = 180)
                 else ->
                     snap()
             }

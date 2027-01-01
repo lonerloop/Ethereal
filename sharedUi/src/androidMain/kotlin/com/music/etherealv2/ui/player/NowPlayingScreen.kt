@@ -2489,25 +2489,17 @@ fun NowPlayingScreen(
                                 key(song.videoId) {
                                     if (layout == NowPlayingLayout.POSTER) {
                                         PosterLyricsSlot(
-                                            spotlightLines = lyricsTranslation.displayedLyrics
+                                            lines = lyricsTranslation.displayedLyrics
                                                 .takeIf { syncedLyricsEnabled }.orEmpty(),
-                                            spotlightSubTracks = lyricsTranslation.subLines
-                                                ?.takeIf { syncedLyricsEnabled && it.isNotEmpty() }
-                                                ?.let { listOf(LyricsSubTrack(it, 0.74f, lyricsTranslation.showingRomanization)) }
-                                                .orEmpty(),
-                                            displayedLines = lyricsTranslation.displayedLyrics,
+                                            subLines = lyricsTranslation.subLines
+                                                ?.takeIf { syncedLyricsEnabled && it.isNotEmpty() },
                                             syncedLyricsEnabled = syncedLyricsEnabled,
                                             hideLyricsPreview = hideLyricsPreview,
-                                            title = song.title,
                                             trackKey = song.videoId,
                                             playhead = lyricsPlayhead,
                                             isPlaying = isPlaying && position.advancing,
-                                            durationMs = durationMs,
                                             lyricsUnavailable = lyricsUnavailable,
-                                            loadingText = lyricsLoadingText,
-                                            onOpenLyrics = openLyrics,
-                                            titleTargetCoords = LocalPosterTitleTarget.current,
-                                            landscape = sideways,
+                                            onSeekToLine = seekToLyric,
                                         )
                                     } else if (syncedLyricsEnabled && !hideLyricsPreview) {
                                         CurrentLyricStrip(
@@ -4996,47 +4988,30 @@ private suspend fun AwaitPointerEventScope.dragQueueIn(
 
 @Composable
 private fun PosterLyricsSlot(
-    spotlightLines: List<LyricLine>,
-    spotlightSubTracks: List<LyricsSubTrack>,
-    displayedLines: List<LyricLine>,
+    lines: List<LyricLine>,
+    subLines: List<LyricLine>?,
     syncedLyricsEnabled: Boolean,
     hideLyricsPreview: Boolean,
-    title: String,
     trackKey: String,
     playhead: LyricPlayhead,
     isPlaying: Boolean,
-    durationMs: Long,
     lyricsUnavailable: Boolean,
-    loadingText: String,
-    onOpenLyrics: () -> Unit,
-    titleTargetCoords: (() -> androidx.compose.ui.layout.LayoutCoordinates?)?,
-    landscape: Boolean,
+    onSeekToLine: (Long) -> Unit,
 ) {
-    if (hideLyricsPreview) return
-    val interactiveLyrics by PlayerSettings.posterInteractiveLyrics.collectAsStateWithLifecycle()
-    if (interactiveLyrics) {
-        PosterLyricSpotlight(
-            lines = spotlightLines,
-            subTracks = spotlightSubTracks,
-            title = title,
-            trackKey = trackKey,
-            playhead = playhead,
-            isPlaying = isPlaying,
-            onOpenLyrics = onOpenLyrics,
-            titleTargetCoords = titleTargetCoords,
-            landscape = landscape,
-        )
-    } else if (syncedLyricsEnabled && !hideLyricsPreview) {
-        PosterPlainLyricsPreview(
-            lines = displayedLines,
-            trackKey = trackKey,
-            playhead = playhead,
-            isPlaying = isPlaying,
-            durationMs = durationMs,
-            lyricsUnavailable = lyricsUnavailable,
-            loadingText = loadingText,
-            onClick = onOpenLyrics,
-            landscape = landscape,
-        )
-    }
+    if (hideLyricsPreview || !syncedLyricsEnabled) return
+    LyricsPanel(
+        lines = lines,
+        subLines = subLines,
+        trackKey = trackKey,
+        playhead = playhead,
+        looking = !lyricsUnavailable,
+        isPlaying = isPlaying,
+        active = true,
+        onSeekToLine = onSeekToLine,
+        controlsOpen = true,
+        onRevealControls = {},
+        onHideControls = {},
+        centerFocus = true,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
